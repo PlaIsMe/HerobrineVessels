@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.pla.herobrine_vessels.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "herobrine_vessels.mixins.refmap.json",
+  "mixins": [],
+  "client": []
+}
