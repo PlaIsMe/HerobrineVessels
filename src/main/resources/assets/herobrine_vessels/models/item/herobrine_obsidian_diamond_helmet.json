@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "herobrine_vessels:item/herobrine_obsidian_diamond_helmet"
+  }
+}

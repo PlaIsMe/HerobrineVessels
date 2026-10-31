@@ -1,0 +1,7 @@
+{
+  "parent": "herobrine_vessels:custom/null_shovel",
+  "textures": {
+    "0": "herobrine_vessels:item/null_shovel",
+    "particle": "herobrine_vessels:item/null_shovel"
+  }
+}

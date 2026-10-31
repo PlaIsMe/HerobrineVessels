@@ -1,0 +1,7 @@
+{
+  "parent": "herobrine_vessels:custom/shadow_obsidian_straight",
+  "textures": {
+    "0": "herobrine_vessels:block/shadow_obsidian",
+    "particle": "herobrine_vessels:block/shadow_obsidian"
+  }
+}

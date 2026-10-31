@@ -1,0 +1,7 @@
+{
+  "parent": "herobrine_vessels:custom/ender_pearl",
+  "textures": {
+    "0": "herobrine_vessels:item/ender_pearl",
+    "particle": "herobrine_vessels:item/ender_pearl"
+  }
+}

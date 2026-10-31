@@ -1,0 +1,17 @@
+{
+  "parent": "herobrine_vessels:custom/demoniac_voltage_reaver",
+  "textures": {
+    "0": "herobrine_vessels:item/demoniac_voltage_reaver",
+    "particle": "herobrine_vessels:item/demoniac_voltage_reaver"
+  },
+  "overrides": [
+    {
+      "predicate": { "herobrine_vessels:second_form": 1.0 },
+      "model": "herobrine_vessels:item/demoniac_voltage_reaver_awakened"
+    },
+    {
+      "predicate": { "herobrine_vessels:snake_animation": 1.0 },
+      "model": "herobrine_vessels:item/demoniac_voltage_reaver_snake"
+    }
+  ]
+}

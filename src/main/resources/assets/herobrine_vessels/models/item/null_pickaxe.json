@@ -1,0 +1,7 @@
+{
+  "parent": "herobrine_vessels:custom/null_pickaxe",
+  "textures": {
+    "0": "herobrine_vessels:item/null_pickaxe",
+    "particle": "herobrine_vessels:item/null_pickaxe"
+  }
+}

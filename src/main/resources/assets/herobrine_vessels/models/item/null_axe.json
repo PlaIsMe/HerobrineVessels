@@ -1,0 +1,7 @@
+{
+  "parent": "herobrine_vessels:custom/null_axe",
+  "textures": {
+    "0": "herobrine_vessels:item/null_axe",
+    "particle": "herobrine_vessels:item/null_axe"
+  }
+}

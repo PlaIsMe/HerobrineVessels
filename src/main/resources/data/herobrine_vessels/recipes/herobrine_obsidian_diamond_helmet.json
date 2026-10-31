@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "minecraft:netherite_upgrade_smithing_template"
+  },
+  "base": {
+    "item": "minecraft:diamond_helmet"
+  },
+  "addition": {
+    "item": "herobrine_vessels:shadow_obsidian_sword"
+  },
+  "result": {
+    "item": "herobrine_vessels:herobrine_obsidian_diamond_helmet"
+  }
+}

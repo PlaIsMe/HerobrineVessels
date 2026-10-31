@@ -1,0 +1,7 @@
+{
+  "parent": "herobrine_vessels:custom/demoniac_voltage_reaver_hilt",
+  "textures": {
+    "0": "herobrine_vessels:item/srb",
+    "particle": "herobrine_vessels:item/srb"
+  }
+}

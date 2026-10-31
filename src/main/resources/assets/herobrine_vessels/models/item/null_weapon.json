@@ -1,0 +1,7 @@
+{
+  "parent": "herobrine_vessels:custom/null_weapon",
+  "textures": {
+    "0": "herobrine_vessels:item/null_sword",
+    "particle": "herobrine_vessels:item/null_sword"
+  }
+}

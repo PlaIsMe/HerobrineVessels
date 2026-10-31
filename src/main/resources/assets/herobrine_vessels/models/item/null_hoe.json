@@ -1,0 +1,7 @@
+{
+  "parent": "herobrine_vessels:custom/null_hoe",
+  "textures": {
+    "0": "herobrine_vessels:item/null_hoe",
+    "particle": "herobrine_vessels:item/null_hoe"
+  }
+}

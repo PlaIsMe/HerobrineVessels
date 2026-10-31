@@ -1,0 +1,87 @@
+{
+  "parent": "herobrine_vessels:custom/demoniac_voltage_reaver_snake",
+  "textures": {
+    "1": "herobrine_vessels:item/srb",
+    "4": "herobrine_vessels:item/sr1",
+    "5": "herobrine_vessels:item/ptail",
+    "particle": "annoyingvillager:item/srb"
+  },
+  "base": {
+    "parent": "herobrine_vessels:custom/demoniac_voltage_reaver_snake",
+    "textures": {
+      "1": "herobrine_vessels:item/srb",
+      "4": "herobrine_vessels:item/sr1",
+      "5": "herobrine_vessels:item/ptail",
+      "particle": "annoyingvillager:item/srb"
+    }
+  },
+  "loader": "forge:separate_transforms",
+  "perspectives": {
+    "firstperson_lefthand": {
+      "parent": "herobrine_vessels:custom/demoniac_voltage_reaver_snake",
+      "textures": {
+        "1": "herobrine_vessels:item/srb",
+        "4": "herobrine_vessels:item/sr1",
+        "5": "herobrine_vessels:item/ptail",
+        "particle": "annoyingvillager:item/srb"
+      }
+    },
+    "firstperson_righthand": {
+      "parent": "herobrine_vessels:custom/demoniac_voltage_reaver_snake",
+      "textures": {
+        "1": "herobrine_vessels:item/srb",
+        "4": "herobrine_vessels:item/sr1",
+        "5": "herobrine_vessels:item/ptail",
+        "particle": "annoyingvillager:item/srb"
+      }
+    },
+    "thirdperson_lefthand": {
+      "parent": "herobrine_vessels:custom/demoniac_voltage_reaver_snake",
+      "textures": {
+        "1": "herobrine_vessels:item/srb",
+        "4": "herobrine_vessels:item/sr1",
+        "5": "herobrine_vessels:item/ptail",
+        "particle": "annoyingvillager:item/srb"
+      }
+    },
+    "thirdperson_righthand": {
+      "parent": "herobrine_vessels:custom/demoniac_voltage_reaver_snake",
+      "textures": {
+        "1": "herobrine_vessels:item/srb",
+        "4": "herobrine_vessels:item/sr1",
+        "5": "herobrine_vessels:item/ptail",
+        "particle": "annoyingvillager:item/srb"
+      }
+    },
+    "gui": {
+      "parent": "herobrine_vessels:custom/demoniac_voltage_reaver_awakened",
+      "textures": {
+        "1": "herobrine_vessels:item/srb",
+        "3": "herobrine_vessels:item/sr2",
+        "4": "herobrine_vessels:item/sr1",
+        "5": "herobrine_vessels:item/ptail",
+        "particle": "annoyingvillager:item/srb"
+      }
+    },
+    "ground": {
+      "parent": "herobrine_vessels:custom/demoniac_voltage_reaver_awakened",
+      "textures": {
+        "1": "herobrine_vessels:item/srb",
+        "3": "herobrine_vessels:item/sr2",
+        "4": "herobrine_vessels:item/sr1",
+        "5": "herobrine_vessels:item/ptail",
+        "particle": "annoyingvillager:item/srb"
+      }
+    },
+    "fixed": {
+      "parent": "herobrine_vessels:custom/demoniac_voltage_reaver_awakened",
+      "textures": {
+        "1": "herobrine_vessels:item/srb",
+        "3": "herobrine_vessels:item/sr2",
+        "4": "herobrine_vessels:item/sr1",
+        "5": "herobrine_vessels:item/ptail",
+        "particle": "annoyingvillager:item/srb"
+      }
+    }
+  }
+}

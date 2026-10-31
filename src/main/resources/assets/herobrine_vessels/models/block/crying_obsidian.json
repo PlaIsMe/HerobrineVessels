@@ -1,0 +1,13 @@
+{
+  "parent": "block/cube",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "down": "herobrine_vessels:block/crying_obsidian",
+    "up": "herobrine_vessels:block/crying_obsidian",
+    "north": "herobrine_vessels:block/crying_obsidian",
+    "east": "herobrine_vessels:block/crying_obsidian",
+    "south": "herobrine_vessels:block/crying_obsidian",
+    "west": "herobrine_vessels:block/crying_obsidian",
+    "particle": "herobrine_vessels:block/crying_obsidian"
+  }
+}

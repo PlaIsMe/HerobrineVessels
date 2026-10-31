@@ -1,0 +1,33 @@
+{
+    "display": {
+        "icon": {
+            "item": "herobrine_vessels:ender_aegis"
+        },
+        "title": {
+            "translate": "advancements.herobrine_vessels.ender_aegis.title",
+            "color": "light_purple"
+        },
+        "description": {
+            "translate": "advancements.herobrine_vessels.ender_aegis.description"
+        },
+        "frame": "challenge",
+        "show_toast": true,
+        "announce_to_chat": true,
+        "hidden": false
+    },
+    "criteria": {
+        "get_item": {
+            "trigger": "minecraft:inventory_changed",
+            "conditions": {
+                "items": [
+                    {
+                        "items": [
+                            "herobrine_vessels:ender_aegis"
+                        ]
+                    }
+                ]
+            }
+        }
+    },
+    "parent": "annoyinglib:compressed_diamond"
+}

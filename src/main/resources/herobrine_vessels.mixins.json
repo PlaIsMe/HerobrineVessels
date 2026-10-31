@@ -4,6 +4,13 @@
   "package": "com.pla.herobrine_vessels.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "herobrine_vessels.mixins.refmap.json",
-  "mixins": [],
-  "client": []
+  "mixins": [
+    "AbstractArrowMixin"
+  ],
+  "client": [
+    "client.ModelPartMixin",
+    "client.SnakeAttachmentGameRendererAccessor",
+    "client.SnakeAttachmentLevelRendererMixin",
+    "client.GroundStuckKnockoutRenderMixin"
+  ]
 }

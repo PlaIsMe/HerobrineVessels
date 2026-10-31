@@ -1,0 +1,15 @@
+{
+  "parent": "herobrine_vessels:custom/shadow_obsidian_sword",
+  "textures": {
+    "1": "herobrine_vessels:block/shadow_obsidian",
+    "particle": "herobrine_vessels:block/shadow_obsidian"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "herobrine_vessels:straight_form": 1.0
+      },
+      "model": "herobrine_vessels:item/shadow_obsidian_straight"
+    }
+  ]
+}

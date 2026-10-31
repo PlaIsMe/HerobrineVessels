@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "herobrine_vessels:item/spawn_egg/herobrine_7_spawn_egg"
+  }
+}

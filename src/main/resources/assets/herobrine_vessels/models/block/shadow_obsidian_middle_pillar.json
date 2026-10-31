@@ -1,0 +1,9 @@
+{
+  "parent": "herobrine_vessels:custom/shadow_obsidian_middle_pillar",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "all": "herobrine_vessels:block/shadow_obsidian",
+    "particle": "herobrine_vessels:block/shadow_obsidian",
+    "1": "herobrine_vessels:block/shadow_obsidian"
+  }
+}

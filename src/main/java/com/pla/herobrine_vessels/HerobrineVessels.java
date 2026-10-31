@@ -1,4 +1,13 @@
 package com.pla.herobrine_vessels;
+
+import com.pla.herobrine_vessels.event.HerobrineVesselsModelPredicateProvider;
+import net.minecraft.client.renderer.item.ItemProperties;
+import com.pla.herobrine_vessels.network.*;
+import com.pla.herobrine_vessels.init.*;
+import com.pla.herobrine_vessels.config.*;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraft.world.entity.Entity;
+import net.minecraftforge.fml.config.ModConfig;
 import com.mojang.logging.LogUtils;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -15,7 +24,6 @@ import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 import org.slf4j.Logger;
-
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -26,12 +34,26 @@ public class HerobrineVessels
     public static final String MOD_ID = "herobrine_vessels";
     public static final Logger LOGGER = LogUtils.getLogger();
     public static final SimpleChannel PACKET_HANDLER = NetworkRegistry
-            .newSimpleChannel(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "main"), () -> "1", "1"::equals, "1"::equals);
+            .newSimpleChannel(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "main"), () -> "4", "4"::equals, "4"::equals);
     private static int messageID = 0;
 
     public HerobrineVessels(FMLJavaModLoadingContext context) {
         IEventBus modEventBus = context.getModEventBus();
         modEventBus.addListener(this::commonSetup);
+        HerobrineVesselsModEntities.REGISTRY.register(modEventBus);
+        HerobrineVesselsModItems.REGISTRY.register(modEventBus);
+        HerobrineVesselsModBlocks.REGISTRY.register(modEventBus);
+        HerobrineVesselsModBlockEntities.REGISTRY.register(modEventBus);
+        HerobrineVesselsModMobEffects.REGISTRY.register(modEventBus);
+        HerobrineVesselsModMobEffects.GROUND_STUCK_REGISTRY.register(modEventBus);
+        HerobrineVesselsModParticleTypes.REGISTRY.register(modEventBus);
+        HerobrineVesselsModSounds.register(modEventBus);
+        HerobrineVesselsModCreativeTabs.register(modEventBus);
+        MinecraftForge.EVENT_BUS.addGenericListener(Entity.class, HerobrineVesselsModCapabilities::attachEntityCapability);
+        modEventBus.addListener(HerobrineVesselsModCapabilities::registerCapabilities);
+        context.registerConfig(ModConfig.Type.COMMON, AnnoyingVillagersConfig.SPEC, "herobrine_vessels-common.toml");
+        context.registerConfig(ModConfig.Type.COMMON, AnnoyingVillagersSpawnConfig.SPEC, "herobrine_vessels-spawns.toml");
+        if (FMLEnvironment.dist.isClient()) context.registerConfig(ModConfig.Type.CLIENT, AnnoyingVillagersClientConfig.SPEC, "herobrine_vessels-client.toml");
         if (FMLEnvironment.dist.isClient()) {
             modEventBus.addListener(this::clientSetup);
         }
@@ -53,10 +75,56 @@ public class HerobrineVessels
     public void onServerStarting(ServerStartingEvent event) {
     }
 
+    @Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
+    public static class initer {
+        @SubscribeEvent
+        public static void init(FMLCommonSetupEvent event) {
+            HerobrineVessels.addNetworkMessage(ClientboundGroundStuckKnockoutFx.class, ClientboundGroundStuckKnockoutFx::encode, ClientboundGroundStuckKnockoutFx::decode, ClientboundGroundStuckKnockoutFx::handle);
+            HerobrineVessels.addNetworkMessage(ClientboundHerobrinePortalFx.class, ClientboundHerobrinePortalFx::encode, ClientboundHerobrinePortalFx::decode, ClientboundHerobrinePortalFx::handle);
+            HerobrineVessels.addNetworkMessage(ClientboundHerobrineAssistanceFx.class, ClientboundHerobrineAssistanceFx::encode, ClientboundHerobrineAssistanceFx::decode, ClientboundHerobrineAssistanceFx::handle);
+            HerobrineVessels.addNetworkMessage(ClientboundEnderAegisSparkFx.class, ClientboundEnderAegisSparkFx::encode, ClientboundEnderAegisSparkFx::decode, ClientboundEnderAegisSparkFx::handle);
+            HerobrineVessels.addNetworkMessage(ClientboundEliteHerobrineFx.class, ClientboundEliteHerobrineFx::encode, ClientboundEliteHerobrineFx::decode, ClientboundEliteHerobrineFx::handle);
+            HerobrineVessels.addNetworkMessage(ClientboundTeleportPortalFx.class, ClientboundTeleportPortalFx::encode, ClientboundTeleportPortalFx::decode, ClientboundTeleportPortalFx::handle);
+            HerobrineVessels.addNetworkMessage(ClientboundObsidianArmorAnimation.class, ClientboundObsidianArmorAnimation::encode, ClientboundObsidianArmorAnimation::decode, ClientboundObsidianArmorAnimation::handle);
+        }
+    }
+
     @Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static class ClientModEvents {
         @SubscribeEvent
         public static void onClientSetup(FMLClientSetupEvent event) {
+            event.enqueueWork(() -> {
+                ItemProperties.register(
+                        HerobrineVesselsModItems.DEMONIAC_VOLTAGE_REAVER.get(),
+                        ResourceLocation.fromNamespaceAndPath(HerobrineVesselsModelPredicateProvider.RESOURCE_NAMESPACE, "second_form"),
+                        (stack, level, entity, seed) -> {
+                            if (stack.hasTag() && stack.getTag().getBoolean("SecondForm")) {
+                                return 1.0F;
+                            }
+                            return 0.0F;
+                        }
+                );
+                ItemProperties.register(
+                        HerobrineVesselsModItems.DEMONIAC_VOLTAGE_REAVER.get(),
+                        ResourceLocation.fromNamespaceAndPath(HerobrineVesselsModelPredicateProvider.RESOURCE_NAMESPACE, "snake_animation"),
+                        (stack, level, entity, seed) -> {
+                            if (stack.hasTag() && stack.getTag().getBoolean("SnakeAnimation")) {
+                                return 1.0F;
+                            }
+                            return 0.0F;
+                        }
+                );
+                ItemProperties.register(
+                        HerobrineVesselsModItems.DEMONIAC_VOLTAGE_REAVER.get(),
+                        ResourceLocation.fromNamespaceAndPath(HerobrineVesselsModelPredicateProvider.RESOURCE_NAMESPACE, "snake_animation_ready"),
+                        (stack, level, entity, seed) -> {
+                            if (stack.hasTag() && stack.getTag().getInt("HitCount") == 5) {
+                                return 1.0F;
+                            }
+                            return 0.0F;
+                        }
+                );
+            });
         }
     }
 }

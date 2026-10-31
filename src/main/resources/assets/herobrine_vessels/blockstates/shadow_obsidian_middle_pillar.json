@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "herobrine_vessels:block/shadow_obsidian_middle_pillar", "y": 0,   "uvlock": true },
+    "facing=east":  { "model": "herobrine_vessels:block/shadow_obsidian_middle_pillar", "y": 90,  "uvlock": true },
+    "facing=south": { "model": "herobrine_vessels:block/shadow_obsidian_middle_pillar", "y": 180, "uvlock": true },
+    "facing=west":  { "model": "herobrine_vessels:block/shadow_obsidian_middle_pillar", "y": 270, "uvlock": true }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "down": "herobrine_vessels:block/obsidian",
+    "up": "herobrine_vessels:block/obsidian",
+    "north": "herobrine_vessels:block/obsidian",
+    "east": "herobrine_vessels:block/obsidian",
+    "south": "herobrine_vessels:block/obsidian",
+    "west": "herobrine_vessels:block/obsidian",
+    "particle": "herobrine_vessels:block/obsidian"
+  }
+}

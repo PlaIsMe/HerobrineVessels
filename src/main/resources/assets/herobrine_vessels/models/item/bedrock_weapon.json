@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "down": "herobrine_vessels:item/bedrock",
+    "up": "herobrine_vessels:item/bedrock",
+    "north": "herobrine_vessels:item/bedrock",
+    "east": "herobrine_vessels:item/bedrock",
+    "south": "herobrine_vessels:item/bedrock",
+    "west": "herobrine_vessels:item/bedrock",
+    "particle": "herobrine_vessels:item/bedrock"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "herobrine_vessels:custom/elite_obsidian_big",
+  "textures": {
+    "1": "herobrine_vessels:block/crying_obsidian",
+    "particle": "herobrine_vessels:block/crying_obsidian"
+  }
+}

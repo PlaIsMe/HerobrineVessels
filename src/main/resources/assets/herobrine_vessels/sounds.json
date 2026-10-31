@@ -1,0 +1,380 @@
+{
+  "portal_summon": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:portal_summon",
+        "stream": false
+      },
+      {
+        "name": "herobrine_vessels:portal_transport",
+        "stream": false
+      }
+    ]
+  },
+  "portal_natural": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:portal_natural",
+        "stream": false
+      }
+    ]
+  },
+  "self_requesting_assistance": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:self_requesting_assistance",
+        "stream": false
+      }
+    ]
+  },
+  "greg_requesting_assistance": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:greg_requesting_assistance",
+        "stream": false
+      }
+    ]
+  },
+  "herobrine_understood": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:understood",
+        "stream": false
+      }
+    ]
+  },
+  "entity.dragon.ambient": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/dragon/breathe1",
+        "volume": 0.5,
+        "pitch": 0.5,
+        "weight": 3
+      },
+      {
+        "name": "herobrine_vessels:entity/dragon/breathe2",
+        "volume": 0.5,
+        "pitch": 0.5,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.entity.dragon.ambient"
+  },
+  "entity.dragon.step": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/dragon/step1"
+      },
+      {
+        "name": "herobrine_vessels:entity/dragon/step2"
+      },
+      {
+        "name": "herobrine_vessels:entity/dragon/step3"
+      },
+      {
+        "name": "herobrine_vessels:entity/dragon/step4"
+      }
+    ],
+    "subtitle": "subtitles.entity.dragon.step"
+  },
+  "entity.dragon.death": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/dragon/death"
+      }
+    ],
+    "subtitle": "subtitles.entity.dragon.death"
+  },
+  "entity.dragon.thunder_shoot": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/dragon/thunder_shoot",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.entity.dragon.thunder_shoot"
+  },
+  "armored_herobrine_say_on_death": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/armored_herobrine/armored_herobrine_defeated"
+      },
+      {
+        "name": "herobrine_vessels:entity/armored_herobrine/this_vessel_this_vessel_is_too_weak"
+      }
+    ]
+  },
+  "armored_herobrine_say": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/armored_herobrine/armored_herobrine_when_fighting"
+      },
+      {
+        "name": "herobrine_vessels:entity/armored_herobrine/armor_herobrine_say_lets_serve"
+      }
+    ]
+  },
+  "infected_the_most_moisburrit0_say_on_spawn": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/armored_herobrine/infected_themostmoistburrit0_voiceline"
+      }
+    ]
+  },
+  "elite_herobrine_say": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/elite_herobrine/many_worthy_vessels"
+      },
+      {
+        "name": "herobrine_vessels:entity/elite_herobrine/you_can_not_stop_me"
+      },
+      {
+        "name": "herobrine_vessels:entity/elite_herobrine/you_know_i_am_a_creator"
+      },
+      {
+        "name": "herobrine_vessels:entity/elite_herobrine/for_how_can"
+      },
+      {
+        "name": "herobrine_vessels:entity/elite_herobrine/so_you_know_i_can_nt_be_destroy"
+      }
+    ]
+  },
+  "elite_herobrine_weapon_screaming": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/elite_herobrine/weapon_screaming"
+      }
+    ]
+  },
+  "elite_herobrine_say_second_form_release": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/elite_herobrine/second_form_release"
+      }
+    ]
+  },
+  "knocked_elite_herobrine_say_on_spawn": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/knocked_elite_herobrine/requesting_immediate_assistance"
+      }
+    ]
+  },
+  "knocked_elite_herobrine_say_on_being_eaten": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/knocked_elite_herobrine/warden_eating"
+      }
+    ]
+  },
+  "herobrine_clone_say_on_spawn": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/are_you_talking_about_me"
+      },
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/whoever_gets_in_my_way_shall_be_eliminated"
+      },
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/resistance_is_futile"
+      }
+    ]
+  },
+  "herobrine_clone_say_on_hurt": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/herobrine_hurt_1"
+      },
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/herobrine_hurt_2"
+      }
+    ]
+  },
+  "herobrine_clone_say_on_death": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/herobrine_death_1"
+      },
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/herobrine_death_2"
+      }
+    ]
+  },
+  "herobrine_clone_say": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/enough"
+      },
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/herobrine_attack_1"
+      },
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/herobrine_attack_2"
+      },
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/herobrine_attack_3"
+      },
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/herobrine_breath"
+      },
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/how_foolish"
+      },
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/im_a_god"
+      },
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/herobrine_lets_begin"
+      }
+    ]
+  },
+  "null_say": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/null/to_think_he_will_go_this_far_why"
+      },
+      {
+        "name": "herobrine_vessels:entity/null/we_player_we_declare_war"
+      },
+      {
+        "name": "herobrine_vessels:entity/null/we_players_we_seek_your_complete_annhilation"
+      },
+      {
+        "name": "herobrine_vessels:entity/null/where_are_you_running_off_to"
+      }
+    ]
+  },
+  "shadow_herobrine_say_obsidian_machine_gun": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/shadow_herobrine/obsidian_machine_gun"
+      }
+    ]
+  },
+  "shadow_herobrine_say_on_phase_2": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/shadow_herobrine/requesting_assistance"
+      }
+    ]
+  },
+  "shadow_herobrine_say_on_spawn": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/shadow_herobrine/silence_i_shall_not_waste_my_breath_in_scam_like_you"
+      }
+    ]
+  },
+  "reaper_fire": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/elite_herobrine/reaper_fire"
+      }
+    ]
+  },
+  "reaper_summon": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/elite_herobrine/reaper_summon"
+      }
+    ]
+  },
+  "sledge_hammer": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/elite_herobrine/sledge_hammer"
+      }
+    ]
+  },
+  "portal_enter": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/portal_entity/portal_enter_01"
+      },
+      {
+        "name": "herobrine_vessels:entity/portal_entity/portal_enter_02"
+      },
+      {
+        "name": "herobrine_vessels:entity/portal_entity/portal_enter_03"
+      }
+    ]
+  },
+  "portal_exit": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/portal_entity/portal_exit_01"
+      },
+      {
+        "name": "herobrine_vessels:entity/portal_entity/portal_exit_02"
+      }
+    ]
+  },
+  "portal_open": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/portal_entity/portal_open_01"
+      },
+      {
+        "name": "herobrine_vessels:entity/portal_entity/portal_open_02"
+      }
+    ]
+  },
+  "portal_fizzle": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/portal_entity/portal_fizzle_01"
+      },
+      {
+        "name": "herobrine_vessels:entity/portal_entity/portal_fizzle_02"
+      }
+    ]
+  },
+  "portal_ambient": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/portal_entity/wpn_portal_ambient_lp_01"
+      }
+    ]
+  },
+  "beam_breath": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/dragon/beam_breath",
+        "stream": false
+      }
+    ]
+  },
+  "entity.black_hole.ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:block.portal.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "entity.black_hole.vanish": {
+    "sounds": [
+      {
+        "name": "minecraft:block.portal.trigger",
+        "type": "event"
+      }
+    ]
+  },
+  "entity.black_hole.charge": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.prepare_attack",
+        "type": "event"
+      },
+      {
+        "name": "minecraft:entity.evoker.prepare_summon",
+        "type": "event"
+      }
+    ]
+  }
+}

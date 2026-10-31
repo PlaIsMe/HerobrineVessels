@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "herobrine_vessels:null_sword"
+    },
+    {
+      "item": "herobrine_vessels:null_axe"
+    },
+    {
+      "item": "herobrine_vessels:null_pickaxe"
+    },
+    {
+      "item": "herobrine_vessels:null_shovel"
+    },
+    {
+      "item": "herobrine_vessels:null_hoe"
+    },
+    {
+      "item": "minecraft:enchanted_book"
+    }
+  ],
+  "result": {
+    "item": "herobrine_vessels:null_weapon",
+    "count": 1
+  }
+}

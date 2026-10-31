@@ -1,0 +1,7 @@
+{
+  "parent": "herobrine_vessels:custom/ender_aegis_awakened",
+  "textures": {
+    "0": "herobrine_vessels:item/ender_aegis",
+    "particle": "herobrine_vessels:item/ender_aegis"
+  }
+}

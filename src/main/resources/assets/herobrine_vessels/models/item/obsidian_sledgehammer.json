@@ -1,0 +1,7 @@
+{
+  "parent": "herobrine_vessels:custom/obsidian_sledgehammer",
+  "textures": {
+    "0": "herobrine_vessels:item/obsidian_sledgehammer",
+    "particle": "herobrine_vessels:item/obsidian_sledgehammer"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "parent": "herobrine_vessels:custom/demoniac_voltage_reaver_awakened",
+  "textures": {
+    "1": "herobrine_vessels:item/srb",
+    "3": "herobrine_vessels:item/sr2",
+    "4": "herobrine_vessels:item/sr1",
+    "5": "herobrine_vessels:item/ptail",
+    "particle": "annoyingvillager:item/srb"
+  }
+}
