@@ -1,6 +1,6 @@
 package com.pla.herobrine_vessels.block;
 
-import com.pla.annoyinglib.util.EndFireUtil;
+import com.pla.herobrine_vessels.util.EndFireUtil;
 
     import net.minecraft.core.BlockPos;
     import net.minecraft.core.Direction;

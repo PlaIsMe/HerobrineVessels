@@ -177,7 +177,7 @@ public class DragonMeteoriteEntity extends PathfinderMob {
 
                     double dist = dir.length();
                     if (dist > 1.0E-4) {
-                        // tốc độ tổng – chỉnh tuỳ ý
+                        // tá»‘c Ä‘á»™ tá»•ng â€“ chá»‰nh tuá»³ Ã½
                         double speed = 1.8D;
 
                         Vec3 vel = dir.scale(speed / dist);

@@ -10,9 +10,8 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModParticleTypes;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
-import com.pla.annoyinglib.AnnoyingLib;
 import com.pla.annoyinglib.clazz.Difficulty;
-import com.pla.annoyinglib.clazz.FakePlayer;
+import com.pla.herobrine_vessels.clazz.FakePlayer;
 import com.pla.annoyinglib.clazz.BurstProtectEntity;
 import com.pla.annoyinglib.init.*;
 import com.pla.herobrine_vessels.network.ClientboundHerobrinePortalFx;
@@ -46,11 +45,9 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.network.NetworkHooks;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.PlayMessages.SpawnEntity;
@@ -351,24 +348,24 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
     }
 
     private void playHerobrinePossessionAnimation() {
-//      ADD THIS CODE IN AV_EFM
-//        final LivingEntityPatch<?> livingentitypatch = EpicFightCapabilities.getEntityPatch(this, LivingEntityPatch.class);
-//        if (livingentitypatch != null && !this.level().isClientSide()) {
-//            livingentitypatch.playAnimationSynchronized(AVAnimations.PLAYER_HEROBRINE_POSSESSION, 0.0F);
-//        }
+//      ADD THIS CODE IN AV_EFM
+//        final LivingEntityPatch<?> livingentitypatch = EpicFightCapabilities.getEntityPatch(this, LivingEntityPatch.class);
+//        if (livingentitypatch != null && !this.level().isClientSide()) {
+//            livingentitypatch.playAnimationSynchronized(AVAnimations.PLAYER_HEROBRINE_POSSESSION, 0.0F);
+//        }
 
         if (RigAnimationController.getActiveAnimationId(this) != RigAnimationId.PLAYER_HEROBRINE_POSSESSION) RigAnimationController.play(this,RigAnimationId.PLAYER_HEROBRINE_POSSESSION);
     }
 
     private void playAssistanceOrSacrificingAnimation() {
-//      ADD THIS CODE IN AV_EFM
-//        if (this.livingentitypatch != null && !this.isDeadOrDying() && this.isAlive()) {
-//            if (this.sacrificing) {
-//                this.livingentitypatch.playAnimationSynchronized(AVAnimations.HEROBRINE_ASSISTANCE, 0.0F);
-//            } else if (this.healing) {
-//                this.livingentitypatch.playAnimationSynchronized(AVAnimations.HEROBRINE_SACRIFICING, 0.0F);
-//            }
-//        }
+//      ADD THIS CODE IN AV_EFM
+//        if (this.livingentitypatch != null && !this.isDeadOrDying() && this.isAlive()) {
+//            if (this.sacrificing) {
+//                this.livingentitypatch.playAnimationSynchronized(AVAnimations.HEROBRINE_ASSISTANCE, 0.0F);
+//            } else if (this.healing) {
+//                this.livingentitypatch.playAnimationSynchronized(AVAnimations.HEROBRINE_SACRIFICING, 0.0F);
+//            }
+//        }
         RigAnimationId animationId = this.sacrificing ? RigAnimationId.HEROBRINE_ASSISTANCE : this.healing ? RigAnimationId.HEROBRINE_SACRIFICING : null;
         if (animationId != null && RigAnimationController.getActiveAnimationId(this) != animationId) RigAnimationController.play(this,animationId);
     }
@@ -569,75 +566,75 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
     }
 
     private void playLowCloneEscapeAnimation() {
-//      ADD THIS CODE IN AV_EFM
-//        if (this.livingentitypatch != null) {
-//            this.livingentitypatch.playAnimationSynchronized(AVAnimations.LOW_CLONE_ESCAPE, 0.0F);
-//        }
+//      ADD THIS CODE IN AV_EFM
+//        if (this.livingentitypatch != null) {
+//            this.livingentitypatch.playAnimationSynchronized(AVAnimations.LOW_CLONE_ESCAPE, 0.0F);
+//        }
         if (RigAnimationController.getActiveAnimationId(this) != RigAnimationId.LOW_CLONE_ESCAPE) RigAnimationController.play(this,RigAnimationId.LOW_CLONE_ESCAPE);
     }
 
     private static Vec3 getSacrificingArmPosition(Entity entity, @Nullable Vec3 translation, HumanoidArm arm) {
-//      ADD THIS CODE IN AV_EFM
-//        float handToTip = 0.6F;
-//        float yOffset = 0.6F;
-//        LivingEntityPatch<?> livingEntityPatch = EpicFightCapabilities.getEntityPatch(entity, LivingEntityPatch.class);
-//        if (livingEntityPatch == null) return null;
-//
-//        float interpolation = 0.0F;
-//        OpenMatrix4f m = livingEntityPatch.getArmature()
-//                .getBoundTransformFor(livingEntityPatch.getAnimator().getPose(interpolation), joint);
-//
-//        if (translation != null) {
-//            OpenMatrix4f tLocal = new OpenMatrix4f().translate(translation);
-//            OpenMatrix4f.mul(m, tLocal, m);
-//        }
-//
-//        OpenMatrix4f tipOffset = new OpenMatrix4f().translate(new Vec3f(0.0F, 0.0F, -handToTip));
-//        OpenMatrix4f.mul(m, tipOffset, m);
-//
-//        float yawRad = (float) -Math.toRadians(livingEntityPatch.getOriginal().yBodyRotO + 180.0F);
-//        OpenMatrix4f worldYaw = new OpenMatrix4f().rotate(yawRad, new Vec3f(0.0F, 1.0F, 0.0F));
-//        OpenMatrix4f.mul(worldYaw, m, m);
-//
-//        LivingEntity base = livingEntityPatch.getOriginal();
-//        return new Vec3(
-//                m.m30 + base.getX(),
-//                m.m31 + (base.getY() + (entity.getBbHeight() / 1.8) - 1.0) + yOffset,
-//                m.m32 + base.getZ()
-//        );
+//      ADD THIS CODE IN AV_EFM
+//        float handToTip = 0.6F;
+//        float yOffset = 0.6F;
+//        LivingEntityPatch<?> livingEntityPatch = EpicFightCapabilities.getEntityPatch(entity, LivingEntityPatch.class);
+//        if (livingEntityPatch == null) return null;
+//
+//        float interpolation = 0.0F;
+//        OpenMatrix4f m = livingEntityPatch.getArmature()
+//                .getBoundTransformFor(livingEntityPatch.getAnimator().getPose(interpolation), joint);
+//
+//        if (translation != null) {
+//            OpenMatrix4f tLocal = new OpenMatrix4f().translate(translation);
+//            OpenMatrix4f.mul(m, tLocal, m);
+//        }
+//
+//        OpenMatrix4f tipOffset = new OpenMatrix4f().translate(new Vec3f(0.0F, 0.0F, -handToTip));
+//        OpenMatrix4f.mul(m, tipOffset, m);
+//
+//        float yawRad = (float) -Math.toRadians(livingEntityPatch.getOriginal().yBodyRotO + 180.0F);
+//        OpenMatrix4f worldYaw = new OpenMatrix4f().rotate(yawRad, new Vec3f(0.0F, 1.0F, 0.0F));
+//        OpenMatrix4f.mul(worldYaw, m, m);
+//
+//        LivingEntity base = livingEntityPatch.getOriginal();
+//        return new Vec3(
+//                m.m30 + base.getX(),
+//                m.m31 + (base.getY() + (entity.getBbHeight() / 1.8) - 1.0) + yOffset,
+//                m.m32 + base.getZ()
+//        );
 
         return getVanillaArmPosition(entity, translation, arm, 0.55D, 0.05D);
     }
 
     private static Vec3 getHealingArmPosition(Entity entity, @Nullable Vec3 translation, HumanoidArm arm) {
-//      ADD THIS CODE IN AV_EFM
-//        float handToTip = 1.2F;
-//        float yOffset = 0.0F;
-//        LivingEntityPatch<?> livingEntityPatch = EpicFightCapabilities.getEntityPatch(entity, LivingEntityPatch.class);
-//        if (livingEntityPatch == null) return null;
-//
-//        float interpolation = 0.0F;
-//        OpenMatrix4f m = livingEntityPatch.getArmature()
-//                .getBoundTransformFor(livingEntityPatch.getAnimator().getPose(interpolation), joint);
-//
-//        if (translation != null) {
-//            OpenMatrix4f tLocal = new OpenMatrix4f().translate(translation);
-//            OpenMatrix4f.mul(m, tLocal, m);
-//        }
-//
-//        OpenMatrix4f tipOffset = new OpenMatrix4f().translate(new Vec3f(0.0F, 0.0F, -handToTip));
-//        OpenMatrix4f.mul(m, tipOffset, m);
-//
-//        float yawRad = (float) -Math.toRadians(livingEntityPatch.getOriginal().yBodyRotO + 180.0F);
-//        OpenMatrix4f worldYaw = new OpenMatrix4f().rotate(yawRad, new Vec3f(0.0F, 1.0F, 0.0F));
-//        OpenMatrix4f.mul(worldYaw, m, m);
-//
-//        LivingEntity base = livingEntityPatch.getOriginal();
-//        return new Vec3(
-//                m.m30 + base.getX(),
-//                m.m31 + (base.getY() + (entity.getBbHeight() / 1.8) - 1.0) + yOffset,
-//                m.m32 + base.getZ()
-//        );
+//      ADD THIS CODE IN AV_EFM
+//        float handToTip = 1.2F;
+//        float yOffset = 0.0F;
+//        LivingEntityPatch<?> livingEntityPatch = EpicFightCapabilities.getEntityPatch(entity, LivingEntityPatch.class);
+//        if (livingEntityPatch == null) return null;
+//
+//        float interpolation = 0.0F;
+//        OpenMatrix4f m = livingEntityPatch.getArmature()
+//                .getBoundTransformFor(livingEntityPatch.getAnimator().getPose(interpolation), joint);
+//
+//        if (translation != null) {
+//            OpenMatrix4f tLocal = new OpenMatrix4f().translate(translation);
+//            OpenMatrix4f.mul(m, tLocal, m);
+//        }
+//
+//        OpenMatrix4f tipOffset = new OpenMatrix4f().translate(new Vec3f(0.0F, 0.0F, -handToTip));
+//        OpenMatrix4f.mul(m, tipOffset, m);
+//
+//        float yawRad = (float) -Math.toRadians(livingEntityPatch.getOriginal().yBodyRotO + 180.0F);
+//        OpenMatrix4f worldYaw = new OpenMatrix4f().rotate(yawRad, new Vec3f(0.0F, 1.0F, 0.0F));
+//        OpenMatrix4f.mul(worldYaw, m, m);
+//
+//        LivingEntity base = livingEntityPatch.getOriginal();
+//        return new Vec3(
+//                m.m30 + base.getX(),
+//                m.m31 + (base.getY() + (entity.getBbHeight() / 1.8) - 1.0) + yOffset,
+//                m.m32 + base.getZ()
+//        );
 
         return getVanillaArmPosition(entity, translation, arm, 0.65D, -0.55D);
     }

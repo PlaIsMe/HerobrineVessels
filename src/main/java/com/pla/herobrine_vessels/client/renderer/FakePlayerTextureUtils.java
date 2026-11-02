@@ -2,7 +2,7 @@ package com.pla.herobrine_vessels.client.renderer;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.minecraft.MinecraftProfileTexture;
-import com.pla.annoyinglib.clazz.FakePlayer;
+import com.pla.herobrine_vessels.clazz.FakePlayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.ResourceLocation;

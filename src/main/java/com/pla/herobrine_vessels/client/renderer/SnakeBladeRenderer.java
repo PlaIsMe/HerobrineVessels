@@ -8,7 +8,6 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import com.pla.annoyinglib.AnnoyingLib;
 import com.pla.herobrine_vessels.client.compat.BetterCombatSnakeAttachment;
 import com.pla.herobrine_vessels.client.model.ModelSnakeBlade;
 import com.pla.herobrine_vessels.client.model.ModelSnakeBladeFragment;

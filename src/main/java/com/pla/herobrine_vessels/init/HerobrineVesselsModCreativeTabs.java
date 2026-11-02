@@ -13,7 +13,7 @@ public class HerobrineVesselsModCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, HerobrineVessels.MOD_ID);
     public static final RegistryObject<CreativeModeTab> HV_TAB = CREATIVE_MODE_TABS.register("herobrine_vessels_tab",
             () -> CreativeModeTab.builder().icon(() -> new ItemStack(HerobrineVesselsModItems.HEROBRINE_CLONE_SPAWN_EGG.get()))
-                    .title(Component.literal("Herobrine Vessels"))
+                    .title(Component.translatable("itemGroup.herobrine_vessels"))
                     .displayItems((pParameters, pOutput) -> {
                         pOutput.accept(HerobrineVesselsModItems.HEROBRINE_7_SPAWN_EGG.get());
                         pOutput.accept(HerobrineVesselsModItems.HEROBRINE_CLONE_SPAWN_EGG.get());
@@ -66,7 +66,6 @@ public class HerobrineVesselsModCreativeTabs {
                         
                         
                         
-                        pOutput.accept(HerobrineVesselsModItems.DIAMOND_CLAW.get());
                         
                         
                         pOutput.accept(HerobrineVesselsModItems.HEROBRINE_OBSIDIAN_DIAMOND_HELMET.get());

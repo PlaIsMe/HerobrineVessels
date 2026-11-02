@@ -5,7 +5,6 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 
 import com.pla.herobrine_vessels.entity.NullEntity;
 import com.pla.herobrine_vessels.entity.NullSkeletonEntity;
-import com.pla.annoyinglib.init.AnnoyingLibModEntities;
 import com.pla.annoyinglib.rig.RigAnimationId;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;

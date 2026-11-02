@@ -13,8 +13,6 @@ import com.pla.herobrine_vessels.capabilities.SnakeBladeCapability;
 import com.pla.herobrine_vessels.entity.PortalEntity;
 import com.pla.herobrine_vessels.entity.SnakeBladeEntity;
 import com.pla.herobrine_vessels.entity.SwordsmanHerobrineEntity;
-import com.pla.annoyinglib.init.AnnoyingLibModEntities;
-import com.pla.annoyinglib.init.AnnoyingLibModItems;
 import com.pla.annoyinglib.rig.RigAnimationController;
 import com.pla.annoyinglib.rig.RigAnimationId;
 import com.pla.annoyinglib.rig.LockableRigAttackAnimation;

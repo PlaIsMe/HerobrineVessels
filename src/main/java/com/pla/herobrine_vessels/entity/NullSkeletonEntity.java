@@ -2,8 +2,6 @@ package com.pla.herobrine_vessels.entity;
 
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.pla.annoyinglib.init.AnnoyingLibModEntities;
 import com.pla.annoyinglib.util.TeamUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -34,7 +32,6 @@ import net.minecraftforge.network.PlayMessages;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
-import java.util.Objects;
 import java.util.UUID;
 
 public class NullSkeletonEntity extends AbstractSkeleton {

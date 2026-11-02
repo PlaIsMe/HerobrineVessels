@@ -9,7 +9,6 @@ import com.pla.herobrine_vessels.client.particle.MeteoriteTrailParticle;
 import com.pla.herobrine_vessels.client.particle.PeParticle;
 
 import com.pla.annoyinglib.client.particle.*;
-import com.pla.annoyinglib.client.particle.smoke_wave.SmokeWaveParticle;
 import net.minecraft.client.particle.SmokeParticle;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;

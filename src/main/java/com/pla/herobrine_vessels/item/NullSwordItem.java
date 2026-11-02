@@ -5,7 +5,6 @@ import com.pla.annoyinglib.rig.RigCombatStyle;
 import com.pla.annoyinglib.rig.RigDualWieldGroup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.*;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 

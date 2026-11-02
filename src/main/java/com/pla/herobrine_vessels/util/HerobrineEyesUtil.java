@@ -2,7 +2,6 @@ package com.pla.herobrine_vessels.util;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
 
-import com.pla.annoyinglib.AnnoyingLib;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.HashMap;

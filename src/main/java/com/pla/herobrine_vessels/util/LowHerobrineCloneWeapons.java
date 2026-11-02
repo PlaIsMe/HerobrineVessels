@@ -1,6 +1,6 @@
 package com.pla.herobrine_vessels.util;
 
-import com.pla.herobrine_vessels.config.AnnoyingVillagersConfig;
+import com.pla.herobrine_vessels.config.HerobrineVesselsConfig;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
@@ -15,7 +15,7 @@ public final class LowHerobrineCloneWeapons {
 
     public static Item pick(RandomSource random) {
         List<Item> weapons = new ArrayList<>();
-        for (String itemId : AnnoyingVillagersConfig.LOW_HEROBRINE_CLONE_WEAPONS.get()) {
+        for (String itemId : HerobrineVesselsConfig.LOW_HEROBRINE_CLONE_WEAPONS.get()) {
             ResourceLocation id = ResourceLocation.tryParse(itemId);
             if (id == null || !ForgeRegistries.ITEMS.containsKey(id)) continue;
             Item item = ForgeRegistries.ITEMS.getValue(id);

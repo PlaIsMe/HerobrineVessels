@@ -8,7 +8,6 @@ import com.pla.herobrine_vessels.item.DemoniacVoltageReaverBladeItem;
 import com.pla.herobrine_vessels.item.DemoniacVoltageReaverFragmentItem;
 import com.pla.herobrine_vessels.item.DemoniacVoltageReaverHiltItem;
 import com.pla.herobrine_vessels.item.DemoniacVoltageReaverItem;
-import com.pla.herobrine_vessels.item.DiamondClawItem;
 import com.pla.herobrine_vessels.item.EliteObsidianBigItem;
 import com.pla.herobrine_vessels.item.EliteObsidianBodyItem;
 import com.pla.herobrine_vessels.item.EliteObsidianItem;
@@ -37,7 +36,6 @@ import com.pla.herobrine_vessels.item.ShadowObsidianWeaponItem;
 import com.pla.herobrine_vessels.item.TransporterFragmentItem;
 import com.pla.herobrine_vessels.item.WardenAxeItem;
 
-import com.pla.annoyinglib.AnnoyingLib;
 import com.pla.annoyinglib.item.*;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -124,7 +122,7 @@ public class HerobrineVesselsModItems {
     public static final RegistryObject<Item> ENDER_AEGIS = HerobrineVesselsModItems.REGISTRY.register("ender_aegis", EnderAegisItem::new);
     public static final RegistryObject<Item> HEROBRINE_ENDER_EYE = HerobrineVesselsModItems.REGISTRY.register("herobrine_ender_eye", HerobrineEnderEyeItem::new);
     public static final RegistryObject<Item> SHADOW_OBSIDIAN_SWORD = HerobrineVesselsModItems.REGISTRY.register("shadow_obsidian_sword", ShadowObsidianSwordItem::new);
-    public static final RegistryObject<Item> DIAMOND_CLAW = HerobrineVesselsModItems.REGISTRY.register("diamond_claw", DiamondClawItem::new);
+
     public static final RegistryObject<Item> WARDEN_AXE = HerobrineVesselsModItems.REGISTRY.register("warden_axe", WardenAxeItem::new);
 
 

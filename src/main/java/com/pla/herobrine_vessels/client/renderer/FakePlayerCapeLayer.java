@@ -3,7 +3,7 @@ package com.pla.herobrine_vessels.client.renderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import com.pla.annoyinglib.clazz.FakePlayer;
+import com.pla.herobrine_vessels.clazz.FakePlayer;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;

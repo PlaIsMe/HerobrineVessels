@@ -2,7 +2,6 @@ package com.pla.herobrine_vessels.event;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
 
-import com.pla.annoyinglib.AnnoyingLib;
 import com.pla.herobrine_vessels.item.NullWeaponItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;

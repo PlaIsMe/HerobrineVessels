@@ -1,4 +1,5 @@
 package com.pla.herobrine_vessels.clazz;
+import com.pla.annoyinglib.compat.MobSupremacy;
 
 import com.pla.annoyinglib.clazz.AVNpc;
 import com.pla.herobrine_vessels.blockentity.CryingObsidianBlockEntity;
@@ -12,7 +13,6 @@ import java.util.*;
 
 import com.pla.annoyinglib.blockentity.*;
 import com.pla.annoyinglib.compat.SmartNpc;
-import com.pla.annoyinglib.entity.BlueDemonEntity;
 import com.pla.annoyinglib.init.AnnoyingLibModSounds;
 import com.pla.annoyinglib.rig.RigStunController;
 import com.pla.annoyinglib.task.DelayedTask;
@@ -96,11 +96,11 @@ public class HerobrineObsidianBlock extends Block {
     }
 
     protected void applyEpicFightShortStun(Entity entity) {
-//      ADD THIS CODE IN AV_EFM
-//        LivingEntityPatch<?> livingEntityPatch = EpicFightCapabilities.getEntityPatch(entity, LivingEntityPatch.class);
-//        if (livingEntityPatch != null && !livingEntityPatch.isStunned()) {
-//            livingEntityPatch.applyStun(StunType.SHORT, 1.0F);
-//        }
+//      ADD THIS CODE IN AV_EFM
+//        LivingEntityPatch<?> livingEntityPatch = EpicFightCapabilities.getEntityPatch(entity, LivingEntityPatch.class);
+//        if (livingEntityPatch != null && !livingEntityPatch.isStunned()) {
+//            livingEntityPatch.applyStun(StunType.SHORT, 1.0F);
+//        }
 
         if (entity instanceof Player player) {
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 2, false, false, true));
@@ -113,7 +113,7 @@ public class HerobrineObsidianBlock extends Block {
     }
 
     protected void applyEpicFightRandomStun(Entity entity) {
-//      ADD THIS CODE IN AV_EFM
+//      ADD THIS CODE IN AV_EFM
 
 //        if (Math.random() <= 0.5D) {
 //            new DelayedTask(1) {
@@ -322,12 +322,7 @@ public class HerobrineObsidianBlock extends Block {
             }
         }
 
-        if (entity instanceof BlueDemonEntity blueDemonEntity) {
-            int currentValue = blueDemonEntity.getStunEscapeCooldown();
-            if (currentValue < 100) {
-                blueDemonEntity.setStunEscapeCooldown(currentValue + 20);
-            }
-        }
+        if (ModList.get().isLoaded("mob_supremacy")) MobSupremacy.extendObsidianStunCooldown(entity);
 
         customHurtLogic(entity, owner, serverLevel, blockPos);
     }

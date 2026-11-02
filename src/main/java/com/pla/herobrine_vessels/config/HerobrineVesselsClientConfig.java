@@ -7,7 +7,7 @@ import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
 
-public final class AnnoyingVillagersClientConfig {
+public final class HerobrineVesselsClientConfig {
     private static final String PHOTON_MOD_ID = "photon";
     private static final String AAA_PARTICLES_MOD_ID = "aaa_particles";
 
@@ -36,7 +36,7 @@ public final class AnnoyingVillagersClientConfig {
         SPEC = builder.build();
     }
 
-    private AnnoyingVillagersClientConfig() {
+    private HerobrineVesselsClientConfig() {
     }
 
     public static VfxMode getMode(VfxEffect effect) {

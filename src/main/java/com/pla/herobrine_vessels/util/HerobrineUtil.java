@@ -1,9 +1,8 @@
 package com.pla.herobrine_vessels.util;
-
+import com.pla.annoyinglib.util.ContentRegistry;
 import com.pla.herobrine_vessels.compat.HerobrineSmartNpcCompat;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
-import com.pla.annoyinglib.init.AnnoyingLibModSounds;
 import com.pla.annoyinglib.util.CommonUtil;
 import com.pla.annoyinglib.util.TeamUtil;
 import com.pla.herobrine_vessels.blockentity.CryingObsidianBlockEntity;
@@ -43,13 +42,12 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
-import com.pla.annoyinglib.AnnoyingLib;
 import com.pla.annoyinglib.blockentity.*;
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
 import com.pla.herobrine_vessels.clazz.HerobrineObsidianBlock;
 import com.pla.annoyinglib.clazz.ProjectileBreakableBlocks;
 import com.pla.annoyinglib.compat.SmartNpc;
-import com.pla.herobrine_vessels.config.AnnoyingVillagersConfig;
+import com.pla.herobrine_vessels.config.HerobrineVesselsConfig;
 import com.pla.annoyinglib.entity.*;
 import com.pla.annoyinglib.init.*;
 import com.pla.herobrine_vessels.network.ClientboundEliteHerobrineFx;
@@ -69,11 +67,9 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -101,15 +97,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.PacketDistributor;
-import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
@@ -200,7 +189,7 @@ public class HerobrineUtil {
     public static void transformHerobrine(LevelAccessor world, double x, double y, double z, Entity entity, Entity herobrineEntity) {
         if (entity == null) return;
         Random random = new Random();
-        if (random.nextFloat() >= AnnoyingVillagersConfig.HEROBRINE_POSSESS_RATE.get().floatValue()) {
+        if (random.nextFloat() >= HerobrineVesselsConfig.HEROBRINE_POSSESS_RATE.get().floatValue()) {
             return;
         }
 
@@ -266,8 +255,8 @@ public class HerobrineUtil {
     }
 
     public static void initialSpawn(LevelAccessor levelaccessor, final Entity entity, int recallTicks, MobSpawnType mobSpawnType) {
-        int min = AnnoyingVillagersConfig.HEROBRINE_RECALL_MIN_TIME.get();
-        int max = AnnoyingVillagersConfig.HEROBRINE_RECALL_MAX_TIME.get();
+        int min = HerobrineVesselsConfig.HEROBRINE_RECALL_MIN_TIME.get();
+        int max = HerobrineVesselsConfig.HEROBRINE_RECALL_MAX_TIME.get();
         int randomMin = Math.min(min, max);
         int randomMax = Math.max(min, max);
 
@@ -277,11 +266,11 @@ public class HerobrineUtil {
                 if (!killedName.isEmpty()) { // Low Herobrine Clone
                     levelaccessor.getServer().getPlayerList().broadcastSystemMessage(
                             Component.literal(killedName + " ")
-                                    .append(Component.translatable("subtitles.possessed_npc")), false);
+                                    .append(Component.translatable("subtitles.herobrine_vessels.possessed_npc")), false);
                 } else {
                     if ((entity instanceof LowHerobrineCloneEntity lowHerobrineCloneEntity && !lowHerobrineCloneEntity.isSummoned()) || (entity instanceof LowShadowHerobrineCloneEntity lowShadowHerobrineCloneEntity && !lowShadowHerobrineCloneEntity.isSummoned())) {
                         levelaccessor.getServer().getPlayerList().broadcastSystemMessage(
-                                Component.translatable("subtitles.possessed_random"), false);
+                                Component.translatable("subtitles.herobrine_vessels.possessed_random"), false);
                     } else {
                         if (recallTicks == 0) {
                             recallTicks = (randomMin + new Random().nextInt(randomMax - randomMin + 1)) * 60 * 20;
@@ -292,20 +281,20 @@ public class HerobrineUtil {
                         if (mobSpawnType.equals(MobSpawnType.NATURAL) || mobSpawnType.equals(MobSpawnType.CHUNK_GENERATION)) { // For natural spawn
                             if (Math.random() <= 0.5D) { // Natural possessed
                                 levelaccessor.getServer().getPlayerList().broadcastSystemMessage(
-                                        Component.translatable("subtitles.possessed_random"), false);
+                                        Component.translatable("subtitles.herobrine_vessels.possessed_random"), false);
                             } else { // Portal animation
                                 if (entity instanceof HerobrineMob herobrineMob) {
                                     herobrineMob.setRenderPortal(true);
                                     HerobrinePortalUtil.spawnHerobrine(herobrineMob);
                                     levelaccessor.getServer().getPlayerList().broadcastSystemMessage(
                                             Component.literal(herobrineMob.getChatName() + " ")
-                                                    .append(Component.translatable("subtitles.herobrine_arrive")), false);
+                                                    .append(Component.translatable("subtitles.herobrine_vessels.herobrine_arrive")), false);
                                 } else if (entity instanceof LowShadowHerobrineCloneEntity lowShadowHerobrineCloneEntity) {
                                     lowShadowHerobrineCloneEntity.setRenderPortal(true);
                                     HerobrinePortalUtil.spawnHerobrine(lowShadowHerobrineCloneEntity);
                                     levelaccessor.getServer().getPlayerList().broadcastSystemMessage(
                                             Component.literal("§5Netherite Herobrine§r ")
-                                                    .append(Component.translatable("subtitles.herobrine_arrive")), false);
+                                                    .append(Component.translatable("subtitles.herobrine_vessels.herobrine_arrive")), false);
                                 }
                             }
                         } else {
@@ -316,7 +305,7 @@ public class HerobrineUtil {
                                 HerobrinePortalUtil.spawnHerobrine(herobrineMob);
                                 levelaccessor.getServer().getPlayerList().broadcastSystemMessage(
                                         Component.literal(herobrineMob.getChatName() + " ")
-                                                .append(Component.translatable("subtitles.herobrine_arrive")), false);
+                                                .append(Component.translatable("subtitles.herobrine_vessels.herobrine_arrive")), false);
                             } else if (entity instanceof LivingEntity livingEntity) {
                                 // This logic is for #5 and #6 ground spawn
                                 HerobrinePortalUtil.spawnHerobrine(livingEntity);
@@ -355,7 +344,7 @@ public class HerobrineUtil {
                 if (extraParticle) {
                     serverLevel.playSound(
                                 null
-                            , x, y, z, AnnoyingLibModSounds.ELECTRIFY.get(),
+                            , x, y, z, ContentRegistry.sound("mob_supremacy:electrify"),
                             SoundSource.NEUTRAL,
                             new Random().nextFloat(0.05F, 0.4F),
                             new Random().nextFloat(0.5F, 1.2F));
@@ -1257,7 +1246,7 @@ public class HerobrineUtil {
         if (!(world instanceof Level level) || level.isClientSide()) return;
         if (!world.isClientSide() && world.getServer() != null) {
             world.getServer().getPlayerList().broadcastSystemMessage(
-                    Component.translatable("subtitles.shadow_herobrine_die"),
+                    Component.translatable("subtitles.herobrine_vessels.shadow_herobrine_die"),
                     false
             );
         }
@@ -1294,7 +1283,7 @@ public class HerobrineUtil {
     public static void dropHerobrine7Loot(LevelAccessor world, double x, double y, double z) {
         if (!(world instanceof Level level) || level.isClientSide()) return;
         if (level.getServer() != null) {
-            level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("subtitles.herobrine_clone_die"), false);
+            level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("subtitles.herobrine_vessels.herobrine_clone_die"), false);
         }
         Item[] items = new Item[] {
                 HerobrineVesselsModBlocks.SHADOW_OBSIDIAN_BLOCK.get().asItem(),
@@ -1339,7 +1328,7 @@ public class HerobrineUtil {
     public static void dropHerobrineCloneLoot(LevelAccessor world, double x, double y, double z) {
         if (!(world instanceof Level level) || level.isClientSide()) return;
         if (!world.isClientSide() && world.getServer() != null) {
-            world.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("subtitles.herobrine_clone_die"), false);
+            world.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("subtitles.herobrine_vessels.herobrine_clone_die"), false);
         }
         Item[] items = new Item[] {
                 Items.DIAMOND, Items.DIAMOND, Items.MUSIC_DISC_11, Items.IRON_INGOT,
@@ -1383,7 +1372,7 @@ public class HerobrineUtil {
         if (!(world instanceof Level level) || level.isClientSide()) return;
         if (level instanceof ServerLevel serverLevel) {
             serverLevel.getServer().getPlayerList().broadcastSystemMessage(
-                    Component.translatable("subtitles.herobrine_clone_die"),
+                    Component.translatable("subtitles.herobrine_vessels.herobrine_clone_die"),
                     false
             );
 
@@ -1419,7 +1408,7 @@ public class HerobrineUtil {
     public static void dropShadowHerobrineCloneLoot(LevelAccessor world, double x, double y, double z) {
         if (!(world instanceof Level level) || level.isClientSide()) return;
         if (!world.isClientSide() && world.getServer() != null) {
-            world.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("subtitles.herobrine_clone_die"), false);
+            world.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("subtitles.herobrine_vessels.herobrine_clone_die"), false);
         }
         Item[] drops = new Item[]{
                 Items.DIAMOND, Items.DIAMOND,

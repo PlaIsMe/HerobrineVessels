@@ -3,7 +3,6 @@ package com.pla.herobrine_vessels.item;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 
 import com.pla.herobrine_vessels.clazz.NullWeapon;
-import com.pla.annoyinglib.init.AnnoyingLibModEntities;
 import com.pla.annoyinglib.rig.RigCombatProfileProvider;
 import com.pla.annoyinglib.rig.RigCombatStyle;
 import com.pla.annoyinglib.task.DelayedTask;

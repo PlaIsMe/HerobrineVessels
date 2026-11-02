@@ -2,7 +2,6 @@ package com.pla.herobrine_vessels.capabilities;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
 
-import com.pla.annoyinglib.AnnoyingLib;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModCapabilities;
 
 import net.minecraft.core.Direction;

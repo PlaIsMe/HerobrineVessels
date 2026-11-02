@@ -4,7 +4,6 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
 
 import com.pla.herobrine_vessels.clazz.HerobrineObsidianBlock;
 import com.pla.annoyinglib.entity.BlockProjectileEntity;
-import com.pla.annoyinglib.init.AnnoyingLibModBlocks;
 import com.pla.annoyinglib.rig.RigCombatProfileProvider;
 import com.pla.annoyinglib.rig.RigCombatStyle;
 import com.pla.annoyinglib.rig.RigDualWieldGroup;

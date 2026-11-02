@@ -2,7 +2,6 @@ package com.pla.herobrine_vessels.init;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
 
-import com.pla.annoyinglib.AnnoyingLib;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraftforge.eventbus.api.IEventBus;

@@ -4,7 +4,7 @@
     "1": "herobrine_vessels:item/srb",
     "4": "herobrine_vessels:item/sr1",
     "5": "herobrine_vessels:item/ptail",
-    "particle": "annoyingvillager:item/srb"
+    "particle": "herobrine_vessels:item/srb"
   },
   "base": {
     "parent": "herobrine_vessels:custom/demoniac_voltage_reaver_snake",
@@ -12,7 +12,7 @@
       "1": "herobrine_vessels:item/srb",
       "4": "herobrine_vessels:item/sr1",
       "5": "herobrine_vessels:item/ptail",
-      "particle": "annoyingvillager:item/srb"
+      "particle": "herobrine_vessels:item/srb"
     }
   },
   "loader": "forge:separate_transforms",
@@ -23,7 +23,7 @@
         "1": "herobrine_vessels:item/srb",
         "4": "herobrine_vessels:item/sr1",
         "5": "herobrine_vessels:item/ptail",
-        "particle": "annoyingvillager:item/srb"
+        "particle": "herobrine_vessels:item/srb"
       }
     },
     "firstperson_righthand": {
@@ -32,7 +32,7 @@
         "1": "herobrine_vessels:item/srb",
         "4": "herobrine_vessels:item/sr1",
         "5": "herobrine_vessels:item/ptail",
-        "particle": "annoyingvillager:item/srb"
+        "particle": "herobrine_vessels:item/srb"
       }
     },
     "thirdperson_lefthand": {
@@ -41,7 +41,7 @@
         "1": "herobrine_vessels:item/srb",
         "4": "herobrine_vessels:item/sr1",
         "5": "herobrine_vessels:item/ptail",
-        "particle": "annoyingvillager:item/srb"
+        "particle": "herobrine_vessels:item/srb"
       }
     },
     "thirdperson_righthand": {
@@ -50,7 +50,7 @@
         "1": "herobrine_vessels:item/srb",
         "4": "herobrine_vessels:item/sr1",
         "5": "herobrine_vessels:item/ptail",
-        "particle": "annoyingvillager:item/srb"
+        "particle": "herobrine_vessels:item/srb"
       }
     },
     "gui": {
@@ -60,7 +60,7 @@
         "3": "herobrine_vessels:item/sr2",
         "4": "herobrine_vessels:item/sr1",
         "5": "herobrine_vessels:item/ptail",
-        "particle": "annoyingvillager:item/srb"
+        "particle": "herobrine_vessels:item/srb"
       }
     },
     "ground": {
@@ -70,7 +70,7 @@
         "3": "herobrine_vessels:item/sr2",
         "4": "herobrine_vessels:item/sr1",
         "5": "herobrine_vessels:item/ptail",
-        "particle": "annoyingvillager:item/srb"
+        "particle": "herobrine_vessels:item/srb"
       }
     },
     "fixed": {
@@ -80,7 +80,7 @@
         "3": "herobrine_vessels:item/sr2",
         "4": "herobrine_vessels:item/sr1",
         "5": "herobrine_vessels:item/ptail",
-        "particle": "annoyingvillager:item/srb"
+        "particle": "herobrine_vessels:item/srb"
       }
     }
   }

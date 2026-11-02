@@ -4,7 +4,6 @@ import com.pla.herobrine_vessels.HerobrineVessels;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.pla.annoyinglib.AnnoyingLib;
 import com.pla.annoyinglib.client.animation.SpecialAnimationClientUtil;
 import com.pla.annoyinglib.client.animation.SpecialAnimationResolver;
 import com.pla.annoyinglib.client.animation.SpecialClientAnimationState;

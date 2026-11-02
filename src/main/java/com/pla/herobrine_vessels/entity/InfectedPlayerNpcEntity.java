@@ -3,9 +3,7 @@ package com.pla.herobrine_vessels.entity;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModMobEffects;
 
-import com.pla.annoyinglib.clazz.FakePlayer;
-import com.pla.annoyinglib.init.AnnoyingLibModEntities;
-import com.pla.annoyinglib.init.AnnoyingLibModMobEffects;
+import com.pla.herobrine_vessels.clazz.FakePlayer;
 import com.pla.annoyinglib.util.CommonUtil;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
 import com.pla.annoyinglib.util.TeamUtil;

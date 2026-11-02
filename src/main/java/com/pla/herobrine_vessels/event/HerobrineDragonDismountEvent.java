@@ -2,7 +2,6 @@ package com.pla.herobrine_vessels.event;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
 
-import com.pla.annoyinglib.AnnoyingLib;
 import com.pla.herobrine_vessels.entity.HerobrineDragonEntity;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;

@@ -4,16 +4,12 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 
 import com.pla.herobrine_vessels.entity.ShadowHerobrineEntity;
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
-import com.pla.annoyinglib.init.AnnoyingLibModSounds;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 public class HerobrinePortalUtil {

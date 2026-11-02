@@ -5,7 +5,7 @@ import net.minecraftforge.common.ForgeConfigSpec;
 
 import java.util.List;
 
-public class AnnoyingVillagersConfig {
+public class HerobrineVesselsConfig {
     public static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
     public static final ForgeConfigSpec SPEC;
     public static ForgeConfigSpec.ConfigValue<Double> HEROBRINE_POSSESS_RATE;
@@ -43,7 +43,7 @@ public class AnnoyingVillagersConfig {
                         "annoyinglib:diamond_sabre",
                         "annoyinglib:diamond_longsword",
                         "annoyinglib:diamond_chipped_longsword",
-                        "annoyinglib:paladin_sword",
+                        "legendary_npcs:paladin_sword",
                         "annoyinglib:diamond_greataxe",
                         "annoyinglib:diamond_armblade",
                         "annoyinglib:diamond_sickle",

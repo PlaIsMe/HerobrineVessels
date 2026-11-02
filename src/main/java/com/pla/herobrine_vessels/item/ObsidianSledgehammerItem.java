@@ -2,7 +2,6 @@ package com.pla.herobrine_vessels.item;
 
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import com.pla.annoyinglib.client.particle.smoke_wave.SmokeWaveOptions;
-import com.pla.annoyinglib.init.AnnoyingLibModItems;
 import com.pla.annoyinglib.rig.RigCombatProfileProvider;
 import com.pla.annoyinglib.rig.RigCombatStyle;
 import com.pla.herobrine_vessels.potion.GroundStuckMobEffect;

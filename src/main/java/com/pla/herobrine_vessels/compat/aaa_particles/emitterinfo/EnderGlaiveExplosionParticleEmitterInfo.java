@@ -1,7 +1,5 @@
 package com.pla.herobrine_vessels.compat.aaa_particles.emitterinfo;
 
-import mod.chloeprime.aaaparticles.api.client.EffectDefinition;
-import mod.chloeprime.aaaparticles.api.client.EffectHolder;
 import mod.chloeprime.aaaparticles.api.client.EffectRegistry;
 import mod.chloeprime.aaaparticles.api.client.effekseer.ParticleEmitter;
 import mod.chloeprime.aaaparticles.api.common.ParticleEmitterInfo;
@@ -11,8 +9,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 
 public class EnderGlaiveExplosionParticleEmitterInfo extends ParticleEmitterInfo {
     public enum ForwardAxis { PLUS_Z, PLUS_Y }

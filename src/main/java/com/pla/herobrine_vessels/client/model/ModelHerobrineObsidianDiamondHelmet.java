@@ -6,7 +6,6 @@ import com.pla.annoyinglib.client.model.PerFaceUvCubeRenderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.pla.annoyinglib.AnnoyingLib;
 import com.pla.annoyinglib.rig.armor.ObsidianArmorPoseClip;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -18,7 +17,6 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
 public class ModelHerobrineObsidianDiamondHelmet<T extends Entity> extends HierarchicalModel<T> {

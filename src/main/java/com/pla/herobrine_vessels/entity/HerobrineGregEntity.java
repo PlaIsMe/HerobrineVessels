@@ -1,4 +1,7 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.annoyinglib.compat.VillagerKingdom;
+import com.pla.annoyinglib.compat.MobSupremacy;
+import com.pla.annoyinglib.compat.LegendaryNpcs;
 
 import com.pla.herobrine_vessels.compat.HerobrineSmartNpcCompat;
 
@@ -7,18 +10,6 @@ import com.pla.herobrine_vessels.util.LowHerobrineCloneWeapons;
 import com.pla.annoyinglib.clazz.DangerousReaction;
 import com.pla.annoyinglib.clazz.Difficulty;
 import com.pla.annoyinglib.clazz.ForceTickEntity;
-import com.pla.annoyinglib.entity.AlexEntity;
-import com.pla.annoyinglib.entity.BbqEntity;
-import com.pla.annoyinglib.entity.BlueDemonEntity;
-import com.pla.annoyinglib.entity.BlueVillagerKnightEntity;
-import com.pla.annoyinglib.entity.ChrisEntity;
-import com.pla.annoyinglib.entity.GreenVillagerKnightEntity;
-import com.pla.annoyinglib.entity.JevEntity;
-import com.pla.annoyinglib.entity.PurpleVillagerKnightEntity;
-import com.pla.annoyinglib.entity.RedVillagerKnightEntity;
-import com.pla.annoyinglib.entity.SteveEntity;
-import com.pla.annoyinglib.entity.VillagerScoutCaptainEntity;
-import com.pla.annoyinglib.entity.VillagerScoutEntity;
 import com.pla.annoyinglib.util.ChatUtil;
 import com.pla.annoyinglib.util.CommonGoals;
 import com.pla.annoyinglib.util.CommonUtil;
@@ -33,22 +24,16 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 import com.pla.herobrine_vessels.util.HerobrinePortalUtil;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
 import javax.annotation.Nullable;
-import com.pla.annoyinglib.AnnoyingLib;
 import com.pla.herobrine_vessels.blockentity.CryingObsidianBlockEntity;
 import com.pla.herobrine_vessels.blockentity.ObsidianBlockEntity;
 import com.pla.herobrine_vessels.blockentity.ShadowObsidianBlockEntity;
 import com.pla.annoyinglib.clazz.*;
-import com.pla.annoyinglib.compat.SmartNpc;
-import com.pla.herobrine_vessels.config.AnnoyingVillagersConfig;
+import com.pla.herobrine_vessels.config.HerobrineVesselsConfig;
 import com.pla.herobrine_vessels.entity.goal.HerobrineGregSixPortalSupportGoal;
 import com.pla.herobrine_vessels.entity.goal.HerobrineLowCloneSupportGoal;
 import com.pla.herobrine_vessels.entity.goal.HerobrineProjectileCounterPortalGoal;
 import com.pla.herobrine_vessels.entity.goal.HerobrineSupportApproachPortalGoal;
 import com.pla.herobrine_vessels.entity.goal.HerobrineSupportEscapePortalGoal;
-import com.pla.annoyinglib.init.AnnoyingLibModBlocks;
-import com.pla.annoyinglib.init.AnnoyingLibModEntities;
-import com.pla.annoyinglib.init.AnnoyingLibModItems;
-import com.pla.annoyinglib.init.AnnoyingLibModSounds;
 import com.pla.herobrine_vessels.network.ClientboundHerobrinePortalFx;
 import com.pla.annoyinglib.rig.RigAnimationController;
 import com.pla.annoyinglib.rig.RigAnimationId;
@@ -321,9 +306,9 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
 
     @Override
     public void playPortalSupportAnimation(RigAnimationId animationId, @Nullable LivingEntity lookTarget) {
-//      ADD THIS CODE IN AV_EFM
-//        PORTAL_SUMMON -> AVAnimations.PORTAL_SUMMON
-//        POINT_LEFT_HAND_TOWARD -> AVAnimations.POINT_LEFT_HAND_TOWARD
+//      ADD THIS CODE IN AV_EFM
+//        PORTAL_SUMMON -> AVAnimations.PORTAL_SUMMON
+//        POINT_LEFT_HAND_TOWARD -> AVAnimations.POINT_LEFT_HAND_TOWARD
 
         if (lookTarget != null && lookTarget.isAlive()) this.getLookControl().setLookAt(lookTarget, 30.0F, 30.0F);
         RigAnimationController.play(this, RigAnimationSpecs.get(animationId), lookTarget);
@@ -518,8 +503,8 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         this.portalActionCooldown = randomCooldownSeconds(20, 40);
         this.lowCloneSupportCooldown = randomCooldownSeconds(90, 180);
 
-        int min = AnnoyingVillagersConfig.HEROBRINE_RECALL_MIN_TIME.get();
-        int max = AnnoyingVillagersConfig.HEROBRINE_RECALL_MAX_TIME.get();
+        int min = HerobrineVesselsConfig.HEROBRINE_RECALL_MIN_TIME.get();
+        int max = HerobrineVesselsConfig.HEROBRINE_RECALL_MAX_TIME.get();
         int randomMin = Math.min(min, max);
         int randomMax = Math.max(min, max);
         this.recallTime = (randomMin + new Random().nextInt(randomMax - randomMin + 1)) * 60 * 20;
@@ -918,22 +903,22 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
                         && distanceTo(thirdSummonedHerobrine) > 5.0D;
             }
         });
-        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, VillagerScoutEntity.class, 12.0F, 1.0D, 1.35D));
-        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, VillagerScoutCaptainEntity.class, 12.0F, 1.0D, 1.35D));
-        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, BlueVillagerKnightEntity.class, 12.0F, 1.0D, 1.35D));
-        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, GreenVillagerKnightEntity.class, 12.0F, 1.0D, 1.35D));
-        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, RedVillagerKnightEntity.class, 12.0F, 1.0D, 1.35D));
-        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, PurpleVillagerKnightEntity.class, 12.0F, 1.0D, 1.35D));
+        { if (ModList.get().isLoaded("villager_kingdom")) VillagerKingdom.addGregAvoidVillagerScoutEntity(this); }
+        { if (ModList.get().isLoaded("villager_kingdom")) VillagerKingdom.addGregAvoidVillagerScoutCaptainEntity(this); }
+        { if (ModList.get().isLoaded("villager_kingdom")) VillagerKingdom.addGregAvoidBlueVillagerKnightEntity(this); }
+        { if (ModList.get().isLoaded("villager_kingdom")) VillagerKingdom.addGregAvoidGreenVillagerKnightEntity(this); }
+        { if (ModList.get().isLoaded("villager_kingdom")) VillagerKingdom.addGregAvoidRedVillagerKnightEntity(this); }
+        { if (ModList.get().isLoaded("villager_kingdom")) VillagerKingdom.addGregAvoidPurpleVillagerKnightEntity(this); }
         if (ModList.get().isLoaded("smart_npc")) {
             HerobrineSmartNpcCompat.gregAvoid(this);
         }
         this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, 12.0F, 1.0D, 1.35D));
-        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, SteveEntity.class, 24.0F, 1.0D, 1.35D));
-        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, AlexEntity.class, 12.0F, 1.0D, 1.35D));
-        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, JevEntity.class, 12.0F, 1.0D, 1.35D));
-        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, ChrisEntity.class, 12.0F, 1.0D, 1.35D));
-        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, BlueDemonEntity.class, 12.0F, 1.0D, 1.35D));
-        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, BbqEntity.class, 12.0F, 1.0D, 1.35D));
+        { if (ModList.get().isLoaded("legendary_npcs")) LegendaryNpcs.addGregAvoidSteveEntity(this); }
+        { if (ModList.get().isLoaded("legendary_npcs")) LegendaryNpcs.addGregAvoidAlexEntity(this); }
+        { if (ModList.get().isLoaded("legendary_npcs")) LegendaryNpcs.addGregAvoidJevEntity(this); }
+        { if (ModList.get().isLoaded("legendary_npcs")) LegendaryNpcs.addGregAvoidChrisEntity(this); }
+        { if (ModList.get().isLoaded("mob_supremacy")) MobSupremacy.addGregAvoidBlueDemonEntity(this); }
+        { if (ModList.get().isLoaded("mob_supremacy")) MobSupremacy.addGregAvoidBbqEntity(this); }
 
         this.goalSelector.addGoal(3, new RandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
@@ -1133,13 +1118,13 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
                 if (new Random().nextBoolean()) {
                     Objects.requireNonNull(this.level().getServer()).getPlayerList().broadcastSystemMessage(
                             Component.literal("<" + this.getChatName() + "> ")
-                                    .append(Component.translatable("subtitles.herobrine_prepare_for_fight")), false);
+                                    .append(Component.translatable("subtitles.herobrine_vessels.herobrine_prepare_for_fight")), false);
                     this.summonTimestamp = new Random().nextInt(13100, 22200);
                     HerobrineVessels.LOGGER.info("[AV MOD DEBUG]: Greg will summon elites at {}", this.summonTimestamp);
                 } else {
                     Objects.requireNonNull(this.level().getServer()).getPlayerList().broadcastSystemMessage(
                             Component.literal("<" + this.getChatName() + "> ")
-                                    .append(Component.translatable("subtitles.herobrine_no_fight")), false);
+                                    .append(Component.translatable("subtitles.herobrine_vessels.herobrine_no_fight")), false);
                 }
             }
 
@@ -1173,7 +1158,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
                 this.playSound(HerobrineVesselsModSounds.PORTAL_SUMMON.get(), 1.0F, 1.0F);
                 Objects.requireNonNull(this.level().getServer()).getPlayerList().broadcastSystemMessage(
                         Component.literal("<" + this.getChatName() + "> ")
-                                .append(Component.translatable("subtitles.herobrine_summon")), false);
+                                .append(Component.translatable("subtitles.herobrine_vessels.herobrine_summon")), false);
             }
             if (this.summonTiming == 1) {
                 if (this.combatMode) {
@@ -1202,7 +1187,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
             if (this.escapeTiming == 1) {
                 this.level().getServer().getPlayerList().broadcastSystemMessage(
                         Component.literal("<" + this.getChatName() + "> ")
-                                .append(Component.translatable("subtitles.herobrine_will_be_back")), false);
+                                .append(Component.translatable("subtitles.herobrine_vessels.herobrine_will_be_back")), false);
                 if (this.firstSummonedHerobrine instanceof LowShadowHerobrineCloneEntity lowShadowHerobrineCloneEntity) {
                     lowShadowHerobrineCloneEntity.setAutoKill(true);
                     lowShadowHerobrineCloneEntity.kill();

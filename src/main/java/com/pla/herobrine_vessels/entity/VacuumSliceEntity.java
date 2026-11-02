@@ -2,7 +2,6 @@ package com.pla.herobrine_vessels.entity;
 
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
 
-import com.pla.annoyinglib.init.AnnoyingLibModBlocks;
 import com.pla.annoyinglib.rig.RigStunController;
 import com.pla.annoyinglib.util.CommonUtil;
 import net.minecraft.core.BlockPos;

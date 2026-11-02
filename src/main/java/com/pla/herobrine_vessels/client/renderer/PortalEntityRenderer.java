@@ -5,9 +5,8 @@ import com.pla.herobrine_vessels.HerobrineVessels;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import com.pla.annoyinglib.AnnoyingLib;
 import com.pla.annoyinglib.compat.photon.PhotonClientFxUtil;
-import com.pla.herobrine_vessels.config.AnnoyingVillagersClientConfig;
+import com.pla.herobrine_vessels.config.HerobrineVesselsClientConfig;
 import com.pla.herobrine_vessels.entity.PortalEntity;
 import com.pla.herobrine_vessels.util.AAAParticlesUtil;
 import net.minecraft.client.renderer.LightTexture;
@@ -86,7 +85,7 @@ public class PortalEntityRenderer extends EntityRenderer<PortalEntity> {
     }
 
     private static boolean shouldRenderWithPhoton() {
-        return AnnoyingVillagersClientConfig.shouldUsePhotonWhenAvailable(AnnoyingVillagersClientConfig.VfxEffect.TELEPORT_PORTAL);
+        return HerobrineVesselsClientConfig.shouldUsePhotonWhenAvailable(HerobrineVesselsClientConfig.VfxEffect.TELEPORT_PORTAL);
     }
 
     private static boolean playPhotonPortalVisual(PortalEntity portal) {
@@ -105,7 +104,7 @@ public class PortalEntityRenderer extends EntityRenderer<PortalEntity> {
     }
 
     private static boolean shouldRenderWithAaa() {
-        return AnnoyingVillagersClientConfig.shouldUseAaaParticles(AnnoyingVillagersClientConfig.VfxEffect.TELEPORT_PORTAL);
+        return HerobrineVesselsClientConfig.shouldUseAaaParticles(HerobrineVesselsClientConfig.VfxEffect.TELEPORT_PORTAL);
     }
 
     private static boolean playAaaPortalVisual(PortalEntity portal) {

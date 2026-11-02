@@ -1,14 +1,12 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.annoyinglib.compat.VillagerKingdom;
+import com.pla.annoyinglib.compat.MobSupremacy;
+import net.minecraftforge.fml.ModList;
 
-import com.pla.annoyinglib.entity.BlueDemonThrownTridentEntity;
-import com.pla.annoyinglib.entity.EnchantedArrowEntity;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 
-import com.pla.annoyinglib.init.AnnoyingLibModEntities;
-import com.pla.annoyinglib.init.AnnoyingLibModItems;
-import com.pla.annoyinglib.init.AnnoyingLibModSounds;
 import com.pla.herobrine_vessels.entity.goal.EliteHerobrineSecondFormGoal;
 import com.pla.herobrine_vessels.item.DemoniacVoltageReaverItem;
 import com.pla.annoyinglib.rig.RigAnimationId;
@@ -70,9 +68,9 @@ public class SwordsmanHerobrineEntity extends HerobrineMob {
         if (damagesource.is(DamageTypes.DROWN)) return false;
         if (damagesource.is(DamageTypes.WITHER_SKULL)) return false;
         if (damagesource.is(DamageTypes.DRAGON_BREATH)) return false;
-        if (!(damagesource.getDirectEntity() instanceof EnchantedArrowEntity)
+        if (!((ModList.get().isLoaded("villager_kingdom") && VillagerKingdom.isEnchantedArrowEntity(damagesource.getDirectEntity())))
                 && damagesource.getDirectEntity() instanceof AbstractArrow
-                && !(damagesource.getDirectEntity() instanceof BlueDemonThrownTridentEntity)) return false;
+                && !((ModList.get().isLoaded("mob_supremacy") && MobSupremacy.isBlueDemonThrownTridentEntity(damagesource.getDirectEntity())))) return false;
         return super.hurt(damagesource, f);
     }
 
@@ -130,13 +128,13 @@ public class SwordsmanHerobrineEntity extends HerobrineMob {
     }
 
     public static Builder addEpicFightAttributes(Builder builder) {
-//      ADD THIS CODE IN AV_EFM
-//        return builder.add(EpicFightAttributes.IMPACT.get(), 4.0D)
-//                .add(EpicFightAttributes.ARMOR_NEGATION.get(), 10.0D)
-//                .add(EpicFightAttributes.STUN_ARMOR.get(), 20.0D)
-//                .add(EpicFightAttributes.MAX_STRIKES.get(), 100.0D)
-//                .add(EpicFightAttributes.MAX_STAMINA.get(), 60.0D)
-//                .add(EpicFightAttributes.STAMINA_REGEN.get(), 1.5D);
+//      ADD THIS CODE IN AV_EFM
+//        return builder.add(EpicFightAttributes.IMPACT.get(), 4.0D)
+//                .add(EpicFightAttributes.ARMOR_NEGATION.get(), 10.0D)
+//                .add(EpicFightAttributes.STUN_ARMOR.get(), 20.0D)
+//                .add(EpicFightAttributes.MAX_STRIKES.get(), 100.0D)
+//                .add(EpicFightAttributes.MAX_STAMINA.get(), 60.0D)
+//                .add(EpicFightAttributes.STAMINA_REGEN.get(), 1.5D);
 
         return builder;
     }

@@ -3,7 +3,6 @@ package com.pla.herobrine_vessels.item;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
 
 import com.pla.annoyinglib.entity.BlockProjectileEntity;
-import com.pla.annoyinglib.init.AnnoyingLibModBlocks;
 import com.pla.annoyinglib.task.DelayedTask;
 import com.pla.annoyinglib.util.VanillaWeaponAbilityUtil;
 import net.minecraft.network.chat.Component;

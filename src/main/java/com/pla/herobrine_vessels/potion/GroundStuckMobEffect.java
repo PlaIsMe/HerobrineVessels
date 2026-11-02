@@ -2,8 +2,6 @@ package com.pla.herobrine_vessels.potion;
 
 import com.pla.herobrine_vessels.init.HerobrineVesselsModMobEffects;
 import com.pla.herobrine_vessels.HerobrineVessels;
-import com.pla.annoyinglib.AnnoyingLib;
-import com.pla.annoyinglib.init.AnnoyingLibModMobEffects;
 import com.pla.herobrine_vessels.network.ClientboundGroundStuckKnockoutFx;
 import com.pla.annoyinglib.rig.RigAnimationController;
 import com.pla.annoyinglib.rig.RigAnimationId;

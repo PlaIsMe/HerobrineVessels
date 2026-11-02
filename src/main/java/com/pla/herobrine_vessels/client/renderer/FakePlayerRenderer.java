@@ -1,7 +1,7 @@
 package com.pla.herobrine_vessels.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.pla.annoyinglib.clazz.FakePlayer;
+import com.pla.herobrine_vessels.clazz.FakePlayer;
 import net.minecraft.client.model.HumanoidArmorModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;

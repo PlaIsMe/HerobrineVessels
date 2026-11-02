@@ -1097,9 +1097,12 @@
 	],
 	"gui_light": "front",
 	"overrides": [
-		{"predicate": {"custom_model_data": 1}, "model": "item/stone_sword"},
-		{"predicate": {"custom_model_data": 2}, "model": "item/stone_sword/2"},
-		{"predicate": {"custom_model_data": 3}, "model": "item/stone_sword/3"}
+	  {
+	    "predicate": {
+	      "custom_model_data": 1
+	    },
+	    "model": "item/stone_sword"
+	  }
 	],
 	"display": {
 		"thirdperson_righthand": {

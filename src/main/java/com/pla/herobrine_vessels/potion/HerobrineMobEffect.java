@@ -2,7 +2,6 @@ package com.pla.herobrine_vessels.potion;
 
 import com.pla.herobrine_vessels.init.HerobrineVesselsModParticleTypes;
 
-import com.pla.annoyinglib.init.AnnoyingLibModParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;

@@ -1,9 +1,10 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.annoyinglib.compat.VillagerKingdom;
+import com.pla.annoyinglib.compat.MobSupremacy;
+import net.minecraftforge.fml.ModList;
 
 import com.pla.annoyinglib.entity.BlockProjectileEntity;
 
-import com.pla.annoyinglib.entity.BlueDemonThrownTridentEntity;
-import com.pla.annoyinglib.entity.EnchantedArrowEntity;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
@@ -12,11 +13,8 @@ import com.pla.annoyinglib.clazz.RollItemUser;
 import com.pla.herobrine_vessels.entity.goal.ObsidianMachineGunGoal;
 import com.pla.herobrine_vessels.entity.goal.ShadowHerobrineShootDarkObGoal;
 import com.pla.herobrine_vessels.entity.goal.ShadowHerobrineSummonDarkObGoal;
-import com.pla.annoyinglib.init.AnnoyingLibModBlocks;
-import com.pla.annoyinglib.init.AnnoyingLibModEntities;
-import com.pla.annoyinglib.init.AnnoyingLibModItems;
 import com.pla.annoyinglib.init.AnnoyingLibModSounds;
-import com.pla.annoyinglib.clazz.FakePlayer;
+import com.pla.herobrine_vessels.clazz.FakePlayer;
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
 import com.pla.herobrine_vessels.item.ShadowObsidianPillarItem;
 import com.pla.herobrine_vessels.item.ShadowObsidianSwordItem;
@@ -186,9 +184,9 @@ public class ShadowHerobrineEntity extends HerobrineMob implements RollItemUser 
         if (damageSource.is(DamageTypes.DROWN)) return false;
         if (damageSource.is(DamageTypes.WITHER_SKULL)) return false;
         if (damageSource.is(DamageTypes.DRAGON_BREATH)) return false;
-        if (!(damageSource.getDirectEntity() instanceof EnchantedArrowEntity)
+        if (!((ModList.get().isLoaded("villager_kingdom") && VillagerKingdom.isEnchantedArrowEntity(damageSource.getDirectEntity())))
                 && damageSource.getDirectEntity() instanceof AbstractArrow
-                && !(damageSource.getDirectEntity() instanceof BlueDemonThrownTridentEntity)) return false;
+                && !((ModList.get().isLoaded("mob_supremacy") && MobSupremacy.isBlueDemonThrownTridentEntity(damageSource.getDirectEntity())))) return false;
         return super.hurt(damageSource, f);
     }
 
@@ -647,13 +645,13 @@ public class ShadowHerobrineEntity extends HerobrineMob implements RollItemUser 
     }
 
     public static Builder addEpicFightAttributes(Builder builder) {
-        //      ADD THIS CODE IN AV_EFM
-//        return builder.add(EpicFightAttributes.IMPACT.get(), 4.0D)
-//                .add(EpicFightAttributes.ARMOR_NEGATION.get(), 10.0D)
-//                .add(EpicFightAttributes.STUN_ARMOR.get(), 20.0D)
-//                .add(EpicFightAttributes.MAX_STRIKES.get(), 100.0D)
-//                .add(EpicFightAttributes.MAX_STAMINA.get(), 60.0D)
-//                .add(EpicFightAttributes.STAMINA_REGEN.get(), 1.5D);
+        //      ADD THIS CODE IN AV_EFM
+//        return builder.add(EpicFightAttributes.IMPACT.get(), 4.0D)
+//                .add(EpicFightAttributes.ARMOR_NEGATION.get(), 10.0D)
+//                .add(EpicFightAttributes.STUN_ARMOR.get(), 20.0D)
+//                .add(EpicFightAttributes.MAX_STRIKES.get(), 100.0D)
+//                .add(EpicFightAttributes.MAX_STAMINA.get(), 60.0D)
+//                .add(EpicFightAttributes.STAMINA_REGEN.get(), 1.5D);
 
         return builder;
     }

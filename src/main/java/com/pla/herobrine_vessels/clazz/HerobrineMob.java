@@ -34,11 +34,9 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 import com.pla.herobrine_vessels.util.HerobrinePortalUtil;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
 import javax.annotation.Nullable;
-import com.pla.annoyinglib.AnnoyingLib;
 import com.pla.herobrine_vessels.blockentity.CryingObsidianBlockEntity;
 import com.pla.herobrine_vessels.blockentity.ObsidianBlockEntity;
 import com.pla.herobrine_vessels.blockentity.ShadowObsidianBlockEntity;
-import com.pla.herobrine_vessels.config.AnnoyingVillagersConfig;
 import com.pla.annoyinglib.entity.*;
 import com.pla.herobrine_vessels.entity.goal.HerobrineHealingGoal;
 import com.pla.herobrine_vessels.entity.goal.HerobrineEscapeHoleGoal;
@@ -696,7 +694,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
                         Component.literal("<")
                                 .append(Component.translatable("entity.herobrine_vessels.herobrine_greg"))
                                 .append(Component.literal("> "))
-                                .append(Component.translatable("subtitles.herobrine_request")), false);
+                                .append(Component.translatable("subtitles.herobrine_vessels.herobrine_request")), false);
                 return;
             }
         }
@@ -710,7 +708,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         }
         Objects.requireNonNull(this.level().getServer()).getPlayerList().broadcastSystemMessage(
                 Component.literal("<" + this.getChatName() + "> ")
-                        .append(Component.translatable("subtitles.herobrine_request")),
+                        .append(Component.translatable("subtitles.herobrine_vessels.herobrine_request")),
                 false);
     }
 
@@ -1223,7 +1221,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
                 if (remaining <= 0) {
                     Objects.requireNonNull(this.level().getServer()).getPlayerList().broadcastSystemMessage(
                             Component.literal(this.getChatName() + " ")
-                                    .append(Component.translatable("subtitles.herobrine_retreat")), false);
+                                    .append(Component.translatable("subtitles.herobrine_vessels.herobrine_retreat")), false);
                     this.discard();
                 }
             }

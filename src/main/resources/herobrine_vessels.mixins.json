@@ -4,10 +4,14 @@
   "package": "com.pla.herobrine_vessels.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "herobrine_vessels.mixins.refmap.json",
+  "plugin": "com.pla.herobrine_vessels.mixin.plugin.CompatMixinPlugin",
   "mixins": [
+    "EndFireEntityMixin",
     "AbstractArrowMixin"
   ],
   "client": [
+    "client.EndFireEntityRenderDispatcherMixin",
+    "client.EndFireScreenEffectRendererMixin",
     "client.ModelPartMixin",
     "client.SnakeAttachmentGameRendererAccessor",
     "client.SnakeAttachmentLevelRendererMixin",

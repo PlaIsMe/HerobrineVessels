@@ -1,8 +1,8 @@
 package com.pla.herobrine_vessels.client.engine;
 
-import com.pla.herobrine_vessels.config.AnnoyingVillagersClientConfig;
-import com.pla.herobrine_vessels.config.AnnoyingVillagersClientConfig.VfxEffect;
-import com.pla.herobrine_vessels.config.AnnoyingVillagersClientConfig.VfxMode;
+import com.pla.herobrine_vessels.config.HerobrineVesselsClientConfig;
+import com.pla.herobrine_vessels.config.HerobrineVesselsClientConfig.VfxEffect;
+import com.pla.herobrine_vessels.config.HerobrineVesselsClientConfig.VfxMode;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -14,7 +14,7 @@ public final class ClientVfxRouter {
     }
 
     public static void run(VfxEffect effect, BooleanSupplier photon, BooleanSupplier aaa, Runnable vanilla) {
-        VfxMode mode = AnnoyingVillagersClientConfig.getMode(effect);
+        VfxMode mode = HerobrineVesselsClientConfig.getMode(effect);
         if (mode == VfxMode.VANILLA) {
             runVanilla(vanilla);
             return;
@@ -57,7 +57,7 @@ public final class ClientVfxRouter {
     private static boolean tryAaa(VfxEffect effect, BooleanSupplier aaa) {
         return aaa != null
                 && effect.supportsAaa()
-                && AnnoyingVillagersClientConfig.isAaaParticlesLoaded()
+                && HerobrineVesselsClientConfig.isAaaParticlesLoaded()
                 && aaa.getAsBoolean();
     }
 

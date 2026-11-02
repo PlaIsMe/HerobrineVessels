@@ -1,8 +1,7 @@
 package com.pla.herobrine_vessels.client.engine;
 
-import com.pla.herobrine_vessels.client.engine.ClientVfxRouter;
 import com.pla.annoyinglib.compat.photon.PhotonClientFxUtil;
-import com.pla.herobrine_vessels.config.AnnoyingVillagersClientConfig.VfxEffect;
+import com.pla.herobrine_vessels.config.HerobrineVesselsClientConfig.VfxEffect;
 import com.pla.annoyinglib.init.AnnoyingLibModParticleTypes;
 import com.pla.herobrine_vessels.util.AAAParticlesUtil;
 import com.pla.herobrine_vessels.client.animation.ObsidianArmorClientAnimationState;

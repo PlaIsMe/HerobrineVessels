@@ -39,7 +39,7 @@ public class MountControlsMessenger
             --delay;
 
             if (delay == 0)
-                player.displayClientMessage(Component.translatable("mount.dragon.vertical_controls",
+                player.displayClientMessage(Component.translatable("message.herobrine_vessels.dragon.vertical_controls",
                         Minecraft.getInstance().options.keyJump.getTranslatedKeyMessage(),
                         AnnoyingLibModKeyMappings.SPECIAL_ATTACK.getTranslatedKeyMessage()), true);
         }

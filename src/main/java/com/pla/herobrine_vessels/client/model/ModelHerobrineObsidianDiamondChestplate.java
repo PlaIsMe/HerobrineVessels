@@ -6,7 +6,6 @@ import com.pla.annoyinglib.client.model.PerFaceUvCubeRenderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.pla.annoyinglib.AnnoyingLib;
 import com.pla.annoyinglib.rig.armor.ObsidianArmorPoseClip;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;

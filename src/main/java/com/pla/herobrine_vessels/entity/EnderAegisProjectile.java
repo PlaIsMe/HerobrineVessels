@@ -5,7 +5,6 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import java.util.Objects;
 import java.util.Random;
 
-import com.pla.annoyinglib.init.AnnoyingLibModEntities;
 import com.pla.annoyinglib.init.AnnoyingLibModParticleTypes;
 import com.pla.annoyinglib.client.particle.HitParticleType;
 import com.pla.annoyinglib.util.CommonUtil;

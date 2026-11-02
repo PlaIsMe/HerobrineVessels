@@ -1,7 +1,8 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.annoyinglib.compat.VillagerKingdom;
+import com.pla.annoyinglib.compat.MobSupremacy;
+import net.minecraftforge.fml.ModList;
 
-import com.pla.annoyinglib.entity.BlueDemonThrownTridentEntity;
-import com.pla.annoyinglib.entity.EnchantedArrowEntity;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModParticleTypes;
@@ -9,13 +10,9 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 
 import java.util.*;
 
-import com.pla.annoyinglib.clazz.FakePlayer;
+import com.pla.herobrine_vessels.clazz.FakePlayer;
 import com.pla.herobrine_vessels.clazz.NullWeapon;
-import com.pla.annoyinglib.init.AnnoyingLibModEntities;
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
-import com.pla.annoyinglib.init.AnnoyingLibModItems;
-import com.pla.annoyinglib.init.AnnoyingLibModParticleTypes;
-import com.pla.annoyinglib.init.AnnoyingLibModSounds;
 import com.pla.herobrine_vessels.entity.goal.NullSummonSkeletonGoal;
 import com.pla.annoyinglib.util.CommonUtil;
 import net.minecraft.core.BlockPos;
@@ -177,7 +174,7 @@ public class NullEntity extends HerobrineMob {
         this.setNoAi(false);
         this.setPersistenceRequired();
         this.moveControl = new FlyingMoveControl(this, 10, true);
-        this.setChatName("§5Null§r");
+        this.setChatName("Â§5NullÂ§r");
         this.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(HerobrineVesselsModItems.NULL_WEAPON.get()));
     }
 
@@ -537,9 +534,9 @@ public class NullEntity extends HerobrineMob {
         if (damageSource.is(DamageTypes.DRAGON_BREATH)) return false;
         if (damageSource.is(DamageTypes.ON_FIRE)) return false;
         if (damageSource.is(DamageTypes.IN_FIRE)) return false;
-        if (!(damageSource.getDirectEntity() instanceof EnchantedArrowEntity)
+        if (!((ModList.get().isLoaded("villager_kingdom") && VillagerKingdom.isEnchantedArrowEntity(damageSource.getDirectEntity())))
                 && damageSource.getDirectEntity() instanceof AbstractArrow
-                && !(damageSource.getDirectEntity() instanceof BlueDemonThrownTridentEntity)) return false;
+                && !((ModList.get().isLoaded("mob_supremacy") && MobSupremacy.isBlueDemonThrownTridentEntity(damageSource.getDirectEntity())))) return false;
         if (new Random().nextFloat() <= (this.getState() == 2 ? 0.5F : 0.25F)) {
             if (this.level() instanceof ServerLevel serverLevel) {
                 randomlyParryWithWeapon(serverLevel, damageSource.getEntity());
@@ -652,13 +649,13 @@ public class NullEntity extends HerobrineMob {
     }
 
     public static Builder addEpicFightAttributes(Builder builder) {
-        //      ADD THIS CODE IN AV_EFM
-//        return builder.add(EpicFightAttributes.IMPACT.get(), 4.0D)
-//                .add(EpicFightAttributes.ARMOR_NEGATION.get(), 10.0D)
-//                .add(EpicFightAttributes.STUN_ARMOR.get(), 20.0D)
-//                .add(EpicFightAttributes.MAX_STRIKES.get(), 100.0D)
-//                .add(EpicFightAttributes.MAX_STAMINA.get(), 60.0D)
-//                .add(EpicFightAttributes.STAMINA_REGEN.get(), 1.5D);
+        //      ADD THIS CODE IN AV_EFM
+//        return builder.add(EpicFightAttributes.IMPACT.get(), 4.0D)
+//                .add(EpicFightAttributes.ARMOR_NEGATION.get(), 10.0D)
+//                .add(EpicFightAttributes.STUN_ARMOR.get(), 20.0D)
+//                .add(EpicFightAttributes.MAX_STRIKES.get(), 100.0D)
+//                .add(EpicFightAttributes.MAX_STAMINA.get(), 60.0D)
+//                .add(EpicFightAttributes.STAMINA_REGEN.get(), 1.5D);
 
         return builder;
     }

@@ -62,7 +62,7 @@
         "type": "event"
       }
     ],
-    "subtitle": "subtitles.entity.dragon.ambient"
+    "subtitle": "subtitles.herobrine_vessels.dragon.ambient"
   },
   "entity.dragon.step": {
     "sounds": [
@@ -79,7 +79,7 @@
         "name": "herobrine_vessels:entity/dragon/step4"
       }
     ],
-    "subtitle": "subtitles.entity.dragon.step"
+    "subtitle": "subtitles.herobrine_vessels.dragon.step"
   },
   "entity.dragon.death": {
     "sounds": [
@@ -87,7 +87,7 @@
         "name": "herobrine_vessels:entity/dragon/death"
       }
     ],
-    "subtitle": "subtitles.entity.dragon.death"
+    "subtitle": "subtitles.herobrine_vessels.dragon.death"
   },
   "entity.dragon.thunder_shoot": {
     "sounds": [
@@ -96,7 +96,7 @@
         "stream": false
       }
     ],
-    "subtitle": "subtitles.entity.dragon.thunder_shoot"
+    "subtitle": "subtitles.herobrine_vessels.dragon.thunder_shoot"
   },
   "armored_herobrine_say_on_death": {
     "sounds": [

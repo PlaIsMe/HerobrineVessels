@@ -9,7 +9,6 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 
 import javax.annotation.Nullable;
 
-import com.pla.herobrine_vessels.config.AnnoyingVillagersConfig;
 import com.pla.annoyinglib.init.*;
 import com.pla.annoyinglib.util.CommonUtil;
 import com.pla.herobrine_vessels.util.HerobrineUtil;

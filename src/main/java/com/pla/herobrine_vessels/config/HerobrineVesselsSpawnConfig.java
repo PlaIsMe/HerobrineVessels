@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-public final class AnnoyingVillagersSpawnConfig {
+public final class HerobrineVesselsSpawnConfig {
     public record SpawnConfig(int weight, int minCount, int maxCount) {}
 
     public record Entry(

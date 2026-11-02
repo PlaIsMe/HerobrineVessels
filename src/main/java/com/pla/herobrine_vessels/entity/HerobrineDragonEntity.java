@@ -7,14 +7,11 @@ import com.pla.annoyinglib.clazz.ForceTickEntity;
 import com.pla.herobrine_vessels.client.animation.DragonAnimator;
 import com.pla.herobrine_vessels.client.engine.MountCameraManager;
 import com.pla.herobrine_vessels.client.engine.MountControlsMessenger;
-import com.pla.herobrine_vessels.config.AnnoyingVillagersClientConfig;
-import com.pla.herobrine_vessels.config.AnnoyingVillagersClientConfig.VfxEffect;
+import com.pla.herobrine_vessels.config.HerobrineVesselsClientConfig;
+import com.pla.herobrine_vessels.config.HerobrineVesselsClientConfig.VfxEffect;
 import com.pla.herobrine_vessels.entity.goal.DragonOrbitLeaderGoal;
 import com.pla.herobrine_vessels.entity.goal.DragonSummonRiseGoal;
 import com.pla.herobrine_vessels.entity.goal.RecallLandGoal;
-import com.pla.annoyinglib.init.AnnoyingLibModEntities;
-import com.pla.annoyinglib.init.AnnoyingLibModItems;
-import com.pla.annoyinglib.init.AnnoyingLibModSounds;
 import com.pla.herobrine_vessels.item.EnderSlayerScytheItem;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
 import net.minecraft.core.BlockPos;
@@ -413,9 +410,9 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
         double baseForward = Math.max(1.0, this.getBbWidth() * 0.7);
 
         boolean hasPlayerRider = this.getFirstPassenger() instanceof Player;
-        boolean usePhotonOffset = AnnoyingVillagersClientConfig.isPhotonModLoaded();
+        boolean usePhotonOffset = HerobrineVesselsClientConfig.isPhotonModLoaded();
         if (this.level().isClientSide()) {
-            usePhotonOffset = AnnoyingVillagersClientConfig.shouldUsePhotonWhenAvailable(VfxEffect.DRAGON_BEAM);
+            usePhotonOffset = HerobrineVesselsClientConfig.shouldUsePhotonWhenAvailable(VfxEffect.DRAGON_BEAM);
         }
 
         double extraUp = (hasPlayerRider ? 1.0 : usePhotonOffset ? 3.0: 4.0) * this.getScale();

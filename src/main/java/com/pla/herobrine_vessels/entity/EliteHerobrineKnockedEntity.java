@@ -1,4 +1,5 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.annoyinglib.init.AnnoyingLibModItems;
 
 import com.pla.annoyinglib.config.AnnoyingLibConfig;
 
@@ -11,10 +12,6 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 
 import com.pla.annoyinglib.clazz.ForceTickEntity;
-import com.pla.herobrine_vessels.config.AnnoyingVillagersConfig;
-import com.pla.annoyinglib.init.AnnoyingLibModEntities;
-import com.pla.annoyinglib.init.AnnoyingLibModItems;
-import com.pla.annoyinglib.init.AnnoyingLibModSounds;
 import com.pla.annoyinglib.rig.RigAnimationController;
 import com.pla.annoyinglib.rig.RigAnimationId;
 import com.pla.annoyinglib.rig.RigStunnableEntity;
@@ -345,7 +342,7 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
             equipGearForLowClone(lowShadowHerobrineCloneEntityMiddle, false);
             lowShadowHerobrineCloneEntityMiddle.setProtectUUID(this.getUUID());
             lowShadowHerobrineCloneEntityMiddle.setProtectEntity(this);
-            lowShadowHerobrineCloneEntityMiddle.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(HerobrineVesselsModItems.DIAMOND_CLAW.get()));
+            lowShadowHerobrineCloneEntityMiddle.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AnnoyingLibModItems.DIAMOND_CLAW.get()));
             lowShadowHerobrineCloneEntityMiddle.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(HerobrineVesselsModItems.ELITE_OBSIDIAN.get()));
             pLevel.getLevel().addFreshEntity(lowShadowHerobrineCloneEntityMiddle);
 

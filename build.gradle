@@ -60,9 +60,6 @@ repositories {
     flatDir { dirs 'libs' }
     mavenCentral()
     maven {
-        url = uri("https://company/com/maven2")
-    }
-    maven {
         url = uri("https://cursemaven.com")
     }
     mavenLocal()
@@ -76,10 +73,7 @@ mixin {
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     implementation fg.deobf("local:AnnoyingLib-1.20.1:1.0.0")
-    compileOnly fg.deobf("curse.maven:smart-npc-1709932:9379069")
     compileOnly fg.deobf("curse.maven:aaa-particles-979809:8082320")
-    compileOnly fg.deobf("curse.maven:architectury-api-419699:5137938")
-    compileOnly fg.deobf("curse.maven:ldlib-626676:7809449")
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
@@ -99,6 +93,7 @@ tasks.named('processResources', ProcessResources).configure {
 }
 
 tasks.named('jar', Jar).configure {
+    destinationDirectory = file("C:/Users/Admin/Desktop/Minecraft/delivery")
     manifest {
         attributes([
                 'Specification-Title'     : mod_id,

@@ -1,6 +1,5 @@
 package com.pla.herobrine_vessels.event;
 
-import com.pla.annoyinglib.event.ModModelPredicateProvider.Pre;
 import com.pla.annoyinglib.util.VanillaWeaponAbilityUtil;
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
@@ -40,11 +39,4 @@ public class HerobrineVesselsModelPredicateProvider {
         }
     }
 
-    @SuppressWarnings("deprecation")
-    @SubscribeEvent
-    public static void onStitch(Pre event) {
-        if (event.getAtlas().location().equals(TextureAtlas.LOCATION_BLOCKS)) {
-            event.addSprite(LOCATION_ENDER_AEGIS.texture());
-        }
-    }
 }

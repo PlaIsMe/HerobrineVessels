@@ -1,4 +1,7 @@
 package com.pla.herobrine_vessels;
+import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
+import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
+import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 
 import com.pla.herobrine_vessels.event.HerobrineVesselsModelPredicateProvider;
 import net.minecraft.client.renderer.item.ItemProperties;
@@ -40,6 +43,12 @@ public class HerobrineVessels
     public HerobrineVessels(FMLJavaModLoadingContext context) {
         IEventBus modEventBus = context.getModEventBus();
         modEventBus.addListener(this::commonSetup);
+        com.pla.annoyinglib.world.AVWorldSpawns.registerSource(MOD_ID, builder -> {
+            for (HerobrineVesselsSpawnConfig.Entry entry : HerobrineVesselsSpawnConfig.ENTRIES) {
+                var spawn = HerobrineVesselsSpawnConfig.getSpawnConfig(entry.entityId());
+                com.pla.annoyinglib.world.AVWorldSpawns.addSpawn(builder, ResourceLocation.fromNamespaceAndPath(MOD_ID, entry.entityId()), spawn.weight(), spawn.minCount(), spawn.maxCount());
+            }
+        });
         HerobrineVesselsModEntities.REGISTRY.register(modEventBus);
         HerobrineVesselsModItems.REGISTRY.register(modEventBus);
         HerobrineVesselsModBlocks.REGISTRY.register(modEventBus);
@@ -51,9 +60,9 @@ public class HerobrineVessels
         HerobrineVesselsModCreativeTabs.register(modEventBus);
         MinecraftForge.EVENT_BUS.addGenericListener(Entity.class, HerobrineVesselsModCapabilities::attachEntityCapability);
         modEventBus.addListener(HerobrineVesselsModCapabilities::registerCapabilities);
-        context.registerConfig(ModConfig.Type.COMMON, AnnoyingVillagersConfig.SPEC, "herobrine_vessels-common.toml");
-        context.registerConfig(ModConfig.Type.COMMON, AnnoyingVillagersSpawnConfig.SPEC, "herobrine_vessels-spawns.toml");
-        if (FMLEnvironment.dist.isClient()) context.registerConfig(ModConfig.Type.CLIENT, AnnoyingVillagersClientConfig.SPEC, "herobrine_vessels-client.toml");
+        context.registerConfig(ModConfig.Type.COMMON, HerobrineVesselsConfig.SPEC, "herobrine_vessels-common.toml");
+        context.registerConfig(ModConfig.Type.COMMON, HerobrineVesselsSpawnConfig.SPEC, "herobrine_vessels-spawns.toml");
+        if (FMLEnvironment.dist.isClient()) context.registerConfig(ModConfig.Type.CLIENT, HerobrineVesselsClientConfig.SPEC, "herobrine_vessels-client.toml");
         if (FMLEnvironment.dist.isClient()) {
             modEventBus.addListener(this::clientSetup);
         }
