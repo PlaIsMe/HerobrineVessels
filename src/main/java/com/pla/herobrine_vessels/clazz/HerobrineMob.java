@@ -1,4 +1,6 @@
 package com.pla.herobrine_vessels.clazz;
+import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
+import com.pla.herobrine_vessels.entity.goal.FollowInvasionLeaderGoal;
 
 import com.pla.annoyinglib.config.AnnoyingLibConfig;
 
@@ -355,6 +357,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
 
     public void setProtectEntity(EliteHerobrineKnockedEntity protectEntity) {
         this.protectEntity = protectEntity;
+        HerobrineInvasion.inherit(protectEntity, this);
     }
 
     public void setGregUUID(UUID gregUUID) {
@@ -492,6 +495,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
 
     protected void registerGoals() {
         super.registerGoals();
+        this.goalSelector.addGoal(4, new FollowInvasionLeaderGoal(this));
         this.targetSelector.addGoal(0, new RetargetCloserThreatGoal(this));
         CommonGoals.registerDangerousReactionGoals(this);
         if (!(this instanceof NullEntity)) {
@@ -1206,7 +1210,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
 
             this.tickSpinningWeaponInitAnimation();
 
-            if (!neverRecall) {
+            if (!neverRecall && !HerobrineInvasion.isMember(this)) {
                 this.recallTicks = this.recallTicks - 1;
                 int remaining = this.recallTicks;
 

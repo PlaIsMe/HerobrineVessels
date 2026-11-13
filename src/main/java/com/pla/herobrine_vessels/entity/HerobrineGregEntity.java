@@ -1,4 +1,9 @@
 package com.pla.herobrine_vessels.entity;
+
+import net.minecraft.sounds.SoundSource;
+import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasionPrelude;
+import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
+import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasionArrival;
 import com.pla.annoyinglib.compat.VillagerKingdom;
 import com.pla.annoyinglib.compat.MobSupremacy;
 import com.pla.annoyinglib.compat.LegendaryNpcs;
@@ -112,8 +117,10 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
             SynchedEntityData.defineId(HerobrineGregEntity.class, EntityDataSerializers.BOOLEAN);
     private boolean summoning = false;
     private int summonTiming = -1;
+    private long nextInvasionArrivalAttempt;
     private int escapeTiming = -1;
     private int summonTimestamp = -1;
+    private final HerobrineInvasionPrelude invasionPrelude = new HerobrineInvasionPrelude(this);
     private boolean combatMode = false;
     private int recallTime;
     private boolean fishingHookCancelledEscape;
@@ -361,6 +368,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         for (LivingEntity support : HerobrineUtil.findSupportHerobrines(this, FOLLOW_SUPPORT_SEARCH_RADIUS)) {
             if (support.isAlive()
                     && isGregFollowSupportTarget(support)
+                    && (!HerobrineInvasion.isMember(this) || HerobrineInvasion.sameInvasion(this, support))
                     && !(support.isPassenger() && support.getVehicle() instanceof HerobrineDragonEntity)) {
                 int priority = getGregFollowSupportPriority(support);
                 if (this.followedSupportHerobrine != null && priority <= currentPriority) {
@@ -439,6 +447,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         this.combatMode = false;
         this.recallTime = -1;
         this.fishingHookCancelledEscape = true;
+        HerobrineInvasion.detachGreg(this);
         this.hookedWaitingForGround = true;
         this.hookedLeftGround = !this.onGround();
         this.setHooked(true);
@@ -469,6 +478,26 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
             RigAnimationController.play(this, RigAnimationId.PORTAL_SUMMON);
             this.swing(InteractionHand.MAIN_HAND, true);
         }
+    }
+
+    /** Shared-deadline recall can bypass the old escape timer; cast once before its portal opens. */
+    public void playInvasionRecallAnimation() {
+        if (this.level().isClientSide() || this.getPersistentData().getBoolean("InvasionRecallCast")) return;
+        this.getPersistentData().putBoolean("InvasionRecallCast", true);
+        this.setNoAi(true);
+        RigAnimationController.play(this, RigAnimationId.PORTAL_SUMMON);
+        this.swing(InteractionHand.MAIN_HAND, true);
+    }
+
+    public void announceReturn() {
+        if (!(this.level() instanceof ServerLevel serverLevel)) return;
+        if (HerobrineInvasion.isMember(this)) {
+            if (this.getPersistentData().getBoolean("InvasionFarewellSpoken")) return;
+            this.getPersistentData().putBoolean("InvasionFarewellSpoken", true);
+        }
+        serverLevel.getServer().getPlayerList().broadcastSystemMessage(
+                Component.literal("<" + this.getChatName() + "> ")
+                        .append(Component.translatable("subtitles.herobrine_vessels.herobrine_will_be_back")), false);
     }
 
     public void setSummoning(boolean summoning) {
@@ -1080,6 +1109,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
             this.enforceHookedNoAiLock();
         }
         super.tick();
+        if (!this.level().isClientSide) this.invasionPrelude.tick();
         this.floatOnAnyFluid();
         this.checkInsideBlocks();
         if (!this.level().isClientSide) {
@@ -1114,7 +1144,8 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
                     this.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
                 }
             }
-            if (this.level().getDayTime() % 24000L == 13001 && this.summonTimestamp == -1) {
+            if (this.level().getDayTime() % 24000L == 13001 && this.summonTimestamp == -1
+                    && ProgressionUtil.isDifficulty(this.level().getServer(), Difficulty.HARD)) {
                 if (new Random().nextBoolean()) {
                     Objects.requireNonNull(this.level().getServer()).getPlayerList().broadcastSystemMessage(
                             Component.literal("<" + this.getChatName() + "> ")
@@ -1128,17 +1159,21 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
                 }
             }
 
-            if (this.level().getDayTime() % 24000L == this.summonTimestamp) {
-                this.summonTimestamp = -2; // Greg will never summon again
-                this.combatMode = true;
-                this.setNoAi(true);
-                this.setInvulnerable(true);
-                this.summoning = true;
-                this.summonTiming = 20;
-                CommonUtil.stunImmunity(this, 120, 3);
+            long nightTime = this.level().getDayTime() % 24000L;
+            if (this.summonTimestamp >= 0 && nightTime >= 13000
+                    && nightTime >= this.summonTimestamp - HerobrineInvasionPrelude.WARNING_TICKS
+                    && this.level() instanceof ServerLevel level && level.getGameTime() >= this.nextInvasionArrivalAttempt) {
+                if (ProgressionUtil.isDifficulty(level.getServer(), Difficulty.HARD)) {
+                    var search = HerobrineInvasionArrival.find(level, this.position(), HerobrineInvasionArrival.Target.ANY);
+                    if (!scheduleInvasion(search, true)) this.nextInvasionArrivalAttempt = level.getGameTime() + 40;
+                } else this.summonTimestamp = -1;
             }
 
             if (this.getHealth() <= 2 && this.summonTiming == -1) {
+                // Stopping Greg before arrival cancels tonight's event; his original defensive summon remains separate.
+                this.invasionPrelude.cancel();
+                this.summonTimestamp = -2;
+                this.combatMode = false;
                 if (!isDay(this.level())) {
                     this.setItemSlot(EquipmentSlot.CHEST, new ItemStack(HerobrineVesselsModItems.BROKEN_DIAMOND_CHESTPLATE.get()));
                 }
@@ -1161,11 +1196,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
                                 .append(Component.translatable("subtitles.herobrine_vessels.herobrine_summon")), false);
             }
             if (this.summonTiming == 1) {
-                if (this.combatMode) {
-                    summonHerobrines();
-                } else {
-                    summonHerobrinesAndEscape();
-                }
+                summonHerobrinesAndEscape();
             }
 
             if (this.escapeTiming > 0) {
@@ -1173,7 +1204,8 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
             }
             if (this.escapeTiming == 60 && this.combatMode) {
                 this.playSound(HerobrineVesselsModSounds.PORTAL_NATURAL.get());
-                playSecondFormSupportCastAnimation();
+                if (HerobrineInvasion.isMember(this)) playInvasionRecallAnimation();
+                else playSecondFormSupportCastAnimation();
                 HerobrineVessels.PACKET_HANDLER.send(
                         PacketDistributor.TRACKING_ENTITY.with(() -> this),
                         new ClientboundHerobrinePortalFx(this.getOnPos().getCenter().add(0.0, 0.5, 0.0))
@@ -1185,9 +1217,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
                 }
             }
             if (this.escapeTiming == 1) {
-                this.level().getServer().getPlayerList().broadcastSystemMessage(
-                        Component.literal("<" + this.getChatName() + "> ")
-                                .append(Component.translatable("subtitles.herobrine_vessels.herobrine_will_be_back")), false);
+                announceReturn();
                 if (this.firstSummonedHerobrine instanceof LowShadowHerobrineCloneEntity lowShadowHerobrineCloneEntity) {
                     lowShadowHerobrineCloneEntity.setAutoKill(true);
                     lowShadowHerobrineCloneEntity.kill();
@@ -1244,14 +1274,15 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
 
             if (this.combatMode && this.escapeTiming == -1 && this.summonTiming == -2
                     && !this.fishingHookCancelledEscape
-                    && this.firstSummonedHerobrineUUID == null
+                    && (HerobrineInvasion.isMember(this) ? !HerobrineInvasion.hasCombatants(this)
+                    : this.firstSummonedHerobrineUUID == null
                     && this.secondSummonedHerobrineUUID == null
-                    && this.thirdSummonedHerobrineUUID == null) {
+                    && this.thirdSummonedHerobrineUUID == null)) {
                 this.escapeTiming = 80;
                 this.setNoAi(true);
             }
 
-            if (this.combatMode && !this.fishingHookCancelledEscape && this.escapeTiming == -1 && this.recallTime >= 0) {
+            if (this.combatMode && !HerobrineInvasion.isMember(this) && !this.fishingHookCancelledEscape && this.escapeTiming == -1 && this.recallTime >= 0) {
                 this.recallTime = this.recallTime - 1;
                 if (this.recallTime == 20) {
                     this.setNoAi(true);
@@ -1365,6 +1396,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
                 herobrine.moveTo(spawnX, spawnY, spawnZ, this.getYRot(), this.getXRot());
                 herobrine.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(summonLookX, spawnY, summonLookZ));
                 herobrine.finalizeSpawn(levelaccessor, levelaccessor.getCurrentDifficultyAt(this.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+                HerobrineInvasion.inherit(this, herobrine);
                 levelaccessor.addFreshEntity(herobrine);
 
                 if (this.combatMode) {
@@ -1584,7 +1616,81 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         return list.remove(random.nextInt(list.size()));
     }
 
-    private void summonAtNight() {
+    public boolean canStartInvasion() {
+        return this.isAlive() && !this.isRemoved() && !this.combatMode && !this.summoning
+                && this.escapeTiming < 0 && this.summonTiming == -1 && !this.isHooked()
+                && this.getHealth() > 2 && !this.invasionPrelude.pending() && !HerobrineInvasion.isMember(this);
+    }
+
+    public boolean isInvasionPending() { return this.invasionPrelude.pending(); }
+
+    public boolean scheduleInvasion(HerobrineInvasionArrival.SearchResult search, boolean natural) {
+        if (!(this.level() instanceof ServerLevel level) || !canStartInvasion()
+                || !ProgressionUtil.isDifficulty(level.getServer(), Difficulty.HARD)) return false;
+        if (!this.invasionPrelude.schedule(search, natural, false)) return false;
+        this.summonTimestamp = -2;
+        return true;
+    }
+
+    private void initializeInvasionSummon() {
+        this.summonTimestamp = -2;
+        this.combatMode = true;
+        this.setNoAi(true);
+        this.setInvulnerable(true);
+        this.summoning = true;
+        this.summonTiming = 20;
+        this.setWhiteEye(true);
+        CommonUtil.stunImmunity(this, 120, 3);
+    }
+
+    /** Commands wait five seconds; a newly created Greg is not added to the world until arrival. */
+    public boolean scheduleCommandInvasion(HerobrineInvasionArrival.SearchResult search, boolean spawnAtArrival) {
+        if (!(this.level() instanceof ServerLevel level) || !canStartInvasion()
+                || !ProgressionUtil.isDifficulty(level.getServer(), Difficulty.HARD)) return false;
+        if (!this.invasionPrelude.scheduleCommand(search, spawnAtArrival)) return false;
+        this.summonTimestamp = -2;
+        return true;
+    }
+
+    /** Fixed-site operator/API entry point; uses the same thirty-second staging as a natural invasion. */
+    public boolean startInvasion(HerobrineInvasionArrival.Landing arrival) {
+        if (!(this.level() instanceof ServerLevel level) || !canStartInvasion()
+                || !ProgressionUtil.isDifficulty(level.getServer(), Difficulty.HARD)
+                || !HerobrineInvasionArrival.isAvailableSurface(level, BlockPos.containing(arrival.center()))) return false;
+        if (!this.invasionPrelude.schedule(new HerobrineInvasionArrival.SearchResult(arrival, true, null, arrival.center()), false, true)) return false;
+        this.summonTimestamp = -2;
+        return true;
+    }
+
+    /** Called by the server prelude only after the countdown and camera approach have finished. */
+    public boolean beginInvasionArrival(HerobrineInvasionArrival.Landing arrival) {
+        if (!(this.level() instanceof ServerLevel level) || !canStartInvasion()
+                || !ProgressionUtil.isDifficulty(level.getServer(), Difficulty.HARD)
+                || !HerobrineInvasionArrival.isAvailableSurface(level, BlockPos.containing(arrival.center()))) return false;
+        initializeInvasionSummon();
+        this.setCustomNameVisible(false);
+        this.setUseHerobrineTexture(true);
+        boolean started = summonAtNight(arrival);
+        this.summonTiming = started ? -2 : -1;
+        if (!started) { this.combatMode = false; this.summoning = false; this.setNoAi(false); this.setInvulnerable(false); }
+        return started;
+    }
+
+    private boolean summonAtNight(@Nullable HerobrineInvasionArrival.Landing requestedArrival) {
+        if (!(this.level() instanceof ServerLevel serverLevel)) return false;
+        if (serverLevel.getGameTime() < this.nextInvasionArrivalAttempt) return false;
+        HerobrineInvasionArrival.Landing landing = requestedArrival != null ? requestedArrival
+                : HerobrineInvasionArrival.find(serverLevel, this.position(), HerobrineInvasionArrival.Target.ANY).landing();
+        if (landing == null) {
+            this.nextInvasionArrivalAttempt = serverLevel.getGameTime() + 40;
+            return false;
+        }
+        Vec3 arrival = landing.center();
+        this.setYRot(landing.yaw());
+        this.setYHeadRot(landing.yaw());
+        this.yBodyRot = landing.yaw();
+        HerobrineInvasion.start(this, arrival);
+
         List<String> herobrines = new ArrayList<>();
         herobrines.add("herobrine_vessels:shadow_herobrine");
         herobrines.add("herobrine_vessels:elite");
@@ -1605,30 +1711,38 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         double lx =  Math.cos(rad);
         double lz =  Math.sin(rad);
 
-        double baseY = this.getY();
-        double centerForward = 3.0;
+        double baseY = arrival.y;
+        // Greg stands in front; companions flank the same portal, with the middle slot behind him.
+        this.teleportTo(arrival.x + fx, baseY, arrival.z + fz);
+        double centerForward = -1.0;
         double side = 1.0;
-        double thirdForward = 4.0;
+        double thirdForward = -2.0;
 
-        double centerX = this.getX() + fx * centerForward;
-        double centerZ = this.getZ() + fz * centerForward;
+        double centerX = arrival.x;
+        double centerZ = arrival.z;
         double lookX   = centerX + fx * 10.0;
         double lookZ   = centerZ + fz * 10.0;
 
-        this.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(centerX, baseY, centerZ));
+        this.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(lookX, baseY, lookZ));
 
-        if (!(this.level() instanceof ServerLevel)) return;
+        // Invasion-only audio. Defensive low-health summons keep their authored sound path.
+        serverLevel.playSound(null, centerX, baseY, centerZ, HerobrineVesselsModSounds.PORTAL_TRANSPORT.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+        RigAnimationController.play(this, RigAnimationId.PORTAL_SUMMON);
+        this.swing(InteractionHand.MAIN_HAND, true);
+
+        // The destination may have a different set of tracking players from Greg's departure.
         HerobrineVessels.PACKET_HANDLER.send(
-                PacketDistributor.TRACKING_ENTITY.with(() -> this),
+                PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(centerX, baseY, centerZ, 128.0D, serverLevel.dimension())),
                 new ClientboundHerobrinePortalFx(new Vec3(centerX, baseY, centerZ))
         );
+        HerobrinePortalUtil.spawnRising(serverLevel, this, this.getX(), this.getZ(), 0.03);
 
         Random random = new Random();
         String pick = herobrines.get(random.nextInt(herobrines.size()));
 
         if (pick.equals("herobrine_vessels:shadow_herobrine") || pick.equals("herobrine_vessels:null")) {
             summonHerobrine(pick, centerX, baseY, centerZ, lookX, lookZ, false);
-            return;
+            return true;
         }
 
         ElitePattern pattern = pickWeightedElitePattern(random);
@@ -1645,7 +1759,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
                 spawnHerobrineOffset("herobrine_vessels:low_shadow_herobrine_clone", centerForward, -side, baseY, fx, fz, lx, lz);
             }
             case ONEE_PLUS_2S -> {
-                // Three mobs: left (shadow), right (shadow), middle+1 forward (elite)
+                // Three mobs: left (shadow), right (shadow), middle behind Greg (elite)
                 spawnHerobrineOffset("herobrine_vessels:low_shadow_herobrine_clone", centerForward, +side, baseY, fx, fz, lx, lz);
                 spawnHerobrineOffset("herobrine_vessels:low_shadow_herobrine_clone", centerForward, -side, baseY, fx, fz, lx, lz);
                 spawnHerobrineOffset(pickRandom(elites, random), thirdForward, 0.0, baseY, fx, fz, lx, lz);
@@ -1656,29 +1770,19 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
                 spawnHerobrineOffset(pickRandom(elites, random), centerForward, -side, baseY, fx, fz, lx, lz);
             }
             case TWOE_PLUS_1S -> {
-                // Three mobs: left (shadow), right (elite), middle+1 forward (elite)
+                // Three mobs: left (shadow), right (elite), middle behind Greg (elite)
                 spawnHerobrineOffset("herobrine_vessels:low_shadow_herobrine_clone", centerForward, +side, baseY, fx, fz, lx, lz);
                 spawnHerobrineOffset(pickRandom(elites, random), centerForward, -side, baseY, fx, fz, lx, lz);
                 spawnHerobrineOffset(pickRandom(elites, random), thirdForward, 0.0, baseY, fx, fz, lx, lz);
             }
             case THREE_E -> {
-                // Three elites: left, right, and middle+1 forward (super rare)
+                // Three elites: left, right, and middle behind Greg (super rare)
                 spawnHerobrineOffset(pickRandom(elites, random), centerForward, +side, baseY, fx, fz, lx, lz);
                 spawnHerobrineOffset(pickRandom(elites, random), centerForward, -side, baseY, fx, fz, lx, lz);
                 spawnHerobrineOffset(pickRandom(elites, random), thirdForward, 0.0, baseY, fx, fz, lx, lz);
             }
         }
-    }
-
-    private void summonHerobrines() {
-        playSecondFormSupportCastAnimation();
-        if (this.level() instanceof ServerLevel serverLevel) {
-            this.clearSummonSpace(serverLevel);
-        }
-        this.setCustomNameVisible(false);
-        setUseHerobrineTexture(true);
-        summonAtNight();
-        this.summonTiming = -2;
+        return true;
     }
 
     private void summonHerobrinesAndEscape() {
@@ -1742,6 +1846,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
 
     @Override
     public void die(@NotNull DamageSource damageSource) {
+        this.invasionPrelude.cancel();
         this.hookedWaitingForGround = false;
         this.hookedLeftGround = false;
         this.setHooked(false);
@@ -1816,6 +1921,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag pCompound) {
         super.readAdditionalSaveData(pCompound);
+        this.invasionPrelude.load(pCompound);
         setWhiteEye(pCompound.getBoolean("WhiteEye"));
         setUseHerobrineTexture(pCompound.getBoolean("UseHerobrineTexture"));
         summoning = pCompound.getBoolean("Summoning");
@@ -1856,6 +1962,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
     @Override
     public void addAdditionalSaveData(@NotNull CompoundTag pCompound) {
         super.addAdditionalSaveData(pCompound);
+        this.invasionPrelude.save(pCompound);
         pCompound.putBoolean("WhiteEye", isWhiteEye());
         pCompound.putBoolean("UseHerobrineTexture", isUseHerobrineTexture());
         pCompound.putBoolean("Summoning", summoning);
@@ -1899,6 +2006,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
 
     @Override
     public void remove(@NotNull RemovalReason reason) {
+        if (reason == RemovalReason.KILLED || reason == RemovalReason.DISCARDED) this.invasionPrelude.cancel();
         super.remove(reason);
         if (!level().isClientSide && level() instanceof ServerLevel serverLevel &&
                 (reason == RemovalReason.KILLED || reason == RemovalReason.DISCARDED)) {

@@ -376,5 +376,13 @@
         "type": "event"
       }
     ]
+  },
+  "portal_transport": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:portal_transport",
+        "stream": false
+      }
+    ]
   }
 }

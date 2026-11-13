@@ -1,4 +1,5 @@
 package com.pla.herobrine_vessels.util;
+import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.annoyinglib.util.ContentRegistry;
 import com.pla.herobrine_vessels.compat.HerobrineSmartNpcCompat;
 
@@ -220,8 +221,8 @@ public class HerobrineUtil {
             possessed.setItemSlot(EquipmentSlot.MAINHAND, victim.getItemBySlot(EquipmentSlot.MAINHAND).copy());
             possessed.setItemSlot(EquipmentSlot.OFFHAND, victim.getItemBySlot(EquipmentSlot.OFFHAND).copy());
             Mob mob = (Mob) possessed;
+            HerobrineSmartNpcCompat.copyPlayerNpcIdentity(entity, mob);
             if (mob instanceof LowHerobrineCloneEntity lowHerobrineCloneEntity) {
-                HerobrineSmartNpcCompat.copyPlayerNpcIdentity(entity, lowHerobrineCloneEntity);
                 if (herobrineEntity instanceof HerobrineMob herobrineMob) {
                     lowHerobrineCloneEntity.setPossessedByEntity(herobrineMob);
                     lowHerobrineCloneEntity.setPossessedByUuid(herobrineMob.getUUID());
@@ -250,6 +251,7 @@ public class HerobrineUtil {
                 }
             }
             mob.finalizeSpawn(serverLevel, world.getCurrentDifficultyAt(entity.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+            HerobrineTransformation.begin(victim, mob);
             serverLevel.addFreshEntity(possessed);
         }
     }
@@ -1984,6 +1986,8 @@ public class HerobrineUtil {
             clone.discard();
             return false;
         }
+        HerobrineInvasion.inherit(caster, clone);
+        HerobrineInvasion.inherit(anchor, clone);
 
         TeamUtil.addOrJoinTeam(clone, "herobrine");
         HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.TRACKING_ENTITY.with(() -> clone), new ClientboundHerobrinePortalFx(spawn));

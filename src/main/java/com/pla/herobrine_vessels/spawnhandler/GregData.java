@@ -37,7 +37,7 @@ public class GregData extends SavedData {
 
     @Override
     public @NotNull CompoundTag save(@NotNull CompoundTag compoundTag) {
-        if (activeId != null) {
+        if (activeId != null && !HerobrineInvasionPrelude.isAwaitingSpawn(activeId)) {
             compoundTag.putUUID("activeId", activeId);
         }
         compoundTag.putLong("claimTick", claimTick);
@@ -50,6 +50,7 @@ public class GregData extends SavedData {
 
     public boolean isOccupied(ServerLevel serverLevel) {
         if (activeId != null) {
+            if (HerobrineInvasionPrelude.isAwaitingSpawn(serverLevel, activeId)) return true;
             Entity entity = serverLevel.getEntity(activeId);
             if (entity instanceof HerobrineGregEntity && entity.isAlive()) {
                 return true;
@@ -79,5 +80,14 @@ public class GregData extends SavedData {
             claimTick = now(serverLevel);
             setDirty();
         }
+    }
+
+    /** Operator-triggered invasions bypass only the natural-spawn cooldown, never an existing Greg claim. */
+    public boolean tryClaimForCommand(ServerLevel serverLevel, UUID id) {
+        if (activeId != null && !activeId.equals(id)) return false;
+        activeId = id;
+        claimTick = now(serverLevel);
+        setDirty();
+        return true;
     }
 }

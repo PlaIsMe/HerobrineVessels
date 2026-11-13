@@ -1,4 +1,5 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.annoyinglib.compat.VillagerKingdom;
 import com.pla.annoyinglib.compat.MobSupremacy;
 import net.minecraftforge.fml.ModList;
@@ -106,6 +107,7 @@ public class AegisHerobrineEntity extends HerobrineMob {
         super.die(damageSource);
         if (this.level() instanceof ServerLevel serverLevel) {
             EliteHerobrineKnockedEntity eliteHerobrineKnockedEntity = new EliteHerobrineKnockedEntity(HerobrineVesselsModEntities.ELITE_HEROBRINE_KNOCKED.get(), serverLevel);
+            HerobrineInvasion.inherit(this, eliteHerobrineKnockedEntity);
 
             eliteHerobrineKnockedEntity.moveTo(this.getX(), this.getY(), this.getZ(), serverLevel.getRandom().nextFloat() * 360.0F, 0.0F);
             eliteHerobrineKnockedEntity.getPersistentData().putString("FromElite", "EnderAegis");

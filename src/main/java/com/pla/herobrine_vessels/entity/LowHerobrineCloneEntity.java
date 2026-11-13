@@ -1,4 +1,7 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.herobrine_vessels.util.HerobrineTransformation;
+import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
+import com.pla.herobrine_vessels.entity.goal.FollowInvasionLeaderGoal;
 
 import com.pla.annoyinglib.config.AnnoyingLibConfig;
 
@@ -98,6 +101,7 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
             return;
         }
         this.possessedByEntity = possessedByEntity;
+        HerobrineInvasion.inherit(possessedByEntity, this);
     }
 
     private static boolean isValidPossessedMaster(@Nullable Entity entity) {
@@ -172,7 +176,7 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
 
     @Override
     public @NotNull Component getDisplayName() {
-        return Component.literal("Â§5Low Herobrine CloneÂ§r");
+        return Component.literal("\u00a75Low Herobrine Clone\u00a7r");
     }
 
     public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
@@ -182,6 +186,7 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
     protected void registerGoals() {
         this.goalSelector.getAvailableGoals().clear();
         this.targetSelector.getAvailableGoals().clear();
+        this.goalSelector.addGoal(4, new FollowInvasionLeaderGoal(this));
         this.goalSelector.addGoal(1, new Goal() {
             @Override
             public boolean canUse() {
@@ -263,12 +268,14 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
             if (!autoKill) {
                 InfectedPlayerNpcEntity corpse = new InfectedPlayerNpcEntity(HerobrineVesselsModEntities.INFECTED_PLAYER_NPC.get(), serverLevel);
                 corpse.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
-                String killedName = this.getCustomName().getString();
+                String killedName = this.getCustomName() == null ? this.getPersistentData().getString("killed_name") : this.getCustomName().getString();
+                if (killedName.isEmpty()) killedName = FakePlayer.getRandomHardcodedName(this.getRandom());
                 corpse.getPersistentData().putString("possessed_by", "low_herobrine_clone");
                 corpse.setUsername(killedName);
                 corpse.setCustomName(Component.literal(killedName));
                 corpse.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(this.blockPosition()),
                         MobSpawnType.MOB_SUMMONED, null, null);
+                HerobrineTransformation.begin(this, corpse);
                 this.setInvisible(true);
                 this.remove(RemovalReason.KILLED);
                 corpse.setItemSlot(EquipmentSlot.HEAD, this.getItemBySlot(EquipmentSlot.HEAD).copy());

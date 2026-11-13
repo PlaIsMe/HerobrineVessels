@@ -34,7 +34,7 @@ public class SleepPreventEvent {
         if (gregUUID != null) {
             Entity entity = serverLevel.getEntity(gregUUID);
             if (entity instanceof HerobrineGregEntity herobrineGregEntity
-                    && herobrineGregEntity.isAlive() && herobrineGregEntity.getSummonTimestamp() >= 0) {
+                    && herobrineGregEntity.isAlive() && (herobrineGregEntity.getSummonTimestamp() >= 0 || herobrineGregEntity.isInvasionPending())) {
                 event.setResult(Player.BedSleepingProblem.OTHER_PROBLEM);
                 event.getEntity().displayClientMessage(
                         Component.literal("Herobrine is preparing to invade near x: " + herobrineGregEntity.getOnPos().getX() +

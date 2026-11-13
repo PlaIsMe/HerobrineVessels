@@ -24,12 +24,14 @@ import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 import org.slf4j.Logger;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.Optional;
 
 @Mod(HerobrineVessels.MOD_ID)
 public class HerobrineVessels
@@ -37,7 +39,7 @@ public class HerobrineVessels
     public static final String MOD_ID = "herobrine_vessels";
     public static final Logger LOGGER = LogUtils.getLogger();
     public static final SimpleChannel PACKET_HANDLER = NetworkRegistry
-            .newSimpleChannel(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "main"), () -> "4", "4"::equals, "4"::equals);
+            .newSimpleChannel(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "main"), () -> "6", "6"::equals, "6"::equals);
     private static int messageID = 0;
 
     public HerobrineVessels(FMLJavaModLoadingContext context) {
@@ -95,6 +97,12 @@ public class HerobrineVessels
             HerobrineVessels.addNetworkMessage(ClientboundEliteHerobrineFx.class, ClientboundEliteHerobrineFx::encode, ClientboundEliteHerobrineFx::decode, ClientboundEliteHerobrineFx::handle);
             HerobrineVessels.addNetworkMessage(ClientboundTeleportPortalFx.class, ClientboundTeleportPortalFx::encode, ClientboundTeleportPortalFx::decode, ClientboundTeleportPortalFx::handle);
             HerobrineVessels.addNetworkMessage(ClientboundObsidianArmorAnimation.class, ClientboundObsidianArmorAnimation::encode, ClientboundObsidianArmorAnimation::decode, ClientboundObsidianArmorAnimation::handle);
+            HerobrineVessels.PACKET_HANDLER.registerMessage(HerobrineVessels.messageID++, ClientboundHerobrineTransformation.class,
+                    ClientboundHerobrineTransformation::encode, ClientboundHerobrineTransformation::decode,
+                    ClientboundHerobrineTransformation::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+            HerobrineVessels.PACKET_HANDLER.registerMessage(HerobrineVessels.messageID++, ClientboundInvasionCountdown.class,
+                    ClientboundInvasionCountdown::encode, ClientboundInvasionCountdown::decode,
+                    ClientboundInvasionCountdown::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         }
     }
 

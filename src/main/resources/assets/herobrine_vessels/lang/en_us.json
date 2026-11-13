@@ -157,5 +157,20 @@
   "subtitles.herobrine_vessels.dragon.step": "Dragon steps",
   "subtitles.herobrine_vessels.dragon.death": "Dragon dies",
   "subtitles.herobrine_vessels.dragon.thunder_shoot": "Dragon unleashes thunder",
-  "itemGroup.herobrine_vessels": "Herobrine Vessels"
+  "itemGroup.herobrine_vessels": "Herobrine Vessels",
+  "event.herobrine_vessels.invasion": "Herobrine Invasion ? %s remaining",
+  "event.herobrine_vessels.invasion.title": "Herobrine Invasion",
+  "event.herobrine_vessels.invasion.remaining": "%s remaining",
+  "commands.herobrine_vessels.invasion.requires_hard": "Requires AnnoyingLib difficulty Hard. Run /annoyinglib difficulty set hard first.",
+  "commands.herobrine_vessels.invasion.no_player": "No nearby player was found within 128 blocks.",
+  "commands.herobrine_vessels.invasion.no_village": "No loaded village was found within 128 blocks.",
+  "commands.herobrine_vessels.invasion.no_surface": "No safe surface landing was found near the chosen target.",
+  "commands.herobrine_vessels.invasion.greg_busy": "Greg is already busy. Wait for his current encounter to finish.",
+  "commands.herobrine_vessels.invasion.greg_unavailable": "Greg is unavailable. His existing singleton may be in another area or dimension.",
+  "commands.herobrine_vessels.invasion.started": "Herobrine invasion will begin in 5 seconds near %s, %s, %s.",
+  "event.herobrine_vessels.invasion_warning": "Herobrine invasion begins in 30 seconds. Prepare yourself!",
+  "event.herobrine_vessels.invasion_countdown": "Herobrine Invasion",
+  "event.herobrine_vessels.invasion_cancelled": "The Herobrine invasion was interrupted.",
+  "commands.herobrine_vessels.invasion.none_active": "No active Herobrine invasion was found in this dimension.",
+  "commands.herobrine_vessels.invasion.stopping": "Herobrine invasions in this dimension will end within 5 seconds."
 }

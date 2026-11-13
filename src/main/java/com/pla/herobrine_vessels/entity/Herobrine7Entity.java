@@ -1,4 +1,5 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.herobrine_vessels.util.HerobrineTransformation;
 import com.pla.annoyinglib.compat.VillagerKingdom;
 import com.pla.annoyinglib.compat.MobSupremacy;
 import net.minecraftforge.fml.ModList;
@@ -101,6 +102,7 @@ public class Herobrine7Entity extends HerobrineMob {
             corpse.setCustomName(Component.literal(killedName));
             corpse.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(this.blockPosition()),
                     MobSpawnType.MOB_SUMMONED, null, null);
+            HerobrineTransformation.begin(this, corpse);
             this.setInvisible(true);
             this.remove(RemovalReason.KILLED);
             serverLevel.addFreshEntity(corpse);

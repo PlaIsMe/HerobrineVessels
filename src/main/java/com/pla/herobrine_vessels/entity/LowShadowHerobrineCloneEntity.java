@@ -1,4 +1,7 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.herobrine_vessels.util.HerobrineTransformation;
+import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
+import com.pla.herobrine_vessels.entity.goal.FollowInvasionLeaderGoal;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.annoyinglib.util.CombatBehaviour;
@@ -94,6 +97,7 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
 
     public void setProtectEntity(EliteHerobrineKnockedEntity protectEntity) {
         this.protectEntity = protectEntity;
+        HerobrineInvasion.inherit(protectEntity, this);
     }
 
     public void setAutoKill(boolean autoKill) {
@@ -111,6 +115,7 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
             return;
         }
         this.possessedByEntity = possessedByEntity;
+        HerobrineInvasion.inherit(possessedByEntity, this);
     }
 
     private static boolean isValidPossessedMaster(@Nullable Entity entity) {
@@ -164,6 +169,7 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
 
     protected void registerGoals() {
         super.registerGoals();
+        this.goalSelector.addGoal(4, new FollowInvasionLeaderGoal(this));
         this.goalSelector.addGoal(1, new Goal() {
             @Override
             public boolean canUse() {
@@ -299,6 +305,7 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
                 corpse.setCustomName(Component.literal(killedName));
                 corpse.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(this.blockPosition()),
                         MobSpawnType.MOB_SUMMONED, null, null);
+                HerobrineTransformation.begin(this, corpse);
                 this.setInvisible(true);
                 this.remove(RemovalReason.KILLED);
                 corpse.setItemSlot(EquipmentSlot.HEAD, this.getItemBySlot(EquipmentSlot.HEAD).copy());

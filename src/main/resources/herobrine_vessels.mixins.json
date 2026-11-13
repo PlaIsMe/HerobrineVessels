@@ -15,6 +15,9 @@
     "client.ModelPartMixin",
     "client.SnakeAttachmentGameRendererAccessor",
     "client.SnakeAttachmentLevelRendererMixin",
-    "client.GroundStuckKnockoutRenderMixin"
+    "client.GroundStuckKnockoutRenderMixin",
+    "client.TransformationRenderTypeAccessor",
+    "client.TransformationCompositeStateAccessor",
+    "client.TransformationTextureStateAccessor"
   ]
 }

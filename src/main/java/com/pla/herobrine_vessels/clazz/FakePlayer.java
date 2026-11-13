@@ -5,6 +5,7 @@ import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -21,6 +22,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import org.jetbrains.annotations.NotNull;
+import net.minecraftforge.entity.IEntityAdditionalSpawnData;
 
 import javax.annotation.Nullable;
 import java.util.ArrayDeque;
@@ -31,7 +33,7 @@ import java.util.Objects;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-public class FakePlayer extends PathfinderMob {
+public class FakePlayer extends PathfinderMob implements IEntityAdditionalSpawnData {
     private static final EntityDataAccessor<String> NAME = SynchedEntityData.defineId(FakePlayer.class, EntityDataSerializers.STRING);
     private static final List<FakePlayerName> HARDCODED_NAMES = List.of(
             new FakePlayerName("Gory_Moon"),
@@ -77,7 +79,10 @@ public class FakePlayer extends PathfinderMob {
     private static final Object PROFILE_LOCK = new Object();
     private static Thread profileThread;
 
-    private GameProfile profile;
+    private volatile GameProfile profile;
+    private volatile GameProfile possessionProfile;
+    private String possessionProfileUsername;
+    private volatile long profileRevision;
     private ResourceLocation skin;
     private ResourceLocation cape;
     private ResourceLocation elytra;
@@ -107,6 +112,13 @@ public class FakePlayer extends PathfinderMob {
     public void onSyncedDataUpdated(@NotNull EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (NAME.equals(key)) {
+            if (this.possessionProfile != null && Objects.equals(this.possessionProfileUsername, this.entityData.get(NAME))) {
+                this.profile = this.possessionProfile;
+                return;
+            }
+            this.possessionProfile = null;
+            this.possessionProfileUsername = null;
+            this.profileRevision++;
             this.profile = null;
             this.clearTextureState();
             if (this.hasUsername()) {
@@ -170,6 +182,9 @@ public class FakePlayer extends PathfinderMob {
         if (this.profile != null && this.profile.isComplete()) {
             tag.put("Profile", NbtUtils.writeGameProfile(new CompoundTag(), this.profile));
         }
+        if (this.possessionProfile != null) {
+            tag.put("PossessionProfile", NbtUtils.writeGameProfile(new CompoundTag(), this.possessionProfile));
+        }
     }
 
     @Override
@@ -180,7 +195,10 @@ public class FakePlayer extends PathfinderMob {
             this.setUsername(username);
         }
         if (tag.contains("Profile", CompoundTag.TAG_COMPOUND)) {
-            this.profile = NbtUtils.readGameProfile(tag.getCompound("Profile"));
+            this.setProfile(NbtUtils.readGameProfile(tag.getCompound("Profile")));
+        }
+        if (tag.contains("PossessionProfile", CompoundTag.TAG_COMPOUND)) {
+            this.setPossessionProfile(NbtUtils.readGameProfile(tag.getCompound("PossessionProfile")));
         }
     }
 
@@ -240,6 +258,12 @@ public class FakePlayer extends PathfinderMob {
         }
         FakePlayerName oldName = this.hasUsername() ? this.getUsername() : null;
 
+        if (!Objects.equals(oldName, newName)) {
+            this.possessionProfile = null;
+            this.possessionProfileUsername = null;
+            this.profileRevision++;
+        }
+
         useName(newName);
         this.entityData.set(NAME, newName.getCombinedNames());
 
@@ -252,6 +276,7 @@ public class FakePlayer extends PathfinderMob {
     }
 
     public @Nullable GameProfile getProfile() {
+        if (this.possessionProfile != null) return this.possessionProfile;
         if (this.profile == null && this.hasUsername()) {
             this.profile = new GameProfile(null, this.getUsername().getSkinName());
             requestProfileUpdate(this);
@@ -260,9 +285,45 @@ public class FakePlayer extends PathfinderMob {
     }
 
     public void setProfile(@Nullable GameProfile profile) {
+        if (this.possessionProfile != null) return;
+        this.profileRevision++;
         this.profile = profile;
         this.profileUpdateQueued = false;
         this.clearTextureState();
+    }
+
+    /** Preserve a resolved possession identity against stale name-lookup completions and initial metadata. */
+    public void setPossessionProfile(@Nullable GameProfile profile) {
+        this.profileRevision++;
+        // An unresolved source has no UUID yet: keep its real name and allow that identity to resolve normally.
+        this.possessionProfile = profile != null && (profile.getId() != null || profile.getProperties().containsKey("textures"))
+                ? NbtUtils.readGameProfile(NbtUtils.writeGameProfile(new CompoundTag(), profile)) : null;
+        this.possessionProfileUsername = this.possessionProfile == null ? null : this.entityData.get(NAME);
+        this.profile = this.possessionProfile == null ? profile : this.possessionProfile;
+        this.profileUpdateQueued = false;
+        this.clearTextureState();
+        if (this.possessionProfile == null && profile != null) requestProfileUpdate(this);
+    }
+
+    @Override
+    public void writeSpawnData(FriendlyByteBuf buffer) {
+        CompoundTag identity = this.getPersistentData().getCompound("PossessionIdentity").copy();
+        if (this.possessionProfile != null) {
+            identity.putString("Username", this.entityData.get(NAME));
+            identity.put("Profile", NbtUtils.writeGameProfile(new CompoundTag(), this.possessionProfile));
+        }
+        buffer.writeNbt(identity);
+    }
+
+    @Override
+    public void readSpawnData(FriendlyByteBuf buffer) {
+        CompoundTag identity = buffer.readNbt();
+        if (identity == null || identity.isEmpty()) return;
+        this.getPersistentData().put("PossessionIdentity", identity.copy());
+        if (!identity.getString("Username").isBlank()) this.setUsername(identity.getString("Username"));
+        if (identity.contains("Profile", CompoundTag.TAG_COMPOUND)) {
+            this.setPossessionProfile(NbtUtils.readGameProfile(identity.getCompound("Profile")));
+        }
     }
 
     public boolean isTextureAvailable(MinecraftProfileTexture.Type type) {
@@ -348,13 +409,18 @@ public class FakePlayer extends PathfinderMob {
         FakePlayer entity;
         while ((entity = PROFILE_QUEUE.poll()) != null) {
             GameProfile currentProfile = entity.profile;
-            if (currentProfile == null) {
+            long revision = entity.profileRevision;
+            if (currentProfile == null || entity.possessionProfile != null) {
                 entity.profileUpdateQueued = false;
                 continue;
             }
             try {
                 FakePlayer target = entity;
-                SkullBlockEntity.updateGameprofile(currentProfile, target::setProfile);
+                SkullBlockEntity.updateGameprofile(currentProfile, resolved -> {
+                    if (target.possessionProfile == null && target.profileRevision == revision && target.profile == currentProfile) {
+                        target.setProfile(resolved);
+                    }
+                });
             } catch (Exception ignored) {
                 entity.profileUpdateQueued = false;
             }

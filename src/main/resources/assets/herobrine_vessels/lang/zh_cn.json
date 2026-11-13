@@ -157,5 +157,20 @@
   "subtitles.herobrine_vessels.dragon.step": "巨龙迈步",
   "subtitles.herobrine_vessels.dragon.death": "巨龙死亡",
   "subtitles.herobrine_vessels.dragon.thunder_shoot": "巨龙释放雷霆",
-  "itemGroup.herobrine_vessels": "Herobrine容器"
+  "itemGroup.herobrine_vessels": "Herobrine容器",
+  "event.herobrine_vessels.invasion": "Herobrine ?? ? ?? %s",
+  "event.herobrine_vessels.invasion.title": "Herobrine ??",
+  "event.herobrine_vessels.invasion.remaining": "?? %s",
+  "commands.herobrine_vessels.invasion.requires_hard": "??? AnnoyingLib ??????????? /annoyinglib difficulty set hard?",
+  "commands.herobrine_vessels.invasion.no_player": "128 ????????",
+  "commands.herobrine_vessels.invasion.no_village": "128 ????????????",
+  "commands.herobrine_vessels.invasion.no_surface": "?????????????????",
+  "commands.herobrine_vessels.invasion.greg_busy": "Greg ?????????????",
+  "commands.herobrine_vessels.invasion.greg_unavailable": "Greg ?????????????????????",
+  "commands.herobrine_vessels.invasion.started": "Herobrine入侵将在5秒后于 %s, %s, %s 附近开始。",
+  "event.herobrine_vessels.invasion_warning": "Herobrine入侵将在30秒后开始。准备迎战！",
+  "event.herobrine_vessels.invasion_countdown": "Herobrine入侵",
+  "event.herobrine_vessels.invasion_cancelled": "Herobrine入侵已被中断。",
+  "commands.herobrine_vessels.invasion.none_active": "当前维度没有进行中的Herobrine入侵。",
+  "commands.herobrine_vessels.invasion.stopping": "当前维度的Herobrine入侵将在5秒内结束。"
 }

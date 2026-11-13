@@ -19,13 +19,13 @@ public final class FakePlayerTextureUtils {
     }
 
     public static SkinType getPlayerSkinType(GameProfile profile) {
-        if (profile == null || !profile.isComplete()) {
+        if (profile == null || !profile.isComplete() && !profile.getProperties().containsKey("textures")) {
             return SkinType.DEFAULT;
         }
 
         UUID id = profile.getId();
-        SkinType cached = SKIN_TYPE_CACHE.get(id);
-        if (cached != null) {
+        SkinType cached = id == null ? null : SKIN_TYPE_CACHE.get(id);
+        if (cached != null && !profile.getProperties().containsKey("textures")) {
             return cached;
         }
 
@@ -36,9 +36,9 @@ public final class FakePlayerTextureUtils {
         if (skin != null) {
             type = "slim".equals(skin.getMetadata("model")) ? SkinType.SLIM : SkinType.DEFAULT;
         } else {
-            type = "slim".equals(DefaultPlayerSkin.getSkinModelName(id)) ? SkinType.SLIM : SkinType.DEFAULT;
+            type = id != null && "slim".equals(DefaultPlayerSkin.getSkinModelName(id)) ? SkinType.SLIM : SkinType.DEFAULT;
         }
-        SKIN_TYPE_CACHE.put(id, type);
+        if (id != null) SKIN_TYPE_CACHE.put(id, type);
         return type;
     }
 
@@ -62,7 +62,7 @@ public final class FakePlayerTextureUtils {
         }
 
         GameProfile profile = entity.getProfile();
-        if (profile == null || !profile.isComplete() || profile.getName() == null) {
+        if (profile == null || !profile.isComplete() && !profile.getProperties().containsKey("textures") || profile.getName() == null) {
             return Optional.empty();
         }
 

@@ -34,6 +34,7 @@ public class HerobrineVesselsModSounds {
 
     public static final RegistryObject<SoundEvent> BEAM_BREATH = register("beam_breath");
     public static final RegistryObject<SoundEvent> PORTAL_SUMMON = register("portal_summon");
+    public static final RegistryObject<SoundEvent> PORTAL_TRANSPORT = register("portal_transport");
     public static final RegistryObject<SoundEvent> PORTAL_NATURAL = register("portal_natural");
     public static final RegistryObject<SoundEvent> PORTAL_ENTER = register("portal_enter");
     public static final RegistryObject<SoundEvent> PORTAL_EXIT = register("portal_exit");
