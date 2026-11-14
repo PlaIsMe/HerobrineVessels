@@ -4,6 +4,7 @@ import com.pla.herobrine_vessels.HerobrineVessels;
 
 import com.pla.herobrine_vessels.block.CryingObsidianBlock;
 import com.pla.herobrine_vessels.block.EndFireBlock;
+import com.pla.herobrine_vessels.block.VesselFloorBlock;
 import com.pla.herobrine_vessels.block.ObsidianBlock;
 import com.pla.herobrine_vessels.block.ShadowObsidianBlock;
 import com.pla.herobrine_vessels.block.ShadowObsidianLongPillarBlock;
@@ -12,6 +13,7 @@ import com.pla.herobrine_vessels.block.ShadowObsidianShortPillarBlock;
 
 import com.pla.annoyinglib.block.*;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -23,6 +25,8 @@ import net.minecraftforge.registries.RegistryObject;
 public class HerobrineVesselsModBlocks {
 
     public static final DeferredRegister<Block> REGISTRY = DeferredRegister.create(ForgeRegistries.BLOCKS, HerobrineVessels.MOD_ID);
+    public static final RegistryObject<Block> VESSEL_FLOOR = REGISTRY.register("vessel_floor",
+            VesselFloorBlock::new);
 
     public static final RegistryObject<Block> SHADOW_OBSIDIAN_SHORT_PILLAR = HerobrineVesselsModBlocks.REGISTRY.register("shadow_obsidian_short_pillar", ShadowObsidianShortPillarBlock::new);
     public static final RegistryObject<Block> SHADOW_OBSIDIAN_MIDDLE_PILLAR = HerobrineVesselsModBlocks.REGISTRY.register("shadow_obsidian_middle_pillar", ShadowObsidianMiddlePillarBlock::new);

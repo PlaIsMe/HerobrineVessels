@@ -30,7 +30,7 @@ public final class HerobrineTransformation {
             identity = replacement.getPersistentData().getCompound(IDENTITY_TAG).copy();
         }
         restoreIdentity(replacement, identity);
-        HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.TRACKING_ENTITY.with(() -> source),
+        HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> source),
                 new ClientboundHerobrineTransformation(source.getId(), source.getUUID(), replacement.getId(), replacement.getUUID(), DURATION_TICKS, identity));
     }
 

@@ -21,6 +21,8 @@ import com.pla.herobrine_vessels.entity.Herobrine7Entity;
 import com.pla.herobrine_vessels.entity.HerobrineCloneEntity;
 import com.pla.herobrine_vessels.entity.HerobrineDragonEntity;
 import com.pla.herobrine_vessels.entity.HerobrineGregEntity;
+import com.pla.herobrine_vessels.entity.HerobrineEntity;
+import com.pla.herobrine_vessels.world.VesselsRealm;
 import com.pla.herobrine_vessels.entity.InfectedChrisEntity;
 import com.pla.herobrine_vessels.entity.InfectedPlayerNpcEntity;
 import com.pla.herobrine_vessels.entity.InfectedTheMostMoistBurrit0Entity;
@@ -106,6 +108,7 @@ import java.util.Random;
 public class HerobrineUtil {
     public static boolean isHerobrineFaction(Entity e) {
         return e instanceof HerobrineMob
+                || e instanceof HerobrineEntity
                 || e instanceof HerobrineGregEntity
                 || e instanceof LowHerobrineCloneEntity
                 || e instanceof LowShadowHerobrineCloneEntity
@@ -257,6 +260,18 @@ public class HerobrineUtil {
     }
 
     public static void initialSpawn(LevelAccessor levelaccessor, final Entity entity, int recallTicks, MobSpawnType mobSpawnType) {
+        // These vessels already live in their realm: no global arrival/possession spam
+        // or recall back to the same place. Entity-specific initialization still runs.
+        if (entity != null && entity.level().dimension() == VesselsRealm.KEY) {
+            if (entity instanceof HerobrineMob herobrineMob) {
+                herobrineMob.setNeverRecall(true);
+                // Realm inhabitants have already arrived; the first-tick portal pose
+                // otherwise disables AI without the usual portal rise to restore it.
+                herobrineMob.setInitialSpawn(false);
+            }
+            TeamUtil.addOrJoinTeam(entity, "herobrine");
+            return;
+        }
         int min = HerobrineVesselsConfig.HEROBRINE_RECALL_MIN_TIME.get();
         int max = HerobrineVesselsConfig.HEROBRINE_RECALL_MAX_TIME.get();
         int randomMin = Math.min(min, max);
@@ -744,12 +759,16 @@ public class HerobrineUtil {
     }
 
     public static void summonObsidianCross(ServerLevel level, LivingEntity caster, BlockState obsidianState) {
+        summonObsidianCross(level, caster, caster, obsidianState);
+    }
+
+    public static void summonObsidianCross(ServerLevel level, LivingEntity caster, LivingEntity center, BlockState obsidianState) {
         if (level == null || caster == null) return;
 
         new DelayedTask(2) {
             @Override public void run() {
                 if (!caster.isAlive()) return;
-                Vec3 eye = caster.getEyePosition(1.0F);
+                Vec3 eye = center.getEyePosition(1.0F);
 
                 placePillarWorldOffsets(level, eye, 0,  3, obsidianState, caster);
                 placePillarWorldOffsets(level, eye, 0, -3, obsidianState, caster);
@@ -762,7 +781,7 @@ public class HerobrineUtil {
         new DelayedTask(4) {
             @Override public void run() {
                 if (!caster.isAlive()) return;
-                Vec3 eye = caster.getEyePosition(1.0F);
+                Vec3 eye = center.getEyePosition(1.0F);
 
                 placeSingleWorldOffset(level, eye, 0, 2,  3, obsidianState, caster);
                 placeSingleWorldOffset(level, eye, 0, 2, -3, obsidianState, caster);
@@ -774,7 +793,7 @@ public class HerobrineUtil {
         new DelayedTask(6) {
             @Override public void run() {
                 if (!caster.isAlive()) return;
-                Vec3 eye = caster.getEyePosition(1.0F);
+                Vec3 eye = center.getEyePosition(1.0F);
 
                 int[] dist = {5, 7};
                 for (int d : dist) {
@@ -789,7 +808,7 @@ public class HerobrineUtil {
         new DelayedTask(8) {
             @Override public void run() {
                 if (!caster.isAlive()) return;
-                Vec3 eye = caster.getEyePosition(1.0F);
+                Vec3 eye = center.getEyePosition(1.0F);
 
                 int[] dists = {5, 7};
                 for (int d : dists) {
@@ -2004,7 +2023,30 @@ public class HerobrineUtil {
         }
     }
 
-    private static void equipLowCloneGear(Mob clone, RandomSource random) {
+    /** Transporter support setup and gear, with God owning the finite roster. */
+    public static boolean spawnGodLowClone(ServerLevel level, Mob caster, LivingEntity enemy) {
+        Vec3 spawn = findSafeSurfaceAround(level, caster, enemy, 3, 8, enemy);
+        if (spawn == null) return false;
+        Mob clone = caster.getRandom().nextBoolean()
+                ? HerobrineVesselsModEntities.LOW_HEROBRINE_CLONE.get().create(level)
+                : HerobrineVesselsModEntities.LOW_SHADOW_HEROBRINE_CLONE.get().create(level);
+        if (clone == null) return false;
+        clone.moveTo(spawn.x, spawn.y, spawn.z, caster.getYRot(), 0);
+        if (!level.noCollision(clone)) return false;
+        configureCombatLowClone(clone);
+        equipLowCloneGear(clone, caster.getRandom());
+        clone.setTarget(enemy);
+        clone.finalizeSpawn(level, level.getCurrentDifficultyAt(clone.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+        clone.getPersistentData().putUUID("GodSupportOwner", caster.getUUID());
+        clone.getPersistentData().putUUID("TrueHerobrineMaster", caster.getUUID());
+        if (!level.addFreshEntity(clone)) return false;
+        TeamUtil.addOrJoinTeam(clone, "herobrine");
+        GodAbilities.portal(level, spawn);
+        return true;
+    }
+
+    /** Shared equipment roll for elite support summons and ambient realm low clones. */
+    public static void equipLowCloneGear(Mob clone, RandomSource random) {
         if (random.nextFloat() < 0.3F) clone.setItemSlot(EquipmentSlot.HEAD, damageRandomly(new ItemStack(HerobrineVesselsModItems.BROKEN_DIAMOND_HELMET.get()), random));
         if (random.nextFloat() < 0.3F) clone.setItemSlot(EquipmentSlot.CHEST, damageRandomly(new ItemStack(HerobrineVesselsModItems.BROKEN_DIAMOND_CHESTPLATE.get()), random));
         if (random.nextFloat() < 0.3F) clone.setItemSlot(EquipmentSlot.LEGS, damageRandomly(new ItemStack(HerobrineVesselsModItems.BROKEN_DIAMOND_LEGGINGS.get()), random));

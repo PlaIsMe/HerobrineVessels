@@ -1,5 +1,6 @@
 package com.pla.herobrine_vessels.entity;
 import com.pla.herobrine_vessels.util.HerobrineTransformation;
+import com.pla.herobrine_vessels.world.PlayerPossession;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.herobrine_vessels.entity.goal.FollowInvasionLeaderGoal;
 
@@ -291,6 +292,11 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
     }
 
     public void die(@NotNull DamageSource damagesource) {
+        if (PlayerPossession.isVessel(this)) {
+            PlayerPossession.vesselDied(this);
+            super.die(damagesource);
+            return;
+        }
         super.die(damagesource);
         if (this.level() instanceof ServerLevel serverLevel) {
             if (!autoKill) {

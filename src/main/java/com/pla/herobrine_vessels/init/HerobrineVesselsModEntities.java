@@ -15,6 +15,9 @@ import com.pla.herobrine_vessels.entity.Herobrine7Entity;
 import com.pla.herobrine_vessels.entity.HerobrineCloneEntity;
 import com.pla.herobrine_vessels.entity.HerobrineDragonEntity;
 import com.pla.herobrine_vessels.entity.HerobrineGregEntity;
+import com.pla.herobrine_vessels.entity.HerobrineEntity;
+import com.pla.herobrine_vessels.entity.VesselColossusEntity;
+import com.pla.herobrine_vessels.entity.VesselSpikeEntity;
 import com.pla.herobrine_vessels.entity.InfectedChrisEntity;
 import com.pla.herobrine_vessels.entity.InfectedPlayerNpcEntity;
 import com.pla.herobrine_vessels.entity.InfectedTheMostMoistBurrit0Entity;
@@ -57,6 +60,14 @@ import net.minecraftforge.registries.RegistryObject;
 public class HerobrineVesselsModEntities {
 
     public static final DeferredRegister<EntityType<?>> REGISTRY = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, HerobrineVessels.MOD_ID);
+    public static final RegistryObject<EntityType<VesselSpikeEntity>> VESSEL_SPIKE = register("vessel_spike",
+            Builder.<VesselSpikeEntity>of(VesselSpikeEntity::new, MobCategory.MISC).sized(.5F, .5F).clientTrackingRange(128).updateInterval(1).fireImmune());
+
+    public static final RegistryObject<EntityType<VesselColossusEntity>> VESSEL_COLOSSUS = register("vessel_colossus",
+            Builder.<VesselColossusEntity>of(VesselColossusEntity::new, MobCategory.MISC).sized(1, 1)
+                    .clientTrackingRange(192).updateInterval(1).noSave().fireImmune());
+
+    public static final RegistryObject<EntityType<HerobrineEntity>> HEROBRINE = register("herobrine", Builder.<HerobrineEntity>of(HerobrineEntity::new, MobCategory.CREATURE).fireImmune().sized(0.6F, 1.8F).clientTrackingRange(128).updateInterval(1));
 
     public static final RegistryObject<EntityType<InfectedTheMostMoistBurrit0Entity>> INFECTED_THEMOSTMOISTBURRIT0 = register("infected_the_most_moist_burrit0", Builder.<InfectedTheMostMoistBurrit0Entity>of(InfectedTheMostMoistBurrit0Entity::new, MobCategory.MONSTER).setShouldReceiveVelocityUpdates(true).setTrackingRange(64).setUpdateInterval(3).setCustomClientFactory(InfectedTheMostMoistBurrit0Entity::new).sized(0.6F, 1.8F));
     public static final RegistryObject<EntityType<InfectedPlayerNpcEntity>> INFECTED_PLAYER_NPC = register("infected_player_npc", Builder.<InfectedPlayerNpcEntity>of(InfectedPlayerNpcEntity::new, MobCategory.CREATURE).setShouldReceiveVelocityUpdates(true).setTrackingRange(64).setUpdateInterval(3).setCustomClientFactory(InfectedPlayerNpcEntity::new).sized(0.6F, 1.8F));

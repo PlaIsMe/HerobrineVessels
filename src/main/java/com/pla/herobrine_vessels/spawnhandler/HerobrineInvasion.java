@@ -1,6 +1,7 @@
 package com.pla.herobrine_vessels.spawnhandler;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
+import com.pla.herobrine_vessels.world.PlayerPossession;
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
 import com.pla.herobrine_vessels.config.HerobrineVesselsConfig;
 import com.pla.herobrine_vessels.entity.HerobrineGregEntity;
@@ -141,6 +142,28 @@ public final class HerobrineInvasion extends SavedData {
         greg.getPersistentData().remove(RECALL_STARTED);
     }
 
+    public static void joinNearbyPossessed(Mob clone) {
+        if (!PlayerPossession.isVessel(clone) || isMember(clone) || !(clone.level() instanceof ServerLevel level)) return;
+        Invasion nearest = null;
+        double distance = 64 * 64;
+        for (Invasion invasion : get(level).invasions.values()) {
+            double candidate = clone.distanceToSqr(invasion.center);
+            if (invasion.deadline > level.getGameTime() && candidate <= distance) { nearest = invasion; distance = candidate; }
+        }
+        if (nearest != null) { attach(clone, nearest); nearest.members.add(clone.getUUID()); get(level).setDirty(); }
+    }
+
+    public static void detachMember(Entity entity) {
+        if (entity.level() instanceof ServerLevel level && isMember(entity)) {
+            Invasion invasion = get(level).invasions.get(entity.getPersistentData().getUUID(MEMBER_ID));
+            if (invasion != null) invasion.members.remove(entity.getUUID());
+            get(level).setDirty();
+        }
+        entity.getPersistentData().remove(MEMBER_ID);
+        entity.getPersistentData().remove(DEADLINE);
+        entity.getPersistentData().remove(RECALL_STARTED);
+    }
+
     private static void attach(Entity entity, Invasion invasion) {
         entity.getPersistentData().putUUID(MEMBER_ID, invasion.id);
         entity.getPersistentData().putLong(DEADLINE, invasion.deadline);
@@ -198,6 +221,12 @@ public final class HerobrineInvasion extends SavedData {
             if (remaining <= 1) greg.announceReturn();
         }
         if (remaining <= 0) {
+            if (entity instanceof Mob clone && PlayerPossession.isVessel(clone)) {
+                // Retry a temporarily unavailable dimension instead of destroying the player's cargo.
+                PlayerPossession.returnToRealm(clone);
+                event.setCanceled(true);
+                return;
+            }
             entity.discard();
             event.setCanceled(true);
             return;
@@ -275,7 +304,7 @@ public final class HerobrineInvasion extends SavedData {
                         }
                     }
                 }
-                if (nearby && !player.isSpectator()) viewers.add(player);
+                if (nearby && (!player.isSpectator() || PlayerPossession.isPossessed(player))) viewers.add(player);
             }
             for (ServerPlayer previous : new ArrayList<>(invasion.bar.getPlayers())) {
                 if (!viewers.contains(previous)) invasion.bar.removePlayer(previous);

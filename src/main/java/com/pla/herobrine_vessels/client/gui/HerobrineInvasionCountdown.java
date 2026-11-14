@@ -46,11 +46,13 @@ public final class HerobrineInvasionCountdown {
         float scale = 4.0F + 0.35F * (float) ((ticks % 20) / 20.0D);
         int x = graphics.guiWidth() / 2;
         int y = Math.max(36, graphics.guiHeight() / 4);
-        graphics.drawCenteredString(client.font, Component.translatable("event.herobrine_vessels.invasion_countdown"), x, y - 18, 0xE0B5FF);
+        int color = countdown.god() ? 0xFF6868 : 0xE0B5FF;
+        graphics.drawCenteredString(client.font, Component.translatable(countdown.god()
+                ? "event.herobrine_vessels.god_countdown" : "event.herobrine_vessels.invasion_countdown"), x, y - 18, color);
         graphics.pose().pushPose();
         graphics.pose().translate(x, y, 0);
         graphics.pose().scale(scale, scale, 1);
-        graphics.drawCenteredString(client.font, Integer.toString(second), 0, 0, 0xE0B5FF);
+        graphics.drawCenteredString(client.font, Integer.toString(second), 0, 0, color);
         graphics.pose().popPose();
     }
 

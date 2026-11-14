@@ -10,6 +10,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 import com.pla.herobrine_vessels.entity.NullEntity;
+import com.pla.herobrine_vessels.entity.HerobrineEntity;
 import com.pla.herobrine_vessels.entity.goal.PortalApproachGoal;
 import com.pla.herobrine_vessels.item.NullWeaponItem;
 import com.pla.annoyinglib.task.DelayedTask;
@@ -17,6 +18,8 @@ import com.pla.herobrine_vessels.util.HerobrineUtil;
 import com.pla.annoyinglib.util.TeamUtil;
 import com.pla.annoyinglib.rig.RigAnimationController;
 import com.pla.annoyinglib.rig.RigAnimationId;
+import com.pla.annoyinglib.rig.RigColliderAnchor;
+import com.pla.annoyinglib.rig.pose.RigPoseSampler;
 import com.pla.annoyinglib.rig.RigAnimationSpecs;
 import com.pla.annoyinglib.rig.RigStunnableEntity;
 import net.minecraft.core.BlockPos;
@@ -60,6 +63,39 @@ import org.jetbrains.annotations.NotNull;
 
 public class NullWeapon extends Monster implements ForceTickEntity, RigStunnableEntity {
     private static final EntityDataAccessor<Boolean> DATA_SPINNING = SynchedEntityData.defineId(NullWeapon.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_GOD_SUMMON = SynchedEntityData.defineId(NullWeapon.class, EntityDataSerializers.BOOLEAN);
+    private UUID godOwner;
+    private long godExpiresAt, godCastStarted, godReleaseAt;
+
+    public void setGodSummon(HerobrineEntity god, int ticks) {
+        godOwner = god.getUUID();
+        godExpiresAt = level().getGameTime() + Math.max(1, ticks);
+        entityData.set(DATA_GOD_SUMMON, true);
+        suppressRemovalDrop = true;
+        xpReward = 0;
+    }
+
+    public void prepareGodCast(HerobrineEntity god, LivingEntity target, int ticks) {
+        setGodSummon(god, ticks + 200);
+        godCastStarted = level().getGameTime(); godReleaseAt = godCastStarted + ticks;
+        setReleaseTarget(target); released = false; setNoAi(true);
+        followGodHand(god);
+    }
+
+    private void followGodHand(HerobrineEntity god) {
+        float elapsed = Math.max(0, level().getGameTime() - godCastStarted);
+        Vec3 hand = RigPoseSampler.sample(god, RigAnimationId.HEROBRINE_GOD_SWING_HANDS, elapsed,
+                "sword".equals(weapon) ? RigColliderAnchor.RIGHT_TOOL : RigColliderAnchor.LEFT_TOOL).origin();
+        // The weapon rig's grip sits above its entity feet. Align the grip, not its bounding-box base.
+        Vec3 grip = RigPoseSampler.sample(RigAnimationId.SPINNING_WEAPON, Math.max(0, elapsed - 1) % 16,
+                RigColliderAnchor.RIGHT_TOOL, Vec3.ZERO, god.getYRot()).origin();
+        Vec3 at = hand.subtract(grip);
+        setPos(at.x, at.y, at.z); setYRot(god.getYRot()); yBodyRot = getYRot();
+        setDeltaMovement(Vec3.ZERO); setNoGravity(true);
+    }
+
+    public boolean isGodSummon(HerobrineEntity god) { return god.getUUID().equals(godOwner); }
+    public String godOwnerSlot() { return "sword".equals(weapon) ? "GodSwordSummon" : "GodAxeSummon"; }
     protected UUID nullUUID;
     protected NullEntity nullEntity;
 
@@ -198,6 +234,8 @@ public class NullWeapon extends Monster implements ForceTickEntity, RigStunnable
         return this.released ? this.getReleaseTarget() : null;
     }
     private boolean isValidReleaseTarget(@Nullable LivingEntity target) {
+        if (entityData.get(DATA_GOD_SUMMON) && target != null && (HerobrineUtil.isHerobrineFaction(target)
+                || target instanceof Player p && (p.isCreative() || p.isSpectator()))) return false;
         if (target == null || !target.isAlive() || target.isRemoved() || target == this.nullEntity || target == this.player || target instanceof NullWeapon) return false;
         // A Null-owned weapon belongs to the Herobrine side even if scoreboard team
         // data has not been restored yet (for example, just after loading a world).
@@ -301,6 +339,7 @@ public class NullWeapon extends Monster implements ForceTickEntity, RigStunnable
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_SPINNING, false);
+        this.entityData.define(DATA_GOD_SUMMON, false);
     }
 
     protected NullWeapon(EntityType<? extends Monster> pEntityType, Level pLevel) {
@@ -325,6 +364,16 @@ public class NullWeapon extends Monster implements ForceTickEntity, RigStunnable
 
     protected void registerGoals() {
         super.registerGoals();
+
+        // God weapons use the same damaging rig attacks/trails as Null weapons, with pursuit
+        // ahead of idle wandering/portal goals. Normal Null/player goal priorities stay intact.
+        this.goalSelector.addGoal(1, new Goal() {
+            { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+            @Override public boolean canUse() { return entityData.get(DATA_GOD_SUMMON) && released && getReleaseTarget() != null; }
+            @Override public boolean requiresUpdateEveryTick() { return true; }
+            @Override public void start() { getNavigation().stop(); }
+            @Override public void tick() { tickGodRigAttack(); }
+        });
 
         this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, target -> {
             if (!this.released || this.player == null || !this.player.isAlive()) return false;
@@ -439,10 +488,37 @@ public class NullWeapon extends Monster implements ForceTickEntity, RigStunnable
         });
     }
 
+    private void tickGodRigAttack() {
+        LivingEntity target = getReleaseTarget();
+        if (target == null) return;
+        getLookControl().setLookAt(target, 90, 90);
+        RigAnimationId active = RigAnimationController.getActiveAnimationId(this);
+        boolean attacking = active != null && active != RigAnimationId.SPINNING_WEAPON;
+        // Let authored attack root motion and trail sampling finish before another approach.
+        if (attacking) return;
+        Vec3 toward = target.position().subtract(position());
+        setYRot((float)Math.toDegrees(Math.atan2(-toward.x, toward.z)));
+        yBodyRot = getYRot(); yHeadRot = getYRot();
+        Vec3 aim = target.getEyePosition();
+        moveControl.setWantedPosition(aim.x, aim.y, aim.z, 2.5);
+        if (distanceToSqr(target) <= 12.25 && weaponAttackCooldown <= 0) {
+            if (isSpinning()) setSpinning(false);
+            RigAnimationId attack = switch (random.nextInt(3)) {
+                case 0 -> RigAnimationId.SWORD_ATTACK1;
+                case 1 -> RigAnimationId.SWORD_ATTACK2;
+                default -> RigAnimationId.SWORD_ATTACK3;
+            };
+            RigAnimationController.play(this, RigAnimationSpecs.get(attack), target);
+            weaponAttackCooldown = RigAnimationSpecs.get(attack).durationTicks() + 2;
+        }
+    }
+
     @Override
     public void addAdditionalSaveData(@NotNull CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("Weapon", weapon);
+        tag.putLong("GodCastStarted", godCastStarted); tag.putLong("GodReleaseAt", godReleaseAt);
+        if (godOwner != null) { tag.putUUID("GodOwner", godOwner); tag.putLong("GodExpiresAt", godExpiresAt); }
         if (nullUUID != null) {
             tag.putUUID("NullUUID", nullUUID);
         }
@@ -457,6 +533,14 @@ public class NullWeapon extends Monster implements ForceTickEntity, RigStunnable
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        godCastStarted = tag.getLong("GodCastStarted"); godReleaseAt = tag.getLong("GodReleaseAt");
+        if (tag.hasUUID("GodOwner")) {
+            godOwner = tag.getUUID("GodOwner");
+            godExpiresAt = tag.getLong("GodExpiresAt");
+            entityData.set(DATA_GOD_SUMMON, true);
+            suppressRemovalDrop = true;
+            xpReward = 0;
+        }
         if (tag.hasUUID("NullUUID")) {
             nullUUID = tag.getUUID("NullUUID");
         }
@@ -621,76 +705,103 @@ public class NullWeapon extends Monster implements ForceTickEntity, RigStunnable
 
     @Override
     public void tick() {
+        if (!level().isClientSide && entityData.get(DATA_GOD_SUMMON)) {
+            Entity owner = godOwner == null ? null : ((ServerLevel)level()).getEntity(godOwner);
+            if (!(owner instanceof HerobrineEntity god) || god.phase() != 1 || level().getGameTime() >= godExpiresAt) {
+                discard();
+                return;
+            }
+            if (godReleaseAt > 0) {
+                if (level().getGameTime() < godReleaseAt
+                        && RigAnimationController.getActiveAnimationId(god) != RigAnimationId.HEROBRINE_GOD_SWING_HANDS) {
+                    discard(); return;
+                }
+                if (level().getGameTime() < godReleaseAt
+                        && RigAnimationController.getActiveAnimationId(god) == RigAnimationId.HEROBRINE_GOD_SWING_HANDS) {
+                    super.tick();
+                    if (!isSpinning()) setSpinning(true);
+                    followGodHand(god);
+                    return;
+                }
+                godReleaseAt = 0; setNoAi(false); released = true;
+                releaseCooldown = (int)Math.max(1, godExpiresAt - level().getGameTime());
+                weaponAttackCooldown = 0;
+            }
+            if (god.getPersistentData().hasUUID(godOwnerSlot())
+                    && !getUUID().equals(god.getPersistentData().getUUID(godOwnerSlot()))) { discard(); return; }
+        }
         super.tick();
-        ItemStack check;
-        switch (this.weapon) {
-            case "sword" -> {
-                check = new ItemStack(HerobrineVesselsModItems.NULL_SWORD.get());
-            }
-            case "pickaxe" -> {
-                check = new ItemStack(HerobrineVesselsModItems.NULL_PICKAXE.get());
-            }
-            case "axe" -> {
-                check = new ItemStack(HerobrineVesselsModItems.NULL_AXE.get());
-            }
-            case "hoe" -> {
-                check = new ItemStack(HerobrineVesselsModItems.NULL_HOE.get());
-            }
-            default -> {
-                check = new ItemStack(HerobrineVesselsModItems.NULL_SHOVEL.get());
-            }
-        }
-        if (this.getItemBySlot(EquipmentSlot.MAINHAND).getItem() != check.getItem()) {
-            if (this.nullEntity == null && this.player != null) {
-                this.discard();
-            }
-            this.setItemSlot(EquipmentSlot.MAINHAND, check);
-        }
-        if (!level().isClientSide) {
-            if (nullEntity != null && !nullEntity.isAlive()) {
-                this.discard();
-                return;
-            }
-
-            if (nullEntity == null && nullUUID == null && player == null && playerUUID == null) {
-                this.discard();
-                return;
-            }
-
-            ItemStack stack = this.getMainHandItem();
-            this.setHealth(stack.getMaxDamage() - stack.getDamageValue());
-            if (nullEntity == null && nullUUID != null) {
-                Entity entity = ((ServerLevel) level()).getEntity(nullUUID);
-                if (entity instanceof NullEntity entityNull) {
-                    if (!entityNull.reconnectNullWeapon(this.weapon, this)) {
-                        this.suppressRemovalDrop = true;
-                        this.discard();
-                        return;
-                    }
-                    this.nullEntity = entityNull;
+        if (!entityData.get(DATA_GOD_SUMMON)) {
+            ItemStack check;
+            switch (this.weapon) {
+                case "sword" -> {
+                    check = new ItemStack(HerobrineVesselsModItems.NULL_SWORD.get());
+                }
+                case "pickaxe" -> {
+                    check = new ItemStack(HerobrineVesselsModItems.NULL_PICKAXE.get());
+                }
+                case "axe" -> {
+                    check = new ItemStack(HerobrineVesselsModItems.NULL_AXE.get());
+                }
+                case "hoe" -> {
+                    check = new ItemStack(HerobrineVesselsModItems.NULL_HOE.get());
+                }
+                default -> {
+                    check = new ItemStack(HerobrineVesselsModItems.NULL_SHOVEL.get());
                 }
             }
-            if (nullEntity != null && !nullEntity.isAlive()) {
-                nullEntity = null;
-                nullUUID = null;
+            if (this.getItemBySlot(EquipmentSlot.MAINHAND).getItem() != check.getItem()) {
+                if (this.nullEntity == null && this.player != null) {
+                    this.discard();
+                }
+                this.setItemSlot(EquipmentSlot.MAINHAND, check);
             }
-            if (player == null && playerUUID != null) {
-                this.player = level().getPlayerByUUID(playerUUID);
-            }
-            if (player != null && player.isAlive() && !this.reconcilePlayerTracking()) {
-                this.discard();
-                return;
-            }
-            if (player != null && !player.isAlive()) {
-                this.remove(RemovalReason.KILLED);
-            }
-            if (player != null && player.isAlive()) {
-                if (!hasNullSword(player) || !isAllowedHeldCategory(player)) {
+            if (!level().isClientSide) {
+                if (nullEntity != null && !nullEntity.isAlive()) {
+                    this.discard();
+                    return;
+                }
+
+                if (nullEntity == null && nullUUID == null && player == null && playerUUID == null) {
+                    this.discard();
+                    return;
+                }
+
+                ItemStack stack = this.getMainHandItem();
+                this.setHealth(stack.getMaxDamage() - stack.getDamageValue());
+                if (nullEntity == null && nullUUID != null) {
+                    Entity entity = ((ServerLevel) level()).getEntity(nullUUID);
+                    if (entity instanceof NullEntity entityNull) {
+                        if (!entityNull.reconnectNullWeapon(this.weapon, this)) {
+                            this.suppressRemovalDrop = true;
+                            this.discard();
+                            return;
+                        }
+                        this.nullEntity = entityNull;
+                    }
+                }
+                if (nullEntity != null && !nullEntity.isAlive()) {
+                    nullEntity = null;
+                    nullUUID = null;
+                }
+                if (player == null && playerUUID != null) {
+                    this.player = level().getPlayerByUUID(playerUUID);
+                }
+                if (player != null && player.isAlive() && !this.reconcilePlayerTracking()) {
+                    this.discard();
+                    return;
+                }
+                if (player != null && !player.isAlive()) {
                     this.remove(RemovalReason.KILLED);
                 }
+                if (player != null && player.isAlive()) {
+                    if (!hasNullSword(player) || !isAllowedHeldCategory(player)) {
+                        this.remove(RemovalReason.KILLED);
+                    }
+                }
             }
-        }
 
+        }
         if (this.weaponAttackCooldown > 0) this.weaponAttackCooldown--;
 
         if (!this.level().isClientSide) {
@@ -715,6 +826,13 @@ public class NullWeapon extends Monster implements ForceTickEntity, RigStunnable
 
         // Player-owned weapons use this entity tick to drive the legacy ten-tick teleport.
         if (!this.level().isClientSide && this.player != null && this.tickCount % 10 == 0) this.processTeleportByPlayer();
+        if (!this.level().isClientSide && entityData.get(DATA_GOD_SUMMON) && this.tickCount % 40 == 0) {
+            LivingEntity target = this.getReleaseTarget();
+            RigAnimationId active = RigAnimationController.getActiveAnimationId(this);
+            if (target != null && weaponAttackCooldown <= 0
+                    && (active == null || active == RigAnimationId.SPINNING_WEAPON))
+                this.teleportRandomlyAround(target, 3.0D, .5D, 1.5D);
+        }
 
         if (this.releaseCooldown > 0) this.releaseCooldown--;
         if (this.releaseCooldown == 0 && this.released) this.stopRelease();
@@ -837,7 +955,7 @@ public class NullWeapon extends Monster implements ForceTickEntity, RigStunnable
                 if (playerData.hasUUID(trackingKey) && this.getUUID().equals(playerData.getUUID(trackingKey))) {
                     playerData.remove(trackingKey);
                 }
-            } else if (!this.suppressRemovalDrop) {
+            } else if (!this.suppressRemovalDrop && !entityData.get(DATA_GOD_SUMMON)) {
                 var item = new ItemEntity(serverLevel, this.getX(), this.getY(), this.getZ(), this.getMainHandItem());
                 item.setPickUpDelay(10);
                 serverLevel.addFreshEntity(item);

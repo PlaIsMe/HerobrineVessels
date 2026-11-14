@@ -22,13 +22,14 @@ public class LightParticle extends TextureSheetParticle {
     protected LightParticle(ClientLevel clientlevel, double d0, double d1, double d2, double d3, double d4, double d5, SpriteSet spriteset) {
         super(clientlevel, d0, d1, d2);
         this.spriteSet = spriteset;
-        this.quadSize = 0.06F;
-        this.lifetime = 30;
-        this.gravity = 0.0F;
+        this.quadSize = 0.12F + random.nextFloat() * 0.12F;
+        this.lifetime = 18 + random.nextInt(20);
+        this.gravity = 0.025F;
+        this.friction = 0.98F;
         this.hasPhysics = false;
-        this.xd = d3 * 0.0D;
-        this.yd = d4 * 0.0D;
-        this.zd = d5 * 0.0D;
+        this.xd = d3;
+        this.yd = d4;
+        this.zd = d5;
         this.setSpriteFromAge(spriteset);
     }
 
@@ -37,13 +38,14 @@ public class LightParticle extends TextureSheetParticle {
     }
 
     public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_LIT;
+        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
 
     public void tick() {
         super.tick();
         if (!this.removed) {
-            this.setSprite(this.spriteSet.get((this.age / 3) % 9, 9));
+            this.setSpriteFromAge(this.spriteSet);
+            this.alpha = Math.min(1.0F, (lifetime - age) / 10.0F);
         }
     }
 

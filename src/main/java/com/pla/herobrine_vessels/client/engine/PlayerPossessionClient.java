@@ -1,0 +1,58 @@
+package com.pla.herobrine_vessels.client.engine;
+
+import com.pla.herobrine_vessels.HerobrineVessels;
+import com.pla.herobrine_vessels.network.ServerboundReleasePossession;
+import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.network.chat.Component;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.settings.KeyConflictContext;
+import net.minecraftforge.event.TickEvent;
+import org.lwjgl.glfw.GLFW;
+import net.minecraftforge.event.entity.EntityMountEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Rebindable possession release control, with its current key shown in the HUD. */
+@Mod.EventBusSubscriber(modid=HerobrineVessels.MOD_ID,value=Dist.CLIENT)
+public final class PlayerPossessionClient {
+    private static int vesselId=-1;
+    public static final KeyMapping RELEASE = new KeyMapping("key.herobrine_vessels.release_possession",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.herobrine_vessels");
+    private PlayerPossessionClient() {}
+    public static void setVessel(int id) { vesselId=id; }
+    public static boolean active() { return vesselId>=0; }
+
+    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getInstance();
+        while (RELEASE.consumeClick()) {
+            if (active() && mc.screen == null && mc.player != null && !mc.player.isDeadOrDying())
+                HerobrineVessels.PACKET_HANDLER.sendToServer(new ServerboundReleasePossession());
+        }
+    }
+
+    @SubscribeEvent public static void hud(RenderGuiEvent.Post event) {
+        Minecraft mc=Minecraft.getInstance();
+        if(!active() || mc.player==null || mc.player.isDeadOrDying()) return;
+        event.getGuiGraphics().drawCenteredString(mc.font,Component.translatable("gui.herobrine_vessels.possession_hint", RELEASE.getTranslatedKeyMessage()),
+                mc.getWindow().getGuiScaledWidth()/2,mc.getWindow().getGuiScaledHeight()-55,0xD7ACFF);
+    }
+
+    @SubscribeEvent public static void mount(EntityMountEvent event) {
+        Minecraft mc=Minecraft.getInstance();
+        if(event.getLevel().isClientSide && active() && event.isDismounting() && event.getEntityMounting()==mc.player
+                && mc.player!=null && !mc.player.isCreative() && event.getEntityBeingMounted().isAlive()) event.setCanceled(true);
+    }
+
+    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { vesselId=-1; }
+
+    @Mod.EventBusSubscriber(modid=HerobrineVessels.MOD_ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
+    public static final class Registration {
+        @SubscribeEvent public static void keys(RegisterKeyMappingsEvent event) { event.register(RELEASE); }
+    }
+}

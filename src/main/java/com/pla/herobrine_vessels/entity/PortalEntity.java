@@ -175,6 +175,7 @@ public class PortalEntity extends Entity {
 
     private static boolean isHerobrinePortalUser(Entity entity) {
         return entity instanceof HerobrineMob
+                || entity instanceof HerobrineEntity
                 || entity instanceof HerobrineGregEntity
                 || entity instanceof LowHerobrineCloneEntity
                 || entity instanceof LowShadowHerobrineCloneEntity
@@ -228,6 +229,10 @@ public class PortalEntity extends Entity {
         linkedPortal.playPortalSound(HerobrineVesselsModSounds.PORTAL_EXIT.get());
         this.sendTeleportPortalFx();
         linkedPortal.sendTeleportPortalFx();
+    }
+
+    public static void markTeleportCooldown(Entity entity) {
+        entity.getPersistentData().putLong(PORTAL_COOLDOWN_TAG, entity.level().getGameTime() + TELEPORT_COOLDOWN_TICKS);
     }
 
     private void playPortalSound(SoundEvent soundEvent) {

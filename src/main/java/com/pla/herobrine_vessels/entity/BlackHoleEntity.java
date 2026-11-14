@@ -23,6 +23,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -53,7 +56,8 @@ public class BlackHoleEntity extends Entity {
     @Nullable
     private UUID ownerUUID;
     private float damageMultiplier = 1.0F;
-    private boolean spawnBlocksCleared;
+    private boolean spawnBlocksCleared, godFalling;
+    public void setGodFalling() { godFalling = true; }
 
     public BlackHoleEntity(EntityType<? extends BlackHoleEntity> type, Level level) {
         super(type, level);
@@ -143,16 +147,25 @@ public class BlackHoleEntity extends Entity {
 
         if (!(this.level() instanceof ServerLevel serverLevel)) return;
 
+        if (!this.spawnBlocksCleared) {
+            this.destroyBlocksAtSpawn(serverLevel);
+            this.spawnBlocksCleared = true;
+        }
+        if (godFalling) {
+            Vec3 next = position().add(0, -Math.min(.18, .035 + tickCount * .002), 0);
+            BlockHitResult hit = serverLevel.clip(new ClipContext(position(), next,
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            if (hit.getType() == HitResult.Type.BLOCK) {
+                setPos(getX(), hit.getLocation().y + .02, getZ());
+                godFalling = false;
+            } else setPos(next.x, next.y, next.z);
+            if (getY() < level().getMinBuildHeight() - 16) { discard(); return; }
+        }
         int lifetime = this.getLifetime();
         if (lifetime - this.tickCount == 75) {
             this.level().playSound(null, this.blockPosition(), HerobrineVesselsModSounds.BLACK_HOLE_VANISH.get(), SoundSource.HOSTILE, 1.5F, 1.0F);
         } else if (this.tickCount % 80 == 1 && this.tickCount + 80 < lifetime) {
             this.level().playSound(null, this.blockPosition(), HerobrineVesselsModSounds.BLACK_HOLE_AMBIENT.get(), SoundSource.HOSTILE, 1.5F, 1.0F);
-        }
-
-        if (!this.spawnBlocksCleared) {
-            this.destroyBlocksAtSpawn(serverLevel);
-            this.spawnBlocksCleared = true;
         }
 
         this.pullLivingEntities(serverLevel);
@@ -274,6 +287,7 @@ public class BlackHoleEntity extends Entity {
 
     @Override
     protected void readAdditionalSaveData(@NotNull CompoundTag tag) {
+        godFalling = tag.getBoolean("GodFalling");
         if (tag.hasUUID(TAG_OWNER_UUID)) this.ownerUUID = tag.getUUID(TAG_OWNER_UUID);
         if (tag.contains(TAG_LIFETIME)) this.setLifetime(tag.getInt(TAG_LIFETIME));
         if (tag.contains(TAG_SIZE_MULTIPLIER)) this.setSizeMultiplier(tag.getFloat(TAG_SIZE_MULTIPLIER));
@@ -283,6 +297,7 @@ public class BlackHoleEntity extends Entity {
 
     @Override
     protected void addAdditionalSaveData(@NotNull CompoundTag tag) {
+        tag.putBoolean("GodFalling", godFalling);
         if (this.ownerUUID != null) tag.putUUID(TAG_OWNER_UUID, this.ownerUUID);
         tag.putInt(TAG_LIFETIME, this.getLifetime());
         tag.putFloat(TAG_SIZE_MULTIPLIER, this.getSizeMultiplier());

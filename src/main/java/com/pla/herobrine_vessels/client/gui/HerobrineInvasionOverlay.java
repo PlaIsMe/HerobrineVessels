@@ -29,7 +29,8 @@ public final class HerobrineInvasionOverlay {
     @SubscribeEvent
     public static void render(CustomizeGuiOverlayEvent.BossEventProgress event) {
         if (!(event.getBossEvent().getName().getContents() instanceof TranslatableContents name)
-                || !EVENT_KEY.equals(name.getKey())) return;
+                || !EVENT_KEY.equals(name.getKey()) && !"event.herobrine_vessels.god".equals(name.getKey())) return;
+        boolean god = "event.herobrine_vessels.god".equals(name.getKey());
 
         event.setCanceled(true);
         GuiGraphics graphics = event.getGuiGraphics();
@@ -44,7 +45,7 @@ public final class HerobrineInvasionOverlay {
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        drawFrame(graphics);
+        drawFrame(graphics, god);
 
         // Three solid pixel rows keep the timer crisp. Progress is time, never health.
         int trackLeft = 12;
@@ -53,18 +54,18 @@ public final class HerobrineInvasionOverlay {
         int fill = Mth.ceil(trackWidth * Mth.clamp(event.getBossEvent().getProgress(), 0.0F, 1.0F));
         graphics.fill(trackLeft, trackTop, trackLeft + trackWidth, trackTop + 3, 0xFF160F24);
         if (fill > 0) {
-            graphics.fill(trackLeft, trackTop, trackLeft + fill, trackTop + 1, 0xFFC888FF);
-            graphics.fill(trackLeft, trackTop + 1, trackLeft + fill, trackTop + 2, 0xFF8D24D8);
-            graphics.fill(trackLeft, trackTop + 2, trackLeft + fill, trackTop + 3, 0xFF4D147C);
+            graphics.fill(trackLeft, trackTop, trackLeft + fill, trackTop + 1, god ? 0xFFFFA090 : 0xFFC888FF);
+            graphics.fill(trackLeft, trackTop + 1, trackLeft + fill, trackTop + 2, god ? 0xFFE52935 : 0xFF8D24D8);
+            graphics.fill(trackLeft, trackTop + 2, trackLeft + fill, trackTop + 3, god ? 0xFF810F20 : 0xFF4D147C);
         }
         drawPortrait(graphics);
 
         Object[] args = name.getArgs();
         Object count = args.length > 0 ? args[0] : 0;
-        Component title = Component.translatable("event.herobrine_vessels.invasion.title");
-        Component remaining = Component.translatable("event.herobrine_vessels.invasion.remaining", count);
-        graphics.drawCenteredString(minecraft.font, title, WIDTH / 2, 0, 0xEADFF4);
-        graphics.drawCenteredString(minecraft.font, remaining, WIDTH / 2, 23, 0xBEA5CE);
+        Component title = Component.translatable(god ? "event.herobrine_vessels.god.title" : "event.herobrine_vessels.invasion.title");
+        Component remaining = Component.translatable(god ? "event.herobrine_vessels.god.remaining" : "event.herobrine_vessels.invasion.remaining", count);
+        graphics.drawCenteredString(minecraft.font, title, WIDTH / 2, 0, god ? 0xFFB6AE : 0xEADFF4);
+        graphics.drawCenteredString(minecraft.font, remaining, WIDTH / 2, 23, god ? 0xFF6868 : 0xBEA5CE);
         graphics.pose().popPose();
         RenderSystem.disableBlend();
         // Reserve the complete decoration and text so subsequent vanilla/custom bosses do not overlap it.
@@ -76,12 +77,12 @@ public final class HerobrineInvasionOverlay {
     }
 
     /** Uses the actual 16px block textures and skin, so resource packs also reskin the event. */
-    private static void drawFrame(GuiGraphics graphics) {
+    private static void drawFrame(GuiGraphics graphics, boolean god) {
         // A thin obsidian rail, restrained purple seams and small stepped end caps.
         graphics.fill(8, 11, WIDTH - 8, 20, 0xFF08070C);
         tiles(graphics, OBSIDIAN, 9, 12, WIDTH - 18, 7);
-        graphics.fill(12, 12, WIDTH - 12, 13, 0xFF563568);
-        graphics.fill(12, 18, WIDTH - 12, 19, 0xFF34213E);
+        graphics.fill(12, 12, WIDTH - 12, 13, god ? 0xFF813338 : 0xFF563568);
+        graphics.fill(12, 18, WIDTH - 12, 19, god ? 0xFF4C1820 : 0xFF34213E);
         graphics.fill(11, 13, WIDTH - 11, 18, 0xFF08070C);
         drawEndCap(graphics, 0);
         drawEndCap(graphics, WIDTH - 12);

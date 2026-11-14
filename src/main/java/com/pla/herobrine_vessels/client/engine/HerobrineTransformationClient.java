@@ -6,6 +6,9 @@ import com.pla.herobrine_vessels.network.ClientboundHerobrineTransformation;
 import com.pla.herobrine_vessels.util.HerobrineTransformation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -68,6 +71,18 @@ public final class HerobrineTransformationClient {
         level = current;
         Entity outgoing = current.getEntity(packet.sourceId());
         LivingEntity source = outgoing instanceof LivingEntity living && outgoing.getUUID().equals(packet.sourceUuid()) ? living : null;
+        if (source instanceof AbstractClientPlayer player) {
+            // Spectator mode hides the live player's body. Retain a renderer-only snapshot
+            // for the crossfade while the server keeps the real player safe and mounted.
+            RemotePlayer snapshot = new RemotePlayer(current,player.getGameProfile()) {
+                @Override public boolean isSpectator() { return false; }
+            };
+            snapshot.copyPosition(player);
+            snapshot.yBodyRot=snapshot.yBodyRotO=player.yBodyRot;
+            snapshot.yHeadRot=snapshot.yHeadRotO=player.yHeadRot;
+            for(EquipmentSlot slot:EquipmentSlot.values()) snapshot.setItemSlot(slot,player.getItemBySlot(slot).copy());
+            source=snapshot;
+        }
         // Bound memory even if many NPCs transform simultaneously in a crowd.
         if (TRANSITIONS.size() >= 64) TRANSITIONS.remove(TRANSITIONS.keySet().iterator().next());
         TRANSITIONS.put(packet.targetUuid(), new Transition(packet, source, current.getGameTime()));

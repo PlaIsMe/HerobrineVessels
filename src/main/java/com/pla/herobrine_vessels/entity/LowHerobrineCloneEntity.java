@@ -1,5 +1,6 @@
 package com.pla.herobrine_vessels.entity;
 import com.pla.herobrine_vessels.util.HerobrineTransformation;
+import com.pla.herobrine_vessels.world.PlayerPossession;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.herobrine_vessels.entity.goal.FollowInvasionLeaderGoal;
 
@@ -264,6 +265,11 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
 
     @Override
     public void die(@NotNull DamageSource damageSource) {
+        if (PlayerPossession.isVessel(this)) {
+            PlayerPossession.vesselDied(this);
+            super.die(damageSource);
+            return;
+        }
         if (this.level() instanceof ServerLevel serverLevel) {
             if (!autoKill) {
                 InfectedPlayerNpcEntity corpse = new InfectedPlayerNpcEntity(HerobrineVesselsModEntities.INFECTED_PLAYER_NPC.get(), serverLevel);

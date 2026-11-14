@@ -1,0 +1,623 @@
+package com.pla.herobrine_vessels.entity;
+
+import com.pla.annoyinglib.clazz.AvGod;
+import com.pla.annoyinglib.rig.RigAbilityItemProvider;
+import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
+import net.minecraft.world.item.Item;
+import com.pla.annoyinglib.clazz.AVNpc;
+import com.pla.annoyinglib.rig.RigAnimationSpecs;
+import com.pla.annoyinglib.rig.RigCombatProfile;
+import com.pla.annoyinglib.rig.RigCombatProfiles;
+import com.pla.annoyinglib.rig.RigCombatStyle;
+import com.pla.herobrine_vessels.util.GodExecution;
+import com.pla.annoyinglib.compat.SmartNpc;
+import com.pla.herobrine_vessels.HerobrineVessels;
+import com.pla.herobrine_vessels.network.ClientboundInvasionCountdown;
+import com.pla.herobrine_vessels.network.ClientboundHerobrinePortalFx;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.world.BossEvent;
+import net.minecraftforge.network.PacketDistributor;
+import com.pla.annoyinglib.rig.RigAnimationController;
+import com.pla.annoyinglib.rig.RigAnimationId;
+import com.pla.annoyinglib.util.CinematicCamera;
+import com.pla.annoyinglib.util.TeamUtil;
+import com.pla.herobrine_vessels.compat.HerobrineSmartNpcCompat;
+import com.pla.herobrine_vessels.config.HerobrineVesselsConfig;
+import com.pla.herobrine_vessels.world.PlayerPossession;
+import net.minecraft.server.level.ServerPlayer;
+import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
+import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
+import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
+import com.pla.herobrine_vessels.util.HerobrineTransformation;
+import com.pla.herobrine_vessels.util.HerobrineUtil;
+import com.pla.herobrine_vessels.util.GodAbilities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.fml.ModList;
+
+import java.util.Comparator;
+import java.util.UUID;
+
+/** The original Herobrine is a finite world event, not an ordinary killable vessel. */
+public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
+    private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(HerobrineEntity.class, EntityDataSerializers.INT);
+    private int eventAge;
+    private int departureTicks;
+    private int abilityIndex;
+    private Vec3 anchor;
+    private Vec3 flightDestination;
+    private double flightSpeed;
+    private int flightTicks, flightMode, castTicks, pendingAbility;
+    private RigAnimationId flightAnimation;
+    private boolean initialized, finalRemoval;
+    private UUID victimId;
+    private long arrivalAt = -1, eventDeadline;
+    private int eventDuration, lastCountdown = -1, meteorsRemaining, preludeDuration = 600;
+    private Vec3 meteorTarget;
+    private int skyVolleyTicks;
+    // Server choreography: 0 airborne, 1 descending to a safe surface, 2 walking.
+    private int groundMode, movementTicks = 180, retreatCooldown;
+    private Vec3 landingPosition;
+    private boolean groundRunning;
+    private boolean cameraStarted;
+    private int castDuration, castTrigger, takeoffTicks, groundAttackTicks, combo;
+    private RigAnimationId previousGroundAttack;
+    private Item groundAbilityItem;
+
+    @Override public Item getRigAbilityItem() {
+        return groundAbilityItem == null ? getMainHandItem().getItem() : groundAbilityItem;
+    }
+
+    private void chooseGroundAbility() {
+        groundAbilityItem = switch (random.nextInt(3)) {
+            case 0 -> HerobrineVesselsModItems.OBSIDIAN_WEAPON.get();
+            case 1 -> HerobrineVesselsModItems.SHADOW_OBSIDIAN_WEAPON.get();
+            default -> HerobrineVesselsModItems.SHADOW_OBSIDIAN_PILLAR.get();
+        };
+    }
+    private final ServerBossEvent eventBar = new ServerBossEvent(Component.translatable("event.herobrine_vessels.god", ""),
+            BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
+
+    public HerobrineEntity(EntityType<? extends HerobrineEntity> type, Level level) {
+        super(type, level);
+        setNoAi(true);
+        setNoGravity(true);
+        setInvulnerable(true);
+        setInvisible(true);
+        initialized = true;
+    }
+
+    @Override protected void registerGoals() { /* Event choreography owns flight and targeting. */ }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(PHASE, -1); }
+    public int phase() { return entityData.get(PHASE); }
+    public static AttributeSupplier.Builder createAttributes() {
+        return AvGod.createAttributes().add(Attributes.MAX_HEALTH, 1000).add(Attributes.KNOCKBACK_RESISTANCE, 1)
+                .add(Attributes.FOLLOW_RANGE, 48);
+    }
+
+    public void beginArrival() {
+        if (!(level() instanceof ServerLevel level)) return;
+        TeamUtil.addOrJoinTeam(this, "herobrine");
+        if (anchor == null) anchor = position();
+        noPhysics = true;
+        setPos(anchor.x, anchor.y - getBbHeight() - 0.25, anchor.z);
+        setDeltaMovement(Vec3.ZERO);
+        entityData.set(PHASE, 0);
+        setInvisible(false);
+        yBodyRot = yBodyRotO = getYRot();
+        yHeadRot = yHeadRotO = getYRot();
+        eventAge = 0;
+        // Configuration uses minutes; retain the existing whole-second duration roll.
+        int min = (int)Math.round(Math.min(HerobrineVesselsConfig.GOD_EVENT_MIN_MINUTES.get(), HerobrineVesselsConfig.GOD_EVENT_MAX_MINUTES.get()) * 60);
+        int max = (int)Math.round(Math.max(HerobrineVesselsConfig.GOD_EVENT_MIN_MINUTES.get(), HerobrineVesselsConfig.GOD_EVENT_MAX_MINUTES.get()) * 60);
+        eventDuration = (min + random.nextInt(max - min + 1)) * 20;
+        eventDeadline = level.getGameTime() + eventDuration;
+        countdown(0);
+        if (!cameraStarted) CinematicCamera.focusNearby(this, anchor.add(0, 1, 0), getYRot(), 30, 140, 20);
+        cameraStarted = true;
+    }
+
+    public void beginPrelude(int ticks) {
+        if (!(level() instanceof ServerLevel level)) return;
+        if (anchor == null) anchor = position();
+        // Move below the entrance while still hidden, so revealing phase zero cannot
+        // briefly show him standing on the surface before the position packet arrives.
+        noPhysics = true;
+        setPos(anchor.x, anchor.y - getBbHeight() - 0.25, anchor.z);
+        setDeltaMovement(Vec3.ZERO);
+        entityData.set(PHASE, -1);
+        setInvisible(true);
+        preludeDuration = ticks;
+        arrivalAt = level.getGameTime() + ticks;
+        cameraStarted = false;
+        lastCountdown = -1;
+        for (ServerPlayer player : level.players()) if (player.distanceToSqr(anchor) <= 48 * 48)
+            player.sendSystemMessage(Component.translatable("event.herobrine_vessels.god_warning", ticks / 20).withStyle(ChatFormatting.RED));
+        if (ticks <= 100) countdown(arrivalAt);
+    }
+
+    private void countdown(long deadline) {
+        if (!(level() instanceof ServerLevel level)) return;
+        for (ServerPlayer player : level.players()) if (player.distanceToSqr(anchor == null ? position() : anchor) <= 64 * 64)
+            HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player),
+                    new ClientboundInvasionCountdown(level.dimension().location(), getUUID(), deadline, true));
+    }
+
+    public void finishWithin(int ticks) {
+        if (!(level() instanceof ServerLevel level)) return;
+        if (phase() < 0) {
+            countdown(-1);
+            finalRemoval = true;
+            remove(RemovalReason.DISCARDED);
+        } else eventDeadline = Math.min(eventDeadline, level.getGameTime() + Math.max(1, ticks));
+    }
+
+    private void updateBar(ServerLevel level) {
+        long remaining = Math.max(0, eventDeadline - level.getGameTime());
+        eventBar.setProgress(eventDuration == 0 ? 0 : Mth.clamp((float) remaining / eventDuration, 0, 1));
+        long seconds = (remaining + 19) / 20;
+        eventBar.setName(Component.translatable("event.herobrine_vessels.god", String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60)));
+        for (ServerPlayer player : level.players()) {
+            if (player.isAlive() && (player.distanceToSqr(this) <= 96 * 96 || anchor != null && player.distanceToSqr(anchor) <= 96 * 96)) eventBar.addPlayer(player);
+            else eventBar.removePlayer(player);
+        }
+        for (ServerPlayer player : java.util.List.copyOf(eventBar.getPlayers()))
+            if (player.serverLevel() != level || !level.players().contains(player)) eventBar.removePlayer(player);
+    }
+
+    @Override public void tick() {
+        if (!level().isClientSide && initialized && (!Float.isFinite(getHealth()) || getHealth() <= 0)) {
+            beginWithdrawal();
+            super.setHealth(getMaxHealth());
+            deathTime = 0;
+        }
+        super.tick();
+        setNoGravity(true);
+        fallDistance = 0;
+        if (!(level() instanceof ServerLevel level) || isRemoved()) return;
+        if (anchor == null) anchor = position();
+        if (phase() < 0) {
+            if (arrivalAt < 0) beginPrelude(preludeDuration);
+            long remaining = arrivalAt - level.getGameTime();
+            int second = (int)((remaining + 19) / 20);
+            if (remaining > 0 && remaining <= 100 && second != lastCountdown) { lastCountdown = second; countdown(arrivalAt); }
+            if (remaining <= 20 && !cameraStarted) {
+                CinematicCamera.focusNearby(this, anchor.add(0, 1, 0), getYRot(), 30, 160, 20);
+                cameraStarted = true;
+            }
+            if (remaining <= 0) beginArrival();
+            return;
+        }
+        if (phase() == 2) {
+            eventBar.removeAllPlayers();
+            setDeltaMovement(Vec3.ZERO);
+            if (++departureTicks >= 20) { finalRemoval = true; super.remove(RemovalReason.DISCARDED); }
+            return;
+        }
+        super.setHealth(getMaxHealth());
+        if (retreatCooldown > 0) retreatCooldown--;
+        updateBar(level);
+        if (level.getGameTime() >= eventDeadline) { beginWithdrawal(); return; }
+        tickMeteorRain(level);
+        if (skyVolleyTicks > 0) {
+            if (--skyVolleyTicks % 4 == 0 && getTarget() != null && validVictim(getTarget()))
+                GodAbilities.skyVolley(level, this, getTarget());
+        }
+        eventAge++;
+        if (eventAge == 20) {
+            HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.TRACKING_ENTITY.with(() -> this),
+                    new ClientboundHerobrinePortalFx(anchor.add(0, 0.02, 0)));
+            level.playSound(null, BlockPos.containing(anchor), HerobrineVesselsModSounds.PORTAL_TRANSPORT.get(), SoundSource.HOSTILE, 1, 0.8F);
+        }
+        if (eventAge == 36) {
+            // Start the arm swing as his body clears the portal, not while buried.
+            // Keep the authored arm swing while the event controls the ascent;
+            // held playback does not run escape-pillar hooks or add a second rise.
+            RigAnimationController.playHeldPose(this, RigAnimationId.HEROBRINE_GOD_INIT);
+        }
+        if (eventAge <= 80) {
+            noPhysics = true;
+            setDeltaMovement(Vec3.ZERO);
+            yBodyRot = getYRot();
+            yHeadRot = getYRot();
+            if (eventAge > 20) {
+                double t = (eventAge - 20) / 60.0;
+                double depth = getBbHeight() + 0.25;
+                double desiredY = anchor.y - depth + (depth + 9) * t * t * (3 - 2 * t);
+                move(MoverType.SELF, new Vec3(0, desiredY - getY(), 0));
+            }
+            if (eventAge == 80) {
+                noPhysics = false;
+                entityData.set(PHASE, 1);
+            }
+            return;
+        }
+        if (eventAge % 20 == 0 && castTicks == 0 && groundAttackTicks == 0) selectVictim(level);
+        LivingEntity victim = victimId == null ? null : level.getEntity(victimId) instanceof LivingEntity living ? living : null;
+        if (victim != null && !validVictim(victim)) victim = null;
+        setTarget(victim);
+        if (takeoffTicks > 0) {
+            move(MoverType.SELF, new Vec3(0, .16, 0));
+            setDeltaMovement(Vec3.ZERO);
+            if (--takeoffTicks == 0) { RigAnimationController.stop(this, RigAnimationId.HEROBRINE_GOD_INIT); flightAnimation = null; }
+            return;
+        }
+        if (castTicks > 0) {
+            if (victim != null) face(victim);
+            int elapsed = castDuration - --castTicks;
+            if (elapsed == castTrigger && victim != null) performAbility(level, victim, pendingAbility);
+            setDeltaMovement(Vec3.ZERO);
+            if (castTicks == 0) { GodExecution.release(this); flightAnimation = null; }
+            return;
+        }
+        if (groundAttackTicks > 0) { if (victim != null) face(victim); --groundAttackTicks; return; }
+        if (victim != null) face(victim);
+        moveAround(level, victim == null ? anchor : victim.position());
+        if (takeoffTicks > 0 || victim == null) return;
+        face(victim);
+        if (eventAge % 120 == 0) {
+            int ability = Math.floorMod(abilityIndex++, 14);
+            // The neck grab is a close grounded execution, never a touch-possession roll.
+            if (ability == 3 && (groundMode != 2 || distanceToSqr(victim) > 9)) ability = 8;
+            beginCast(level, victim, ability);
+        } else if (groundMode == 2 && distanceToSqr(victim) <= 10 && eventAge % 8 == 0) {
+            if (random.nextInt(5) == 0 && distanceToSqr(victim) <= 9) beginCast(level, victim, 3);
+            else {
+                RigCombatProfile profile = RigCombatProfiles.getProfile(RigCombatStyle.OBSIDIAN_WEAPON);
+                RigAnimationId attack = profile.pickInterrupt(random, previousGroundAttack);
+                if (attack == null) attack = profile.normalAt(combo++);
+                previousGroundAttack = attack;
+                chooseGroundAbility();
+                RigAnimationController.play(this, RigAnimationSpecs.get(attack), victim);
+                groundAttackTicks = RigAnimationSpecs.get(attack).durationTicks() + 4;
+                flightAnimation = null;
+            }
+        }
+    }
+
+    private void beginCast(ServerLevel level, LivingEntity victim, int ability) {
+        if (ability == 3 && (groundMode != 2 || !GodExecution.begin(this, victim))) return;
+        groundAbilityItem = null;
+        pendingAbility = ability;
+        if (ability == 4) teleportBehind(level, victim);
+        RigAnimationId gesture = switch (ability) {
+            case 1, 8 -> RigAnimationId.HEROBRINE_GOD_SWING_HANDS;
+            case 9 -> RigAnimationId.HEROBRINE_GOD_DROP_BLACK_HOLE;
+            case 3 -> RigAnimationId.GOD_STRANGE_ABILITY;
+            case 0, 2, 6, 10, 13 -> RigAnimationId.POINT_LEFT_HAND_MIDDLE;
+            case 5, 7, 11 -> RigAnimationId.POINT_LEFT_HAND_UP;
+            default -> RigAnimationId.POINT_LEFT_HAND_TOWARD;
+        };
+        RigAnimationController.play(this, gesture);
+        flightAnimation = null;
+        castDuration = castTicks = RigAnimationSpecs.get(gesture).durationTicks();
+        castTrigger = ability == 9 ? 13 : ability == 1 ? castDuration : ability == 3 || ability == 8 ? -1 : 5;
+        if (ability == 8) GodAbilities.weapons(level, this, victim);
+    }
+
+    private void face(LivingEntity victim) {
+        Vec3 gaze = victim.getEyePosition().subtract(getEyePosition());
+        setYRot((float)Math.toDegrees(Math.atan2(-gaze.x, gaze.z)));
+        setYHeadRot(getYRot());
+        yBodyRot = getYRot();
+        setXRot((float)-Math.toDegrees(Math.atan2(gaze.y, gaze.horizontalDistance())));
+    }
+
+    private void fly(ServerLevel level, Vec3 focus) {
+        if (--flightTicks <= 0 || flightDestination == null || distanceToSqr(flightDestination) < 1) {
+            flightTicks = 60 + random.nextInt(81);
+            flightMode = random.nextInt(3);
+            double angle = random.nextDouble() * Math.PI * 2;
+            double altitude = getY() - focus.y > 10 ? 1.5 + random.nextDouble() * 3 : 14 + random.nextDouble() * 14;
+            Vec3 desired = focus.add(Math.cos(angle) * (5 + random.nextDouble()*7), altitude,
+                    Math.sin(angle) * (5 + random.nextDouble()*7));
+            if (level.hasChunkAt(BlockPos.containing(desired))) {
+                int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(desired.x), Mth.floor(desired.z));
+                flightDestination = new Vec3(desired.x, Math.min(level.getMaxBuildHeight()-4, Math.max(desired.y, ground+2)), desired.z);
+            } else flightDestination = position();
+        }
+        double targetSpeed = flightMode == 0 ? 0 : flightMode == 1 ? 0.18 : 0.95;
+        flightSpeed += (targetSpeed-flightSpeed)*0.12;
+        Vec3 delta = flightDestination.subtract(position());
+        Vec3 before = position();
+        if (delta.lengthSqr() > 0.01) move(MoverType.SELF, delta.normalize().scale(Math.min(flightSpeed,delta.length())));
+        Vec3 travel = position().subtract(before);
+        setDeltaMovement(Vec3.ZERO);
+        RigAnimationId animation = travel.lengthSqr() < 0.035 * 0.035 ? RigAnimationId.GOD_IDLE
+                : travel.lengthSqr() < 0.2 * 0.2 ? RigAnimationId.NULL_WALK : RigAnimationId.NULL_RUN;
+        playMovement(animation);
+    }
+
+    private void playMovement(RigAnimationId animation) {
+        if (animation != flightAnimation) {
+            RigAnimationController.playHeldPose(this, animation);
+            flightAnimation = animation;
+        }
+    }
+
+    private void moveAround(ServerLevel level, Vec3 focus) {
+        if (groundMode == 0) {
+            if (--movementTicks <= 0) {
+                movementTicks = 160 + random.nextInt(161);
+                if (random.nextFloat() < .65F) chooseLanding(level, focus);
+            }
+            if (groundMode == 0) { fly(level, focus); return; }
+        }
+        if (groundMode == 1) {
+            if (landingPosition == null || !canStandAt(level, landingPosition) || --movementTicks <= 0) {
+                resumeFlight(); return;
+            }
+            Vec3 delta = landingPosition.subtract(position());
+            if (delta.lengthSqr() < .04) {
+                setPos(landingPosition.x, landingPosition.y, landingPosition.z);
+                groundMode = 2; movementTicks = 160 + random.nextInt(181);
+                groundRunning = random.nextBoolean();
+                setOnGround(true); playMovement(RigAnimationId.IDLE);
+            } else {
+                Vec3 before = position();
+                move(MoverType.SELF, delta.normalize().scale(Math.min(.55, delta.length())));
+                setDeltaMovement(Vec3.ZERO);
+                playMovement(RigAnimationId.NULL_RUN);
+                if (position().distanceToSqr(before) < .0001) resumeFlight();
+            }
+            return;
+        }
+        if (--movementTicks <= 0 || !canStandAt(level, position())) { resumeFlight(); return; }
+        Vec3 toward = focus.subtract(position()).multiply(1, 0, 1);
+        Vec3 travel = Vec3.ZERO;
+        if (toward.lengthSqr() > 1.65 * 1.65) {
+            double speed = groundRunning && toward.lengthSqr() > 36 ? .26 : .11;
+            Vec3 step = toward.normalize().scale(speed);
+            Vec3 candidate = position().add(step);
+            // Do not walk off ledges, into fluids, or through walls.
+            if (canStandAt(level, candidate)) {
+                Vec3 before = position();
+                move(MoverType.SELF, step.add(0, -.08, 0));
+                travel = position().subtract(before);
+                setYRot((float)Math.toDegrees(Math.atan2(-step.x, step.z)));
+                yBodyRot = getYRot();
+            }
+        }
+        setDeltaMovement(Vec3.ZERO); setOnGround(true);
+        playMovement(travel.horizontalDistanceSqr() < .001 ? RigAnimationId.IDLE
+                : travel.horizontalDistanceSqr() > .04 ? RigAnimationId.RUN : RigAnimationId.WALK);
+    }
+
+    private boolean canStandAt(ServerLevel level, Vec3 at) {
+        BlockPos feet = BlockPos.containing(at);
+        if (!level.hasChunkAt(feet) || !level.getWorldBorder().isWithinBounds(feet)
+                || !level.getFluidState(feet).isEmpty() || !level.getFluidState(feet.below()).isEmpty()) return false;
+        AABB body = getBoundingBox().move(at.subtract(position()));
+        return level.noCollision(this, body.deflate(.001)) && !level.noCollision(this, body.move(0, -.15, 0));
+    }
+
+    private void chooseLanding(ServerLevel level, Vec3 focus) {
+        for (int attempt = 0; attempt < 12; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            Vec3 around = focus.add(Math.cos(angle) * 5, 0, Math.sin(angle) * 5);
+            BlockPos column = BlockPos.containing(around);
+            if (!level.hasChunkAt(column)) continue;
+            Vec3 ground = Vec3.atBottomCenterOf(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column));
+            if (Math.abs(ground.y - focus.y) > 8 || !canStandAt(level, ground)) continue;
+            landingPosition = ground; groundMode = 1; movementTicks = 140;
+            return;
+        }
+    }
+
+    private void resumeFlight() {
+        groundAbilityItem = null;
+        groundMode = 0; movementTicks = 160 + random.nextInt(161); landingPosition = null;
+        flightDestination = position().add(0, 8 + random.nextInt(8), 0);
+        flightTicks = 100; flightMode = 2; flightSpeed = .3;
+        setOnGround(false); setDeltaMovement(Vec3.ZERO); flightAnimation = null;
+        takeoffTicks = RigAnimationSpecs.get(RigAnimationId.HEROBRINE_GOD_INIT).durationTicks();
+        RigAnimationController.playHeldPose(this, RigAnimationId.HEROBRINE_GOD_INIT);
+    }
+
+    public void reactToAttack() {
+        if (!(level() instanceof ServerLevel level) || phase() != 1 || retreatCooldown > 0
+                || groundMode != 2 && !onGround()) return;
+        for (int attempt = 0; attempt < 8; attempt++) {
+            Vec3 sky = position().add((random.nextDouble() - .5) * 12, 14 + random.nextInt(9), (random.nextDouble() - .5) * 12);
+            if (sky.y + getBbHeight() >= level.getMaxBuildHeight()) continue;
+            if (GodAbilities.teleport(level, this, sky)) {
+                GodExecution.release(this);
+                retreatCooldown = 40; castTicks = 0; groundAttackTicks = 0; resumeFlight();
+                break;
+            }
+        }
+    }
+
+    private void performAbility(ServerLevel level, LivingEntity victim, int ability) {
+        switch (ability) {
+            case 0 -> cage(level, victim.blockPosition());
+            case 1 -> rain(level, victim.position());
+            case 2 -> crucifix(level, victim.blockPosition());
+            case 3 -> { /* GodExecution owns the held victim and the tick-26 neck crack. */ }
+            case 4 -> {
+                placeObsidian(level, victim.blockPosition());
+                placeObsidian(level, victim.blockPosition().above());
+            }
+            case 5 -> GodAbilities.pillars(level, this, victim);
+            case 6 -> HerobrineUtil.summonObsidianCross(level, this, victim,
+                    HerobrineVesselsModBlocks.SHADOW_OBSIDIAN_BLOCK.get().defaultBlockState());
+            case 7 -> skyVolleyTicks = 60;
+            case 8 -> GodAbilities.weapons(level, this, victim);
+            case 9 -> GodAbilities.blackHole(level, this, victim);
+            case 10 -> GodAbilities.clones(level, this, victim);
+            case 11 -> GodAbilities.stomp(level, this, victim);
+            case 12 -> GodAbilities.spikes(level, this, victim, 1);
+            case 13 -> GodAbilities.spikes(level, this, victim, 2);
+        }
+    }
+
+    private void teleportBehind(ServerLevel level, LivingEntity victim) {
+        Vec3 look = victim.getLookAngle().multiply(1,0,1).normalize();
+        if (look.lengthSqr() < 0.01) look = new Vec3(0,0,1);
+        Vec3 destination = victim.position().subtract(look.scale(2.5));
+        AABB box = getBoundingBox().move(destination.subtract(position()));
+        if (level.hasChunkAt(BlockPos.containing(destination)) && level.getWorldBorder().isWithinBounds(box)
+                && level.noCollision(this, box)) {
+            if (GodAbilities.teleport(level, this, destination)) {
+                groundMode = canStandAt(level, position()) ? 2 : 0;
+                setOnGround(groundMode == 2);
+                movementTicks = 160; landingPosition = null; flightDestination = null;
+            }
+        }
+        face(victim);
+    }
+
+    private boolean validVictim(LivingEntity entity) {
+        return entity.isAlive() && !HerobrineUtil.isHerobrineFaction(entity)
+                && (!(entity instanceof Player player) || !player.isCreative() && !player.isSpectator())
+                && (entity instanceof Player || entity instanceof AVNpc || ModList.get().isLoaded("smart_npc") && SmartNpc.isSmartNpc(entity));
+    }
+
+    private void selectVictim(ServerLevel level) {
+        victimId = level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(36), this::validVictim).stream()
+                .min(Comparator.comparingDouble(this::distanceToSqr)).map(LivingEntity::getUUID).orElse(null);
+    }
+
+    /** Explicit possession command and legacy possession callers; not God's execution attack. */
+    public static boolean possessTarget(HerobrineEntity owner, LivingEntity victim) {
+        if (!(victim.level() instanceof ServerLevel level) || !victim.isAlive() || HerobrineUtil.isHerobrineFaction(victim)) return false;
+        if (victim instanceof ServerPlayer player) return PlayerPossession.begin(owner, player);
+        if (ModList.get().isLoaded("smart_npc") && SmartNpc.isSmartNpc(victim)) {
+            Mob clone = level.random.nextBoolean() ? HerobrineVesselsModEntities.LOW_HEROBRINE_CLONE.get().create(level)
+                    : HerobrineVesselsModEntities.LOW_SHADOW_HEROBRINE_CLONE.get().create(level);
+            if (clone == null) return false;
+            clone.moveTo(victim.getX(), victim.getY(), victim.getZ(), victim.getYRot(), victim.getXRot());
+            clone.finalizeSpawn(level, level.getCurrentDifficultyAt(clone.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+            for (EquipmentSlot slot : EquipmentSlot.values()) clone.setItemSlot(slot, victim.getItemBySlot(slot).copy());
+            HerobrineSmartNpcCompat.copyPlayerNpcIdentity(victim, clone);
+            if (owner != null) clone.getPersistentData().putUUID("TrueHerobrineMaster", owner.getUUID());
+            if (!level.addFreshEntity(clone)) return false;
+            HerobrineTransformation.begin(victim, clone);
+            victim.getPersistentData().putBoolean("die_by_possess", true);
+            victim.discard();
+            return true;
+        }
+        return false;
+    }
+
+    private void rain(ServerLevel level, Vec3 target) {
+        meteorTarget = target;
+        meteorsRemaining = 36;
+    }
+
+    private void tickMeteorRain(ServerLevel level) {
+        if (meteorsRemaining <= 0 || meteorTarget == null || eventAge % 4 != 0) return;
+        long active = level.getEntitiesOfClass(DragonMeteoriteEntity.class, getBoundingBox().inflate(160),
+                meteor -> meteor.getPersistentData().hasUUID("GodMeteorOwner")
+                        && meteor.getPersistentData().getUUID("GodMeteorOwner").equals(getUUID())).size();
+        for (int i = 0; i < 2 && meteorsRemaining > 0 && active < 12; i++, active++) {
+            Vec3 aim = meteorTarget.add((random.nextDouble() - 0.5) * 12, 0.5, (random.nextDouble() - 0.5) * 12);
+            Vec3 from = aim.add((random.nextDouble() - 0.5) * 32,
+                    40 + random.nextDouble() * 24, (random.nextDouble() - 0.5) * 32);
+            from = new Vec3(from.x, Math.min(level.getMaxBuildHeight() - 2, from.y), from.z);
+            if (!level.hasChunkAt(BlockPos.containing(from)) || !level.getWorldBorder().isWithinBounds(BlockPos.containing(from))) { meteorsRemaining--; continue; }
+            DragonMeteoriteEntity meteor = HerobrineVesselsModEntities.DRAGON_METEORITE.get().create(level);
+            if (meteor == null) break;
+            meteor.moveTo(from.x, from.y, from.z, 0, 0);
+            meteor.setPosToAim(aim);
+            meteor.getPersistentData().putUUID("GodMeteorOwner", getUUID());
+            meteor.finalizeSpawn(level, level.getCurrentDifficultyAt(meteor.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+            level.addFreshEntity(meteor);
+            meteorsRemaining--;
+        }
+    }
+
+    private void crucifix(ServerLevel level, BlockPos feet) {
+        for (int y=0;y<=4;y++) placeObsidian(level, feet.above(y));
+        for (int x=-2;x<=2;x++) placeObsidian(level, feet.offset(x,3,0));
+    }
+
+    private void cage(ServerLevel level, BlockPos feet) {
+        for (int x=-2;x<=2;x++) for (int z=-2;z<=2;z++) for(int y=0;y<=4;y++)
+            if (Math.abs(x)==2 || Math.abs(z)==2 || y==4) placeObsidian(level, feet.offset(x,y,z));
+    }
+
+    private void placeObsidian(ServerLevel level, BlockPos pos) {
+        if (!level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos) || level.isOutsideBuildHeight(pos)) return;
+        // Placement and ownership only. The existing block owns all damage and expiry behavior.
+        HerobrineUtil.placeIfReplaceable(level, pos, HerobrineVesselsModBlocks.OBSIDIAN_BLOCK.get().defaultBlockState(), this);
+    }
+
+    public void beginWithdrawal() {
+        if (!(level() instanceof ServerLevel level) || phase()==2 || !initialized) return;
+        GodExecution.release(this);
+        groundAbilityItem = null;
+        entityData.set(PHASE, 2);
+        eventBar.removeAllPlayers();
+        meteorsRemaining = 0;
+        skyVolleyTicks = 0;
+        GodAbilities.dismiss(level, this);
+        super.setHealth(getMaxHealth());
+        deathTime = 0;
+        departureTicks=0;
+        setDeltaMovement(Vec3.ZERO);
+        RigAnimationController.play(this, RigAnimationId.POINT_LEFT_HAND_MIDDLE);
+        cage(level, blockPosition().below());
+        // Close the floor as well: the airborne shell must cover him from below.
+        for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++) placeObsidian(level, blockPosition().offset(x,-1,z));
+    }
+
+    @Override public boolean hurt(DamageSource source, float amount) {
+        if (amount > 0 && source.getEntity() != this && source.getEntity() != null) reactToAttack();
+        return false;
+    }
+    @Override public boolean isInvulnerableTo(DamageSource source) { return true; }
+    @Override public void knockback(double strength, double x, double z) {}
+    @Override public void die(DamageSource source) { beginWithdrawal(); }
+    @Override public void kill() { beginWithdrawal(); }
+    @Override public void setHealth(float health) {
+        if (initialized && (!Float.isFinite(health) || health<=0)) { beginWithdrawal(); return; }
+        super.setHealth(health);
+    }
+    @Override public void remove(RemovalReason reason) {
+        if (initialized && !finalRemoval && !level().isClientSide && (reason==RemovalReason.KILLED || reason==RemovalReason.DISCARDED)) { beginWithdrawal(); return; }
+        GodExecution.release(this);
+        eventBar.removeAllPlayers();
+        super.remove(reason);
+    }
+    @Override public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("GodEventAge",eventAge); tag.putInt("GodPhase",phase()); tag.putInt("GodDeparture",departureTicks); tag.putInt("GodAbility",abilityIndex);
+        tag.putLong("GodArrivalAt", arrivalAt); tag.putLong("GodDeadline", eventDeadline); tag.putInt("GodDuration", eventDuration);
+        tag.putInt("GodPreludeDuration", preludeDuration);
+        if(anchor!=null) {tag.putDouble("GodAnchorX",anchor.x);tag.putDouble("GodAnchorY",anchor.y);tag.putDouble("GodAnchorZ",anchor.z);}
+    }
+    @Override public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        eventAge=tag.getInt("GodEventAge");entityData.set(PHASE,tag.contains("GodPhase") ? tag.getInt("GodPhase") : -1);departureTicks=tag.getInt("GodDeparture");abilityIndex=tag.getInt("GodAbility");
+        arrivalAt=tag.contains("GodArrivalAt") ? tag.getLong("GodArrivalAt") : -1;
+        eventDuration=tag.contains("GodDuration") ? tag.getInt("GodDuration") : 1800;
+        eventDeadline=tag.contains("GodDeadline") ? tag.getLong("GodDeadline") : level().getGameTime()+Math.max(1,1800-eventAge);
+        preludeDuration=tag.getInt("GodPreludeDuration")==100 ? 100 : 600;
+        if (phase()<0) arrivalAt=-1; // Replay the warning after loading, never resume a half-finished cinematic.
+        setInvisible(phase()<0);
+        if(tag.contains("GodAnchorX")) anchor=new Vec3(tag.getDouble("GodAnchorX"),tag.getDouble("GodAnchorY"),tag.getDouble("GodAnchorZ"));
+    }
+}

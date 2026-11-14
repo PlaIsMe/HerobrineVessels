@@ -4,6 +4,9 @@ import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.client.renderer.ArmoredHerobrineRenderer;
 import com.pla.herobrine_vessels.client.renderer.AvWardenRenderer;
 import com.pla.herobrine_vessels.client.renderer.BlackHoleRenderer;
+import com.pla.herobrine_vessels.client.renderer.HerobrineRenderer;
+import com.pla.herobrine_vessels.client.renderer.VesselColossusRenderer;
+import com.pla.herobrine_vessels.client.renderer.VesselSpikeRenderer;
 import com.pla.herobrine_vessels.client.renderer.DragonBeamRenderer;
 import com.pla.herobrine_vessels.client.renderer.DragonMeteoriteRenderer;
 import com.pla.herobrine_vessels.client.renderer.EliteHerobrineKnockedRenderer;
@@ -38,6 +41,9 @@ public class HerobrineVesselsModEntityRenderers {
     @SubscribeEvent
     public static void registerEntityRenderers(RegisterRenderers registerrenderers) {
 
+        registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.HEROBRINE.get(), HerobrineRenderer::new);
+        registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.VESSEL_COLOSSUS.get(), VesselColossusRenderer::new);
+        registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.VESSEL_SPIKE.get(), VesselSpikeRenderer::new);
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.HEROBRINE_CLONE.get(), HerobrineCloneRenderer::new);
 
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.SHADOW_HEROBRINE_CLONE.get(), ShadowHerobrineRenderer::new);

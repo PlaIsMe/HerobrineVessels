@@ -12,6 +12,7 @@ public class HerobrineCloneRenderer extends RigMobRenderer<HerobrineCloneEntity>
 
     public HerobrineCloneRenderer(Context context) {
         super(context);
+        addLayer(new VesselEyesLayer<>(this));
     }
 
     @Override

@@ -1,6 +1,7 @@
 package com.pla.herobrine_vessels.event;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
+import com.pla.herobrine_vessels.client.renderer.PortalGlow;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -18,7 +19,7 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Matrix4f;
+import net.minecraft.client.multiplayer.ClientLevel;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -27,10 +28,6 @@ import java.util.List;
 @Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
 public final class NoVfxPortalEvent {
 
-    private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "textures/entities/portal.png");
-    private static final RenderType PORTAL_TYPE = RenderType.entityTranslucent(TEXTURE);
-
     private static final int FULL_BRIGHT_LIGHT = LightTexture.pack(15, 15);
     private static final float PORTAL_HALF_SIZE = 2.5F;
 
@@ -38,12 +35,15 @@ public final class NoVfxPortalEvent {
     private static final int SHRINK_TICKS = 20;
 
     private static final List<PortalInstance> ACTIVE = new ArrayList<>();
+    private static ClientLevel portalLevel;
 
     private NoVfxPortalEvent() {}
 
     public static void spawn(Vec3 pos, int holdTicks) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
+        if (portalLevel != mc.level) { ACTIVE.clear(); portalLevel = mc.level; }
+        if (ACTIVE.size() >= 32) ACTIVE.remove(0);
         ACTIVE.add(new PortalInstance(pos, mc.level.getGameTime(), holdTicks));
     }
 
@@ -52,8 +52,9 @@ public final class NoVfxPortalEvent {
         if (e.phase != TickEvent.Phase.END) return;
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) {
+        if (mc.level == null || mc.level != portalLevel) {
             ACTIVE.clear();
+            portalLevel = mc.level;
             return;
         }
 
@@ -61,7 +62,7 @@ public final class NoVfxPortalEvent {
         Iterator<PortalInstance> it = ACTIVE.iterator();
         while (it.hasNext()) {
             PortalInstance p = it.next();
-            if (p.isExpired(nowTick)) it.remove();
+            if (p.isExpired(nowTick)) { it.remove(); continue; }
         }
     }
 
@@ -88,7 +89,7 @@ public final class NoVfxPortalEvent {
             renderPortal(poseStack, buffer, p.pos, time, p.holdTicks);
         }
 
-        buffer.endBatch(PORTAL_TYPE);
+        buffer.endBatch(PortalGlow.LIGHT);
 
         poseStack.popPose();
     }
@@ -99,7 +100,6 @@ public final class NoVfxPortalEvent {
                                      float animationTime,
                                      int holdTicks) {
 
-        float rotationDegrees = animationTime * Mth.clamp(animationTime / 30F, 1F, 10F);
 
         float scale = computeScale(animationTime, holdTicks);
         scale = Math.max(0.001F, scale);
@@ -109,35 +109,10 @@ public final class NoVfxPortalEvent {
         poseStack.pushPose();
 
         poseStack.translate(basePos.x, basePos.y + 0.015, basePos.z);
-        poseStack.mulPose(Axis.YP.rotationDegrees(rotationDegrees));
         poseStack.scale(scale, 1.0F, scale);
 
-        PoseStack.Pose pose = poseStack.last();
-        Matrix4f mat = pose.pose();
-        VertexConsumer vc = bufferSource.getBuffer(PORTAL_TYPE);
-
-        int r = 255, g = 255, b = 255, a = alpha;
-
-        vc.vertex(mat, -PORTAL_HALF_SIZE, 0, -PORTAL_HALF_SIZE)
-                .color(r, g, b, a).uv(0, 0)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULL_BRIGHT_LIGHT)
-                .normal(pose.normal(), 0, 1, 0).endVertex();
-
-        vc.vertex(mat,  PORTAL_HALF_SIZE, 0, -PORTAL_HALF_SIZE)
-                .color(r, g, b, a).uv(1, 0)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULL_BRIGHT_LIGHT)
-                .normal(pose.normal(), 0, 1, 0).endVertex();
-
-        vc.vertex(mat,  PORTAL_HALF_SIZE, 0,  PORTAL_HALF_SIZE)
-                .color(r, g, b, a).uv(1, 1)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULL_BRIGHT_LIGHT)
-                .normal(pose.normal(), 0, 1, 0).endVertex();
-
-        vc.vertex(mat, -PORTAL_HALF_SIZE, 0,  PORTAL_HALF_SIZE)
-                .color(r, g, b, a).uv(0, 1)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULL_BRIGHT_LIGHT)
-                .normal(pose.normal(), 0, 1, 0).endVertex();
-
+        poseStack.mulPose(Axis.XP.rotationDegrees(90));
+        PortalGlow.draw(poseStack, bufferSource, PORTAL_HALF_SIZE, animationTime, alpha / 255F);
         poseStack.popPose();
     }
 

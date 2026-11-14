@@ -1,6 +1,8 @@
 package com.pla.herobrine_vessels.clazz;
 
 import com.mojang.authlib.GameProfile;
+import com.pla.herobrine_vessels.world.VesselsRealm;
+import java.nio.charset.StandardCharsets;
 import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -31,6 +33,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Queue;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 public class FakePlayer extends PathfinderMob implements IEntityAdditionalSpawnData {
@@ -391,6 +394,16 @@ public class FakePlayer extends PathfinderMob implements IEntityAdditionalSpawnD
     }
 
     private static void requestProfileUpdate(FakePlayer entity) {
+        if (entity.level().dimension() == VesselsRealm.KEY) {
+            // Realm crowds use local skins, avoiding hundreds of concurrent SkullBlockEntity
+            // profile/cache callbacks. A real possessed player's supplied profile wins.
+            if (entity.possessionProfile == null && entity.profile != null) {
+                String name = entity.profile.getName();
+                entity.setPossessionProfile(new GameProfile(UUID.nameUUIDFromBytes(
+                        ("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8)), name));
+            }
+            return;
+        }
         if (entity.profileUpdateQueued) {
             return;
         }

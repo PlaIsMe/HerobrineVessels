@@ -15,7 +15,8 @@ public final class ClientVfxRouter {
 
     public static void run(VfxEffect effect, BooleanSupplier photon, BooleanSupplier aaa, Runnable vanilla) {
         VfxMode mode = HerobrineVesselsClientConfig.getMode(effect);
-        if (mode == VfxMode.VANILLA) {
+        if (mode == VfxMode.VANILLA || mode == VfxMode.DEFAULT
+                && (effect == VfxEffect.HEROBRINE_PORTAL || effect == VfxEffect.HEROBRINE_ASSISTANCE)) {
             runVanilla(vanilla);
             return;
         }

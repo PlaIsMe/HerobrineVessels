@@ -12,6 +12,7 @@ public class LowShadowHerobrineCloneRenderer extends RigMobRenderer<LowShadowHer
 
     public LowShadowHerobrineCloneRenderer(Context context) {
         super(context);
+        addLayer(new VesselEyesLayer<>(this));
     }
 
     @Override

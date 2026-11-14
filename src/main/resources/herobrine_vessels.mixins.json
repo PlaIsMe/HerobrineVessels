@@ -6,10 +6,15 @@
   "refmap": "herobrine_vessels.mixins.refmap.json",
   "plugin": "com.pla.herobrine_vessels.mixin.plugin.CompatMixinPlugin",
   "mixins": [
+    "RealmResidentForceTickMixin",
+    "RealmResidentPersistenceMixin",
     "EndFireEntityMixin",
-    "AbstractArrowMixin"
+    "AbstractArrowMixin",
+    "ServerPlayerPossessionMixin"
   ],
   "client": [
+    "client.HerobrineCinematicFocusMixin",
+    "client.PossessionMountHintMixin",
     "client.EndFireEntityRenderDispatcherMixin",
     "client.EndFireScreenEffectRendererMixin",
     "client.ModelPartMixin",

@@ -9,6 +9,7 @@ This project incorporates assets, code references, and logic from the following 
 * **Electroblob's Wizardry** by Electroblob `[CC-BY-3.0]` - Black hole logic. ([Source](https://github.com/Electroblob77/Wizardry))
 * **EpicFight Super Warden** by merlin204 `[Authorized Use]` - AvWarden models and inspired animations in Block Bench. ([Source](https://github.com/supermerlin204/Super_Warden))
 * **EpicFight-Awaken** by ShelMarow `[GPL-3.0]` - Vacuum Slice entity. ([Link](https://www.curseforge.com/members/shelmarow/projects))
+* **DawnCraft Mobs** by bstylia14 `[AFL-3.0]` - Herobrine spike and giant stomp models, textures and animations. ([Link](https://www.curseforge.com/minecraft/mc-mods/dawncraft-mobs))
 ---
 
 ## Project Contributors

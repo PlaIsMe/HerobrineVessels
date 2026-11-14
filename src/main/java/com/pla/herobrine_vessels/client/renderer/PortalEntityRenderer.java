@@ -63,22 +63,11 @@ public class PortalEntityRenderer extends EntityRenderer<PortalEntity> {
         float yaw = Mth.lerp(partialTicks, portal.yRotO, portal.getYRot());
         poseStack.mulPose(Axis.YP.rotationDegrees(-yaw));
 
-        VertexConsumer consumer = buffer.getBuffer(RenderType.entityTranslucent(this.getTextureLocation(portal)));
-        Matrix4f matrix = poseStack.last().pose();
-        Matrix3f normal = poseStack.last().normal();
-        int light = LightTexture.FULL_BRIGHT;
-
-        float halfWidth = PortalEntity.WIDTH * 0.5F;
-        float height = PortalEntity.HEIGHT;
-        drawVertex(consumer, matrix, normal, -halfWidth, 0.0F, 0.0F, 0.0F, 1.0F, light, 1.0F);
-        drawVertex(consumer, matrix, normal, halfWidth, 0.0F, 0.0F, 1.0F, 1.0F, light, 1.0F);
-        drawVertex(consumer, matrix, normal, halfWidth, height, 0.0F, 1.0F, 0.0F, light, 1.0F);
-        drawVertex(consumer, matrix, normal, -halfWidth, height, 0.0F, 0.0F, 0.0F, light, 1.0F);
-
-        drawVertex(consumer, matrix, normal, -halfWidth, height, 0.0F, 0.0F, 0.0F, light, -1.0F);
-        drawVertex(consumer, matrix, normal, halfWidth, height, 0.0F, 1.0F, 0.0F, light, -1.0F);
-        drawVertex(consumer, matrix, normal, halfWidth, 0.0F, 0.0F, 1.0F, 1.0F, light, -1.0F);
-        drawVertex(consumer, matrix, normal, -halfWidth, 0.0F, 0.0F, 0.0F, 1.0F, light, -1.0F);
+        float age = portal.tickCount + partialTicks;
+        float growth = Mth.clamp(age / 8F, 0, 1);
+        float fade = Mth.clamp((PortalEntity.LIFETIME_TICKS - age) / 12F, 0, 1);
+        poseStack.translate(0, PortalEntity.HEIGHT * .5F, 0);
+        PortalGlow.draw(poseStack, buffer, PortalEntity.WIDTH * .5F * growth, age, fade);
 
         poseStack.popPose();
         super.render(portal, entityYaw, partialTicks, poseStack, buffer, packedLight);
@@ -123,27 +112,6 @@ public class PortalEntityRenderer extends EntityRenderer<PortalEntity> {
             LAST_AAA_PORTAL_PLAY_TICK.put(portal.getId(), gameTime);
         }
         return true;
-    }
-
-    private void drawVertex(
-            VertexConsumer consumer,
-            Matrix4f matrix,
-            Matrix3f normal,
-            float x,
-            float y,
-            float z,
-            float u,
-            float v,
-            int packedLight,
-            float normalZ
-    ) {
-        consumer.vertex(matrix, x, y, z)
-                .color(1.0F, 1.0F, 1.0F, 0.9F)
-                .uv(u, v)
-                .overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(packedLight)
-                .normal(normal, 0.0F, 0.0F, normalZ)
-                .endVertex();
     }
 
     @Override

@@ -15,6 +15,7 @@ public class LowHerobrineCloneRenderer extends RigMobRenderer<LowHerobrineCloneE
 
     public LowHerobrineCloneRenderer(EntityRendererProvider.Context context) {
         super(context);
+        addLayer(new VesselEyesLayer<>(this));
         this.defaultModel = this.model;
         this.slimModel = new ModelRig<>(context.bakeLayer(ModelRig.SLIM_LAYER_LOCATION),true);
     }
