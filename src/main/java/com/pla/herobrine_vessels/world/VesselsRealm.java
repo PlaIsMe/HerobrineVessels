@@ -44,7 +44,7 @@ import java.util.Collection;
 /** Datapack-defined flat realm; commands provide a safe entry and a return to the previous dimension. */
 @Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
 public final class VesselsRealm {
-    public static final ResourceLocation ID = new ResourceLocation(HerobrineVessels.MOD_ID,"vessels");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID,"vessels");
     public static final ResourceKey<Level> KEY = ResourceKey.create(Registries.DIMENSION, ID);
     public static final int FLOOR_Y = 64;
     private static final int REALM_RADIUS = 1024;
@@ -84,17 +84,12 @@ public final class VesselsRealm {
 
     private static int arrive(CommandSourceStack source) {
         ServerLevel level=source.getLevel();
-        for(Entity entity:level.getAllEntities()) if(entity instanceof HerobrineEntity && entity.isAlive()) {
+        if (!RealmProgression.get(source.getServer()).canSpawnGod()) {
             source.sendFailure(Component.translatable("commands.herobrine_vessels.god_already_present")); return 0;
         }
         var landing=HerobrineInvasionArrival.findAround(level,source.getPosition());
         if(landing==null) { source.sendFailure(Component.translatable("commands.herobrine_vessels.invasion.no_surface"));return 0; }
-        HerobrineEntity herobrine=HerobrineVesselsModEntities.HEROBRINE.get().create(level);
-        if(herobrine==null) return 0;
-        herobrine.moveTo(landing.center().x,landing.center().y,landing.center().z,landing.yaw(),0);
-        herobrine.finalizeSpawn(level,level.getCurrentDifficultyAt(herobrine.blockPosition()),MobSpawnType.COMMAND,null,null);
-        herobrine.beginPrelude(100);
-        if(!level.addFreshEntity(herobrine)) return 0;
+        if (!RealmProgression.get(source.getServer()).spawnArrival(level, landing.center(), landing.yaw(), 100)) return 0;
         source.sendSuccess(() -> Component.translatable("commands.herobrine_vessels.god_arriving"),true);
         return 1;
     }
@@ -149,13 +144,18 @@ public final class VesselsRealm {
         prepareEntry(realm);
         player.teleportTo(realm,0.5,FLOOR_Y,0.5,0,0);
         populate(realm);
-        source.sendSuccess(() -> Component.translatable("commands.herobrine_vessels.realm_entered"),false);
+
         return 1;
     }
 
     private static int leave(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player=source.getPlayerOrException();
         if(player.level().dimension()!=KEY) {source.sendFailure(Component.translatable("commands.herobrine_vessels.not_in_realm"));return 0;}
+        if (RealmProgression.get(source.getServer()).isDefeated()) {
+            RealmProgression.returnHome(player);
+            player.getPersistentData().remove("VesselsReturn");
+            return 1;
+        }
         CompoundTag back=player.getPersistentData().getCompound("VesselsReturn");
         ResourceLocation id=ResourceLocation.tryParse(back.getString("Dimension"));
         ServerLevel destination=id==null?null:source.getServer().getLevel(ResourceKey.create(Registries.DIMENSION,id));

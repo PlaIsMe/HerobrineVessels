@@ -1,4 +1,8 @@
 package com.pla.herobrine_vessels.clazz;
+import com.pla.herobrine_vessels.world.HerobrineCape;
+import com.pla.herobrine_vessels.util.CapeCombat;
+import net.minecraft.server.level.ServerPlayer;
+import com.pla.herobrine_vessels.world.RealmProgression;
 
 import com.pla.annoyinglib.clazz.ForceTickEntity;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
@@ -65,6 +69,15 @@ public class NullWeapon extends Monster implements ForceTickEntity, RigStunnable
     private static final EntityDataAccessor<Boolean> DATA_SPINNING = SynchedEntityData.defineId(NullWeapon.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_GOD_SUMMON = SynchedEntityData.defineId(NullWeapon.class, EntityDataSerializers.BOOLEAN);
     private UUID godOwner;
+    private boolean capeSummon;
+    public boolean isCapeSummon() { return capeSummon; }
+
+    public void prepareCapeCast(ServerPlayer wearer) {
+        capeSummon = true; godOwner = wearer.getUUID(); playerUUID = wearer.getUUID(); player = wearer;
+        entityData.set(DATA_GOD_SUMMON, true); suppressRemovalDrop = true; xpReward = 0;
+        released = true; releaseCooldown = 40; setNoGravity(true);
+        setSpinning(true);
+    }
     private long godExpiresAt, godCastStarted, godReleaseAt;
 
     public void setGodSummon(HerobrineEntity god, int ticks) {
@@ -95,6 +108,10 @@ public class NullWeapon extends Monster implements ForceTickEntity, RigStunnable
     }
 
     public boolean isGodSummon(HerobrineEntity god) { return god.getUUID().equals(godOwner); }
+    public HerobrineEntity getGodSummoner() {
+        return !capeSummon && godOwner != null && level() instanceof ServerLevel level
+                && level.getEntity(godOwner) instanceof HerobrineEntity god ? god : null;
+    }
     public String godOwnerSlot() { return "sword".equals(weapon) ? "GodSwordSummon" : "GodAxeSummon"; }
     protected UUID nullUUID;
     protected NullEntity nullEntity;
@@ -234,7 +251,8 @@ public class NullWeapon extends Monster implements ForceTickEntity, RigStunnable
         return this.released ? this.getReleaseTarget() : null;
     }
     private boolean isValidReleaseTarget(@Nullable LivingEntity target) {
-        if (entityData.get(DATA_GOD_SUMMON) && target != null && (HerobrineUtil.isHerobrineFaction(target)
+        if (capeSummon && target != null && (player == null || !CapeCombat.canHit(player, target))) return false;
+        if (!capeSummon && entityData.get(DATA_GOD_SUMMON) && target != null && (HerobrineUtil.isHerobrineFaction(target)
                 || target instanceof Player p && (p.isCreative() || p.isSpectator()))) return false;
         if (target == null || !target.isAlive() || target.isRemoved() || target == this.nullEntity || target == this.player || target instanceof NullWeapon) return false;
         // A Null-owned weapon belongs to the Herobrine side even if scoreboard team
@@ -518,6 +536,7 @@ public class NullWeapon extends Monster implements ForceTickEntity, RigStunnable
         super.addAdditionalSaveData(tag);
         tag.putString("Weapon", weapon);
         tag.putLong("GodCastStarted", godCastStarted); tag.putLong("GodReleaseAt", godReleaseAt);
+        tag.putBoolean("CapeSummon", capeSummon);
         if (godOwner != null) { tag.putUUID("GodOwner", godOwner); tag.putLong("GodExpiresAt", godExpiresAt); }
         if (nullUUID != null) {
             tag.putUUID("NullUUID", nullUUID);
@@ -534,6 +553,7 @@ public class NullWeapon extends Monster implements ForceTickEntity, RigStunnable
     public void readAdditionalSaveData(@NotNull CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         godCastStarted = tag.getLong("GodCastStarted"); godReleaseAt = tag.getLong("GodReleaseAt");
+        capeSummon = tag.getBoolean("CapeSummon");
         if (tag.hasUUID("GodOwner")) {
             godOwner = tag.getUUID("GodOwner");
             godExpiresAt = tag.getLong("GodExpiresAt");
@@ -705,7 +725,13 @@ public class NullWeapon extends Monster implements ForceTickEntity, RigStunnable
 
     @Override
     public void tick() {
-        if (!level().isClientSide && entityData.get(DATA_GOD_SUMMON)) {
+        if (!level().isClientSide && capeSummon) {
+            Entity wearer = godOwner == null ? null : ((ServerLevel)level()).getEntity(godOwner);
+            if (!(wearer instanceof ServerPlayer p)
+                    || !HerobrineCape.maintainingPair(p)) { discard(); return; }
+            player = p; playerUUID = p.getUUID(); released = true; releaseCooldown = 40;
+        }
+        if (!level().isClientSide && !capeSummon && entityData.get(DATA_GOD_SUMMON)) {
             Entity owner = godOwner == null ? null : ((ServerLevel)level()).getEntity(godOwner);
             if (!(owner instanceof HerobrineEntity god) || god.phase() != 1 || level().getGameTime() >= godExpiresAt) {
                 discard();
@@ -955,7 +981,7 @@ public class NullWeapon extends Monster implements ForceTickEntity, RigStunnable
                 if (playerData.hasUUID(trackingKey) && this.getUUID().equals(playerData.getUUID(trackingKey))) {
                     playerData.remove(trackingKey);
                 }
-            } else if (!this.suppressRemovalDrop && !entityData.get(DATA_GOD_SUMMON)) {
+            } else if (!this.suppressRemovalDrop && !entityData.get(DATA_GOD_SUMMON) && !RealmProgression.inRealm(this)) {
                 var item = new ItemEntity(serverLevel, this.getX(), this.getY(), this.getZ(), this.getMainHandItem());
                 item.setPickUpDelay(10);
                 serverLevel.addFreshEntity(item);

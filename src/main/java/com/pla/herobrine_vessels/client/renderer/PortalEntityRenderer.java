@@ -65,7 +65,7 @@ public class PortalEntityRenderer extends EntityRenderer<PortalEntity> {
 
         float age = portal.tickCount + partialTicks;
         float growth = Mth.clamp(age / 8F, 0, 1);
-        float fade = Mth.clamp((PortalEntity.LIFETIME_TICKS - age) / 12F, 0, 1);
+        float fade = portal.isRealmExit() ? 1F : Mth.clamp((PortalEntity.LIFETIME_TICKS - age) / 12F, 0, 1);
         poseStack.translate(0, PortalEntity.HEIGHT * .5F, 0);
         PortalGlow.draw(poseStack, buffer, PortalEntity.WIDTH * .5F * growth, age, fade);
 

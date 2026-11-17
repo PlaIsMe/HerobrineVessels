@@ -7,10 +7,22 @@ import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import com.pla.annoyinglib.client.camera.CinematicCameraController;
+import com.pla.herobrine_vessels.client.RealmCinematic;
 
 /** Only the original Herobrine follows a moving focus; Greg's fixed pre-arrival shot is unchanged. */
 @Mixin(targets = "com.pla.annoyinglib.client.camera.CinematicCameraController$CinematicScreen", remap = false)
 public abstract class HerobrineCinematicFocusMixin {
+    @Shadow @Final private ClientboundCinematicCamera request;
+    @Inject(method = "cameraPose", at = @At("RETURN"), cancellable = true, remap = false)
+    private void herobrineVessels$realmShot(Vec3 position, float yaw, float pitch,
+            CallbackInfoReturnable<CinematicCameraController.CameraPose> callback) {
+        callback.setReturnValue(RealmCinematic.camera(request, callback.getReturnValue()));
+    }
     @Redirect(method = "cameraPose", at = @At(value = "INVOKE",
             target = "Lcom/pla/annoyinglib/network/ClientboundCinematicCamera;facingYaw()F"), remap = false)
     private float herobrineVessels$frontOfGod(ClientboundCinematicCamera request) {

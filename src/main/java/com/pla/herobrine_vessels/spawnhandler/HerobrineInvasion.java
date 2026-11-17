@@ -14,10 +14,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerBossEvent;
+import com.pla.annoyinglib.bossbar.StyledBossBar;
+import com.pla.herobrine_vessels.util.HerobrineBossBars;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -58,8 +58,7 @@ public final class HerobrineInvasion extends SavedData {
         private final Vec3 center;
         private boolean gregPresent = true;
         private final Set<UUID> members = new LinkedHashSet<>();
-        private final ServerBossEvent bar = new ServerBossEvent(Component.translatable(TITLE_KEY, 0),
-                BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
+        private final StyledBossBar bar = HerobrineBossBars.invasion();
 
         private Invasion(UUID id, UUID greg, long deadline, int duration, Vec3 center) {
             this.id = id;
@@ -101,7 +100,7 @@ public final class HerobrineInvasion extends SavedData {
         for (Invasion invasion : data.invasions.values()) {
             if (invasion.deadline <= now || invasion.members.isEmpty() && !invasion.gregPresent) continue;
             invasion.deadline = Math.min(invasion.deadline, deadline);
-            invasion.bar.setProgress(Math.min(1.0F, (float) (invasion.deadline - now) / invasion.duration));
+            invasion.bar.updateTimer(invasion.deadline - now, invasion.duration);
             for (Entity entity : level.getAllEntities()) {
                 if (isMember(entity) && invasion.id.equals(entity.getPersistentData().getUUID(MEMBER_ID))) attach(entity, invasion);
             }
@@ -289,8 +288,8 @@ public final class HerobrineInvasion extends SavedData {
                 setDirty();
                 continue;
             }
-            invasion.bar.setProgress(Math.min(1.0F, (float) remaining / invasion.duration));
-            invasion.bar.setName(Component.translatable(TITLE_KEY, invasion.members.size() + (invasion.gregPresent ? 1 : 0)));
+            invasion.bar.updateTimer(remaining, invasion.duration);
+            invasion.bar.setSubtitle(Component.translatable("event.herobrine_vessels.invasion.remaining", invasion.members.size() + (invasion.gregPresent ? 1 : 0)));
             Set<ServerPlayer> viewers = new LinkedHashSet<>();
             for (ServerPlayer player : level.players()) {
                 boolean nearby = player.distanceToSqr(invasion.center) <= 128.0D * 128.0D;

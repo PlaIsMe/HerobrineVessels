@@ -1,4 +1,5 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.herobrine_vessels.world.RealmProgression;
 import com.pla.herobrine_vessels.util.HerobrineTransformation;
 import com.pla.annoyinglib.compat.VillagerKingdom;
 import com.pla.annoyinglib.compat.MobSupremacy;
@@ -73,6 +74,7 @@ public class Herobrine7Entity extends HerobrineMob {
     }
 
     public boolean hurt(@NotNull DamageSource damagesource, float f) {
+        if (RealmProgression.weakClone(this)) return super.hurt(damagesource, f);
         if (damagesource.is(DamageTypes.FALL)) return false;
         if (damagesource.is(DamageTypes.CACTUS)) return false;
         if (damagesource.is(DamageTypes.WITHER)) return false;
@@ -86,6 +88,7 @@ public class Herobrine7Entity extends HerobrineMob {
     }
 
     public void die(@NotNull DamageSource damagesource) {
+        if (RealmProgression.normalRealmDeath(this)) { super.die(damagesource); return; }
         super.die(damagesource);
         if (this.level() instanceof ServerLevel serverLevel) {
             if (AnnoyingLibConfig.TURN_ON_NPC_VOICE.get()) {

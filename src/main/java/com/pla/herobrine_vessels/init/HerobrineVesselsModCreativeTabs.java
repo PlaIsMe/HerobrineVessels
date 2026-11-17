@@ -30,6 +30,7 @@ public class HerobrineVesselsModCreativeTabs {
                         pOutput.accept(HerobrineVesselsModItems.SWORDSMAN_HEROBRINE_SPAWN_EGG.get());
                         pOutput.accept(HerobrineVesselsModItems.SLEDGEHAMMER_HEROBRINE_SPAWN_EGG.get());
                         pOutput.accept(HerobrineVesselsModItems.AEGIS_HEROBRINE_SPAWN_EGG.get());
+                        pOutput.accept(HerobrineVesselsModItems.HEROBRINE_CAPE.get());
                         pOutput.accept(HerobrineVesselsModItems.TRANSPORTER_FRAGMENT.get());
                         pOutput.accept(HerobrineVesselsModItems.DEMONIAC_VOLTAGE_REAVER_HILT.get());
                         pOutput.accept(HerobrineVesselsModItems.DEMONIAC_VOLTAGE_REAVER_FRAGMENT.get());

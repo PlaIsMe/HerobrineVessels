@@ -31,9 +31,12 @@ public final class VesselsRealmPopulation {
     private static final Map<ServerLevel, Set<Long>> POPULATED = new HashMap<>();
     private VesselsRealmPopulation() {}
 
+    public static void reset(ServerLevel level) { POPULATED.remove(level); }
+
     public static boolean isAmbient(Entity entity) {
         return entity.level().dimension() == VesselsRealm.KEY
                 && entity.getPersistentData().getBoolean("VesselRealmResident")
+                && !entity.getPersistentData().hasUUID(RealmProgression.ENCOUNTER)
                 && !PlayerPossession.isVessel(entity)
                 && !HerobrineInvasion.isMember(entity)
                 && !entity.getPersistentData().hasUUID("TrueHerobrineMaster");
@@ -42,6 +45,8 @@ public final class VesselsRealmPopulation {
     @SubscribeEvent public static void tick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)
                 || level.dimension() != VesselsRealm.KEY || level.getGameTime() % 20 != 0) return;
+        RealmProgression progress = RealmProgression.get(level.getServer());
+        if (progress.battleActive() || progress.isDefeated()) return;
         Set<Long> populated = POPULATED.computeIfAbsent(level, key -> new HashSet<>());
         int budget = 12; // Smooth newly loaded groups over several ticks, never load a chunk for the crowd.
         for (var player : level.players()) {

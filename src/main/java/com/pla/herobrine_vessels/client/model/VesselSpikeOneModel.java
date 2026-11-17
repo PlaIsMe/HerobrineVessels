@@ -7,7 +7,7 @@ import net.minecraft.client.animation.KeyframeAnimations;
 import net.minecraft.client.model.geom.ModelPart;
 import java.util.List;
 import java.util.Map;
-import static com.pla.herobrine_vessels.client.model.VesselModelParts.cube;
+import static com.pla.herobrine_vessels.client.model.VesselSpikeParts.cube;
 import static com.pla.herobrine_vessels.client.model.VesselModelParts.part;
 
 /** Java export of bstylia14's credited Blockbench asset; see NOTICE.md (AFL-3.0). */

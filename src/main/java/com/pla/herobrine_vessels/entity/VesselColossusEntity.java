@@ -1,6 +1,6 @@
 package com.pla.herobrine_vessels.entity;
 
-import com.pla.herobrine_vessels.util.HerobrineUtil;
+import com.pla.herobrine_vessels.util.CapeCombat;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -34,13 +34,13 @@ public class VesselColossusEntity extends Entity {
         setNoGravity(true);
     }
 
-    public void begin(HerobrineEntity god, Vec3 impact) {
+    public void begin(LivingEntity god, Vec3 impact) {
         owner = god.getUUID();
         entityData.set(START, level().getGameTime());
         moveTo(impact.x, impact.y, impact.z, god.getYRot(), 0);
     }
 
-    public boolean isOwnedBy(HerobrineEntity god) { return god.getUUID().equals(owner); }
+    public boolean isOwnedBy(LivingEntity god) { return god.getUUID().equals(owner); }
     public float age(float partialTick) { return Math.max(0, level().getGameTime() - entityData.get(START)) + partialTick; }
     @Override protected void defineSynchedData() { entityData.define(START, 0L); }
 
@@ -48,13 +48,12 @@ public class VesselColossusEntity extends Entity {
         super.tick();
         if (!(level() instanceof ServerLevel level)) return;
         Entity caster = owner == null ? null : level.getEntity(owner);
-        if (!(caster instanceof HerobrineEntity god) || god.phase() != 1 || age(0) >= LIFETIME) { discard(); return; }
+        if (!(caster instanceof LivingEntity god) || !CapeCombat.active(god) || age(0) >= LIFETIME) { discard(); return; }
         if (!struck && age(0) >= IMPACT_TICK) {
             struck = true;
             level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3, .65F);
             for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(6, 3, 6),
-                    e -> e.isAlive() && !HerobrineUtil.isHerobrineFaction(e) && !e.isSpectator()
-                            && !(e instanceof Player p && p.isCreative()))) {
+                    e -> CapeCombat.canHit(god, e))) {
                 if (victim.position().multiply(1, 0, 1).distanceToSqr(position().multiply(1, 0, 1)) > 36) continue;
                 if (victim.hurt(damageSources().mobAttack(god), 28)) {
                     Vec3 away = victim.position().subtract(position());

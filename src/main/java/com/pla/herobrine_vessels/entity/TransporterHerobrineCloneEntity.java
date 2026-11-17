@@ -1,4 +1,5 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.herobrine_vessels.world.RealmProgression;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
@@ -698,6 +699,7 @@ public class TransporterHerobrineCloneEntity extends HerobrineMob implements Her
 
     @Override
     public void die(@NotNull DamageSource damageSource) {
+        if (RealmProgression.normalRealmDeath(this)) { super.die(damageSource); return; }
         this.hookedWaitingForGround = false;
         this.hookedLeftGround = false;
         this.setHooked(false);

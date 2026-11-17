@@ -1,4 +1,5 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.herobrine_vessels.world.RealmProgression;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.annoyinglib.compat.VillagerKingdom;
 import com.pla.annoyinglib.compat.MobSupremacy;
@@ -109,6 +110,7 @@ public class SwordsmanHerobrineEntity extends HerobrineMob {
     }
 
     public void die(@NotNull DamageSource damagesource) {
+        if (RealmProgression.normalRealmDeath(this)) { super.die(damagesource); return; }
         super.die(damagesource);
         if (this.level() instanceof ServerLevel serverLevel) {
             EliteHerobrineKnockedEntity eliteHerobrineKnockedEntity = new EliteHerobrineKnockedEntity(HerobrineVesselsModEntities.ELITE_HEROBRINE_KNOCKED.get(), serverLevel);

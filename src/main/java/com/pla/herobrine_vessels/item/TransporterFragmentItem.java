@@ -2,12 +2,16 @@ package com.pla.herobrine_vessels.item;
 
 import com.pla.annoyinglib.AnnoyingLib;
 import com.pla.herobrine_vessels.HerobrineVessels;
+import com.pla.herobrine_vessels.world.RealmProgression;
+import com.pla.herobrine_vessels.world.VesselsRealm;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 import com.pla.herobrine_vessels.entity.PortalEntity;
 import com.pla.herobrine_vessels.network.ClientboundHerobrinePortalFx;
 import com.pla.annoyinglib.network.ClientboundPlayerGroundTransitionPosition;
+import com.pla.annoyinglib.network.ClientboundCinematicCamera;
+import com.pla.herobrine_vessels.network.ClientboundTransporterCinematic;
 import com.pla.herobrine_vessels.util.HerobrinePortalUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -137,6 +141,10 @@ public class TransporterFragmentItem extends Item {
         boolean mainHand = player.getMainHandItem().is(transporterFragment);
         boolean offHand = player.getOffhandItem().is(transporterFragment);
         if (!mainHand && !offHand) return UseResult.missed();
+        if (RealmProgression.inRealm(player)) {
+            if (!player.level().isClientSide) player.displayClientMessage(RealmProgression.text("fragment_blocked"), true);
+            return UseResult.consumed(mainHand ? UseMode.MAIN_HAND : UseMode.OFF_HAND, false);
+        }
 
         if (mainHand) {
             ItemStack stack = player.getMainHandItem();
@@ -179,6 +187,7 @@ public class TransporterFragmentItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
+        if (context.getLevel().dimension() == VesselsRealm.KEY) return InteractionResult.FAIL;
         Player player = context.getPlayer();
         ItemStack stack = context.getItemInHand();
         if (player == null || context.getHand() != InteractionHand.MAIN_HAND || !stack.is(HerobrineVesselsModItems.TRANSPORTER_FRAGMENT.get())) {
@@ -198,6 +207,7 @@ public class TransporterFragmentItem extends Item {
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+        if (RealmProgression.inRealm(player)) return InteractionResult.FAIL;
         if (hand != InteractionHand.MAIN_HAND || !stack.is(HerobrineVesselsModItems.TRANSPORTER_FRAGMENT.get())) {
             return super.interactLivingEntity(stack, player, target, hand);
         }
@@ -215,6 +225,7 @@ public class TransporterFragmentItem extends Item {
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        if (RealmProgression.inRealm(player)) return InteractionResultHolder.fail(player.getItemInHand(hand));
         ItemStack stack = player.getItemInHand(hand);
         if (hand != InteractionHand.MAIN_HAND || !stack.is(HerobrineVesselsModItems.TRANSPORTER_FRAGMENT.get())) {
             return super.use(level, player, hand);
@@ -322,6 +333,9 @@ public class TransporterFragmentItem extends Item {
         tag.putDouble(TAG_TELEPORT_TARGET_Z, target.z);
         tag.put(TAG_TELEPORT_ENTITIES, buildTeleportEntityTag(teleportEntities, origin));
 
+        for (Entity entity : teleportEntities) {
+            if (entity instanceof ServerPlayer passenger) sendTeleportCinematic(passenger, passenger.position(), false);
+        }
         sendGroundPortalFx(player, origin);
 
         level.playSound(null, player.blockPosition(), HerobrineVesselsModSounds.PORTAL_NATURAL.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -449,7 +463,15 @@ public class TransporterFragmentItem extends Item {
         tag.putDouble(HerobrinePortalUtil.NBT_SPEED, SAVED_TELEPORT_RISE_SPEED);
         tag.putInt(HerobrinePortalUtil.NBT_TICKS, 0);
         tag.putInt(HerobrinePortalUtil.NBT_MAX_TICKS, 20 * 5);
+        sendTeleportCinematic(player, destination, true);
         level.playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 0.6F, 0.8F + level.random.nextFloat() * 0.2F);
+    }
+
+    private static void sendTeleportCinematic(ServerPlayer player, Vec3 surface, boolean arrival) {
+        ClientboundCinematicCamera shot = new ClientboundCinematicCamera(player.level().dimension().location(),
+                player.getId(), player.getUUID(), surface.add(0, 0.9, 0), player.getYRot(), arrival ? 50 : 120, 10);
+        HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player),
+                new ClientboundTransporterCinematic(shot, arrival));
     }
 
     public static void movePlayerTransition(ServerPlayer player, double x, double y, double z) {

@@ -39,7 +39,7 @@ public class HerobrineVessels
     public static final String MOD_ID = "herobrine_vessels";
     public static final Logger LOGGER = LogUtils.getLogger();
     public static final SimpleChannel PACKET_HANDLER = NetworkRegistry
-            .newSimpleChannel(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "main"), () -> "9", "9"::equals, "9"::equals);
+            .newSimpleChannel(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "main"), () -> "15", "15"::equals, "15"::equals);
     private static int messageID = 0;
 
     public HerobrineVessels(FMLJavaModLoadingContext context) {
@@ -109,6 +109,18 @@ public class HerobrineVessels
             HerobrineVessels.PACKET_HANDLER.registerMessage(HerobrineVessels.messageID++, ClientboundInvasionCountdown.class,
                     ClientboundInvasionCountdown::encode, ClientboundInvasionCountdown::decode,
                     ClientboundInvasionCountdown::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+            HerobrineVessels.PACKET_HANDLER.registerMessage(HerobrineVessels.messageID++, ClientboundTransporterCinematic.class,
+                    ClientboundTransporterCinematic::encode, ClientboundTransporterCinematic::decode,
+                    ClientboundTransporterCinematic::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+            HerobrineVessels.PACKET_HANDLER.registerMessage(HerobrineVessels.messageID++, ServerboundCapeInput.class,
+                    ServerboundCapeInput::encode, ServerboundCapeInput::decode,
+                    ServerboundCapeInput::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+            HerobrineVessels.PACKET_HANDLER.registerMessage(HerobrineVessels.messageID++, ClientboundShrineCinematic.class,
+                    ClientboundShrineCinematic::encode, ClientboundShrineCinematic::decode,
+                    ClientboundShrineCinematic::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+            HerobrineVessels.PACKET_HANDLER.registerMessage(HerobrineVessels.messageID++, ClientboundRealmCinematic.class,
+                    ClientboundRealmCinematic::encode, ClientboundRealmCinematic::decode,
+                    ClientboundRealmCinematic::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         }
     }
 

@@ -1,4 +1,6 @@
 package com.pla.herobrine_vessels.entity.goal;
+import com.pla.herobrine_vessels.world.RealmProgression;
+import com.pla.herobrine_vessels.world.PlayerPossession;
 
 import com.pla.herobrine_vessels.entity.AegisHerobrineEntity;
 import com.pla.herobrine_vessels.entity.GlaiveHerobrineEntity;
@@ -18,6 +20,7 @@ import com.pla.annoyinglib.util.TeamUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -71,6 +74,8 @@ public class HerobrineHealingGoal extends Goal {
             chosen = spawnHealingClone(serverLevel);
         }
 
+        if (RealmProgression.inRealm(mob) && chosen != null && !mob.getAliveBoundPossessedHerobrines().contains(chosen)
+                && !mob.boundPossessed(chosen)) return;
         if (!startHealingWith(chosen)) {
             this.mob.setHealing(false);
             return;
@@ -83,7 +88,11 @@ public class HerobrineHealingGoal extends Goal {
     private List<Entity> getAvailableHealingClones() {
         List<Entity> available = new ArrayList<>();
 
-        for (Entity entity : this.mob.getAliveBoundPossessedHerobrines()) {
+        List<? extends Entity> candidates = RealmProgression.inRealm(mob)
+                ? mob.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(32), e ->
+                    e.isAlive() && !PlayerPossession.isVessel(e) && (e instanceof LowHerobrineCloneEntity || e instanceof LowShadowHerobrineCloneEntity))
+                : this.mob.getAliveBoundPossessedHerobrines();
+        for (Entity entity : candidates) {
             if (entity instanceof LowShadowHerobrineCloneEntity lowShadow) {
                 if (!lowShadow.isHealing()) available.add(lowShadow);
                 continue;
@@ -164,6 +173,7 @@ public class HerobrineHealingGoal extends Goal {
     }
 
     private static boolean canSummonHealingClone(HerobrineMob mob) {
+        if (RealmProgression.inRealm(mob)) return false;
         return mob instanceof AegisHerobrineEntity
                 || mob instanceof SwordsmanHerobrineEntity
                 || mob instanceof SledgehammerHerobrineEntity

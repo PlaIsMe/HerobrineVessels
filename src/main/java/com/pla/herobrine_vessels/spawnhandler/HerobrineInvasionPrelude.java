@@ -1,4 +1,5 @@
 package com.pla.herobrine_vessels.spawnhandler;
+import com.pla.herobrine_vessels.world.RealmProgression;
 
 import com.pla.annoyinglib.clazz.Difficulty;
 import com.pla.annoyinglib.util.CinematicCamera;
@@ -63,6 +64,7 @@ public final class HerobrineInvasionPrelude {
 
     private boolean schedule(HerobrineInvasionArrival.SearchResult target, boolean natural, boolean fixedLanding,
                              int warningTicks, boolean spawnAtArrival) {
+        if (greg.level() instanceof ServerLevel server && RealmProgression.get(server.getServer()).isDefeated()) return false;
         if (!(greg.level() instanceof ServerLevel level) || target.landing() == null || pending()) return false;
         this.landing = target.landing();
         this.anchor = target.anchor();
@@ -102,7 +104,7 @@ public final class HerobrineInvasionPrelude {
 
     public void tick() {
         if (!pending() || !(greg.level() instanceof ServerLevel level)) return;
-        if (!greg.isAlive() || greg.getHealth() <= 2 || greg.isHooked()
+        if (RealmProgression.get(level.getServer()).isDefeated() || !greg.isAlive() || greg.getHealth() <= 2 || greg.isHooked()
                 || !ProgressionUtil.isDifficulty(level.getServer(), Difficulty.HARD)
                 || natural && greg.isDay(level)) { cancel(); return; }
         if (resume) {

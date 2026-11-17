@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 public final class VesselSpikeRenderer extends EntityRenderer<VesselSpikeEntity> {
-    private static final ResourceLocation TEXTURE=ResourceLocation.fromNamespaceAndPath("herobrine_vessels","textures/entities/vessel_spike.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("herobrine_vessels", "textures/block/obsidian.png");
     private final VesselAnimationModel first=new VesselAnimationModel(VesselSpikeOneModel.createRoot(),VesselSpikeOneModel.ANIMATION);
     private final VesselAnimationModel second=new VesselAnimationModel(VesselSpikeTwoModel.createRoot(),VesselSpikeTwoModel.ANIMATION);
     public VesselSpikeRenderer(EntityRendererProvider.Context context) {super(context);}
@@ -32,7 +32,7 @@ public final class VesselSpikeRenderer extends EntityRenderer<VesselSpikeEntity>
         pose.translate(0,-(1-fade)*2,0);
         VesselAnimationModel model=entity.pattern()==1?first:second;
         model.pose(age/20);
-        model.renderToBuffer(pose,buffers.getBuffer(RenderType.entityTranslucent(TEXTURE)),light,OverlayTexture.NO_OVERLAY,1,1,1,fade);
+        model.renderToBuffer(pose,buffers.getBuffer(RenderType.entityTranslucent(getTextureLocation(entity))),light,OverlayTexture.NO_OVERLAY,1,1,1,fade);
         pose.popPose();
     }
 }

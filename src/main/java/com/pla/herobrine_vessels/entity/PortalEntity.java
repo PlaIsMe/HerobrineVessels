@@ -6,6 +6,7 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
 import com.pla.herobrine_vessels.clazz.NullWeapon;
 import com.pla.herobrine_vessels.network.ClientboundTeleportPortalFx;
+import com.pla.herobrine_vessels.world.RealmProgression;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -13,6 +14,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -54,6 +56,8 @@ public class PortalEntity extends Entity {
             SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> STARTER_PORTAL =
             SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> REALM_EXIT =
+            SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.BOOLEAN);
 
     public PortalEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -72,6 +76,7 @@ public class PortalEntity extends Entity {
         this.entityData.define(PORTAL_GROUP_UUID, Optional.empty());
         this.entityData.define(PORTAL_ORDER, -1);
         this.entityData.define(STARTER_PORTAL, false);
+        this.entityData.define(REALM_EXIT, false);
     }
 
     @Override
@@ -82,20 +87,38 @@ public class PortalEntity extends Entity {
         this.setDeltaMovement(Vec3.ZERO);
 
         if (!this.level().isClientSide) {
+            if (isRealmExit() && (!RealmProgression.inRealm(this)
+                    || !RealmProgression.get(((ServerLevel) level()).getServer()).isDefeated())) {
+                discard();
+                return;
+            }
             if (this.tickCount == 1) {
                 this.playPortalSound(HerobrineVesselsModSounds.PORTAL_OPEN.get());
             }
             if (this.tickCount > 1 && this.tickCount % AMBIENT_SOUND_INTERVAL_TICKS == 0) {
                 this.playPortalSound(HerobrineVesselsModSounds.PORTAL_AMBIENT.get());
             }
-            if (this.tickCount >= LIFETIME_TICKS) {
+            if (!isRealmExit() && this.tickCount >= LIFETIME_TICKS) {
                 this.playPortalSound(HerobrineVesselsModSounds.PORTAL_FIZZLE.get());
                 this.discard();
                 return;
             }
-            this.teleportIntersectingEntities();
+            if (isRealmExit()) {
+                if (tickCount >= 20) returnPlayersHome();
+            } else this.teleportIntersectingEntities();
         }
     }
+
+    private void returnPlayersHome() {
+        for (ServerPlayer player : level().getEntitiesOfClass(ServerPlayer.class, getTeleportBox(),
+                p -> p.isAlive() && !p.isSpectator() && !p.isPassenger())) {
+            playPortalSound(HerobrineVesselsModSounds.PORTAL_ENTER.get());
+            RealmProgression.returnHome(player);
+        }
+    }
+
+    public boolean isRealmExit() { return entityData.get(REALM_EXIT); }
+    public void setRealmExit(boolean exit) { entityData.set(REALM_EXIT, exit); }
 
     private void teleportIntersectingEntities() {
         PortalEntity linkedPortal = this.getLinkedPortal();
@@ -391,6 +414,7 @@ public class PortalEntity extends Entity {
         this.setPortalGroupUUID(tag.hasUUID("PortalGroup") ? tag.getUUID("PortalGroup") : null);
         this.setPortalOrder(tag.contains("PortalOrder") ? tag.getInt("PortalOrder") : -1);
         this.setStarterPortal(tag.getBoolean("StarterPortal"));
+        this.setRealmExit(tag.getBoolean("RealmExit"));
     }
 
     @Override
@@ -412,6 +436,7 @@ public class PortalEntity extends Entity {
 
         tag.putInt("PortalOrder", this.getPortalOrder());
         tag.putBoolean("StarterPortal", this.isStarterPortal());
+        tag.putBoolean("RealmExit", this.isRealmExit());
     }
 
     @Override

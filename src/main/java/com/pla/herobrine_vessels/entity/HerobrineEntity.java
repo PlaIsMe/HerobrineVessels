@@ -1,6 +1,7 @@
 package com.pla.herobrine_vessels.entity;
 
 import com.pla.annoyinglib.clazz.AvGod;
+import com.pla.annoyinglib.clazz.ForceTickEntity;
 import com.pla.annoyinglib.rig.RigAbilityItemProvider;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import net.minecraft.world.item.Item;
@@ -16,8 +17,8 @@ import com.pla.herobrine_vessels.network.ClientboundInvasionCountdown;
 import com.pla.herobrine_vessels.network.ClientboundHerobrinePortalFx;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerBossEvent;
-import net.minecraft.world.BossEvent;
+import com.pla.annoyinglib.bossbar.StyledBossBar;
+import com.pla.herobrine_vessels.util.HerobrineBossBars;
 import net.minecraftforge.network.PacketDistributor;
 import com.pla.annoyinglib.rig.RigAnimationController;
 import com.pla.annoyinglib.rig.RigAnimationId;
@@ -26,6 +27,7 @@ import com.pla.annoyinglib.util.TeamUtil;
 import com.pla.herobrine_vessels.compat.HerobrineSmartNpcCompat;
 import com.pla.herobrine_vessels.config.HerobrineVesselsConfig;
 import com.pla.herobrine_vessels.world.PlayerPossession;
+import com.pla.herobrine_vessels.world.RealmProgression;
 import net.minecraft.server.level.ServerPlayer;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
@@ -33,7 +35,12 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 import com.pla.herobrine_vessels.util.HerobrineTransformation;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
 import com.pla.herobrine_vessels.util.GodAbilities;
+import com.pla.herobrine_vessels.util.GodDeparture;
+import com.pla.herobrine_vessels.world.RealmCinematicShots;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -56,27 +63,35 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.fml.ModList;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.Comparator;
 import java.util.UUID;
 
 /** The original Herobrine is a finite world event, not an ordinary killable vessel. */
-public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
+public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, ForceTickEntity {
+    private static final ResourceLocation ENCHANTED_ARROW = ResourceLocation.fromNamespaceAndPath("villager_kingdom", "enchanted_arrow");
+    private static final EntityDataAccessor<Boolean> REALM_BOSS = SynchedEntityData.defineId(HerobrineEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(HerobrineEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DISSOLVE = SynchedEntityData.defineId(HerobrineEntity.class, EntityDataSerializers.INT);
+    public static final int DEATH_DURATION = 200;
+    private boolean capeDropped;
+    public int dissolutionTicks() { return entityData.get(DISSOLVE); }
     private int eventAge;
     private int departureTicks;
+    private boolean obsidianDeparture;
     private int abilityIndex;
     private Vec3 anchor;
     private Vec3 flightDestination;
     private double flightSpeed;
     private int flightTicks, flightMode, castTicks, pendingAbility;
     private RigAnimationId flightAnimation;
-    private boolean initialized, finalRemoval;
+    private boolean initialized, finalRemoval, realmBoss, quietArrival;
+    private int eliteSummonTicks;
     private UUID victimId;
     private long arrivalAt = -1, eventDeadline;
     private int eventDuration, lastCountdown = -1, meteorsRemaining, preludeDuration = 600;
     private Vec3 meteorTarget;
-    private int skyVolleyTicks;
     // Server choreography: 0 airborne, 1 descending to a safe surface, 2 walking.
     private int groundMode, movementTicks = 180, retreatCooldown;
     private Vec3 landingPosition;
@@ -97,8 +112,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
             default -> HerobrineVesselsModItems.SHADOW_OBSIDIAN_PILLAR.get();
         };
     }
-    private final ServerBossEvent eventBar = new ServerBossEvent(Component.translatable("event.herobrine_vessels.god", ""),
-            BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
+    private final StyledBossBar eventBar = HerobrineBossBars.god();
 
     public HerobrineEntity(EntityType<? extends HerobrineEntity> type, Level level) {
         super(type, level);
@@ -110,12 +124,29 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
     }
 
     @Override protected void registerGoals() { /* Event choreography owns flight and targeting. */ }
-    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(PHASE, -1); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(PHASE, -1); entityData.define(REALM_BOSS, false); entityData.define(DISSOLVE, 0); }
     public int phase() { return entityData.get(PHASE); }
+    // Visibility is event state, not the constructor's saved Invisible flag or potion state.
+    @Override public boolean isInvisible() { return phase() < 0 || dissolutionTicks() >= DEATH_DURATION; }
     public static AttributeSupplier.Builder createAttributes() {
         return AvGod.createAttributes().add(Attributes.MAX_HEALTH, 1000).add(Attributes.KNOCKBACK_RESISTANCE, 1)
                 .add(Attributes.FOLLOW_RANGE, 48);
     }
+
+    public boolean isRealmBoss() { return realmBoss || entityData.get(REALM_BOSS); }
+    public void beginRealmBattle() {
+        realmBoss = true; entityData.set(REALM_BOSS, true); anchor = position(); eventAge = 81; eventDeadline = Long.MAX_VALUE;
+        entityData.set(PHASE, 1); setInvisible(false); setInvulnerable(false); noPhysics = false;
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(HerobrineVesselsConfig.REALM_GOD_HEALTH.get());
+        super.setHealth(getMaxHealth()); TeamUtil.addOrJoinTeam(this, "herobrine");
+    }
+    public void beginEliteSummon() {
+        GodExecution.release(this); castTicks = 0; groundAttackTicks = 0; takeoffTicks = 0;
+        eliteSummonTicks = RigAnimationSpecs.get(RigAnimationId.HEROBRINE_GOD_SWING_HANDS).durationTicks();
+        RigAnimationController.play(this, RigAnimationId.HEROBRINE_GOD_SWING_HANDS); flightAnimation = null;
+    }
+    public void resetRealmHealth() { super.setHealth(getMaxHealth()); deathTime = 0; }
+    public void discardEvent() { finalRemoval = true; if (level() instanceof ServerLevel level) GodAbilities.dismiss(level, this); remove(RemovalReason.DISCARDED); }
 
     public void beginArrival() {
         if (!(level() instanceof ServerLevel level)) return;
@@ -140,7 +171,12 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
     }
 
     public void beginPrelude(int ticks) {
+        beginPrelude(ticks, !quietArrival);
+    }
+
+    public void beginPrelude(int ticks, boolean announceWarning) {
         if (!(level() instanceof ServerLevel level)) return;
+        quietArrival = !announceWarning;
         if (anchor == null) anchor = position();
         // Move below the entrance while still hidden, so revealing phase zero cannot
         // briefly show him standing on the surface before the position packet arrives.
@@ -153,7 +189,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
         arrivalAt = level.getGameTime() + ticks;
         cameraStarted = false;
         lastCountdown = -1;
-        for (ServerPlayer player : level.players()) if (player.distanceToSqr(anchor) <= 48 * 48)
+        for (ServerPlayer player : level.players()) if (announceWarning && player.distanceToSqr(anchor) <= 48 * 48)
             player.sendSystemMessage(Component.translatable("event.herobrine_vessels.god_warning", ticks / 20).withStyle(ChatFormatting.RED));
         if (ticks <= 100) countdown(arrivalAt);
     }
@@ -163,6 +199,13 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
         for (ServerPlayer player : level.players()) if (player.distanceToSqr(anchor == null ? position() : anchor) <= 64 * 64)
             HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player),
                     new ClientboundInvasionCountdown(level.dimension().location(), getUUID(), deadline, true));
+    }
+
+    /** Start on the offering, then follow the existing portal rise without a second camera restart. */
+    public void startShrineCinematic() {
+        if (anchor == null || !(level() instanceof ServerLevel)) return;
+        CinematicCamera.focusNearby(this, anchor.add(0, 1, 0), getYRot(), 30, 200, 20);
+        cameraStarted = true;
     }
 
     public void finishWithin(int ticks) {
@@ -175,10 +218,20 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
     }
 
     private void updateBar(ServerLevel level) {
+        if (realmBoss) {
+            eventBar.setStyle(HerobrineBossBars.BATTLE);
+            eventBar.setPhase(RealmProgression.get(level.getServer()).stage());
+            eventBar.updateHealth(getHealth(), getMaxHealth());
+            eventBar.setSubtitle(Component.translatable("progression.herobrine_vessels.boss", RealmProgression.get(level.getServer()).stage(), (int)Math.ceil(getHealth()), (int)getMaxHealth()));
+            for (ServerPlayer player : level.players()) eventBar.addPlayer(player);
+            for (ServerPlayer player : java.util.List.copyOf(eventBar.getPlayers())) if (player.serverLevel() != level) eventBar.removePlayer(player);
+            return;
+        }
         long remaining = Math.max(0, eventDeadline - level.getGameTime());
-        eventBar.setProgress(eventDuration == 0 ? 0 : Mth.clamp((float) remaining / eventDuration, 0, 1));
+        eventBar.setStyle(HerobrineBossBars.ARRIVAL);
+        eventBar.updateTimer(remaining, eventDuration);
         long seconds = (remaining + 19) / 20;
-        eventBar.setName(Component.translatable("event.herobrine_vessels.god", String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60)));
+        eventBar.setSubtitle(Component.translatable("event.herobrine_vessels.god.remaining", String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60)));
         for (ServerPlayer player : level.players()) {
             if (player.isAlive() && (player.distanceToSqr(this) <= 96 * 96 || anchor != null && player.distanceToSqr(anchor) <= 96 * 96)) eventBar.addPlayer(player);
             else eventBar.removePlayer(player);
@@ -188,7 +241,8 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
     }
 
     @Override public void tick() {
-        if (!level().isClientSide && initialized && (!Float.isFinite(getHealth()) || getHealth() <= 0)) {
+        if (level().isClientSide) realmBoss = entityData.get(REALM_BOSS);
+        if (!realmBoss && !level().isClientSide && initialized && (!Float.isFinite(getHealth()) || getHealth() <= 0)) {
             beginWithdrawal();
             super.setHealth(getMaxHealth());
             deathTime = 0;
@@ -197,6 +251,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
         setNoGravity(true);
         fallDistance = 0;
         if (!(level() instanceof ServerLevel level) || isRemoved()) return;
+        if (realmBoss && !isAlive()) return;
         if (anchor == null) anchor = position();
         if (phase() < 0) {
             if (arrivalAt < 0) beginPrelude(preludeDuration);
@@ -213,18 +268,22 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
         if (phase() == 2) {
             eventBar.removeAllPlayers();
             setDeltaMovement(Vec3.ZERO);
-            if (++departureTicks >= 20) { finalRemoval = true; super.remove(RemovalReason.DISCARDED); }
+            ++departureTicks;
+            if (obsidianDeparture) {
+                noPhysics = true;
+                if (departureTicks == 26) obsidianCube(level, blockPosition());
+                if (departureTicks >= 53 && departureTicks < 90) GodDeparture.corruptSurface(level, this, departureTicks);
+                if (departureTicks == 70) RealmProgression.recallFollowers(this);
+            }
+            if (departureTicks >= (obsidianDeparture ? 90 : 20)) { finalRemoval = true; super.remove(RemovalReason.DISCARDED); }
             return;
         }
-        super.setHealth(getMaxHealth());
+        if (!realmBoss) super.setHealth(getMaxHealth());
         if (retreatCooldown > 0) retreatCooldown--;
         updateBar(level);
-        if (level.getGameTime() >= eventDeadline) { beginWithdrawal(); return; }
+        if (!realmBoss && level.getGameTime() >= eventDeadline) { beginWithdrawal(true); return; }
+        if (eliteSummonTicks > 0) { --eliteSummonTicks; setDeltaMovement(Vec3.ZERO); return; }
         tickMeteorRain(level);
-        if (skyVolleyTicks > 0) {
-            if (--skyVolleyTicks % 4 == 0 && getTarget() != null && validVictim(getTarget()))
-                GodAbilities.skyVolley(level, this, getTarget());
-        }
         eventAge++;
         if (eventAge == 20) {
             HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.TRACKING_ENTITY.with(() -> this),
@@ -274,11 +333,14 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
         }
         if (groundAttackTicks > 0) { if (victim != null) face(victim); --groundAttackTicks; return; }
         if (victim != null) face(victim);
-        moveAround(level, victim == null ? anchor : victim.position());
+        if (victim == null) {
+            if (groundMode != 0) resumeFlight();
+            fly(level, anchor);
+        } else moveAround(level, victim.position());
         if (takeoffTicks > 0 || victim == null) return;
         face(victim);
         if (eventAge % 120 == 0) {
-            int ability = Math.floorMod(abilityIndex++, 14);
+            int ability = Math.floorMod(abilityIndex++, 15);
             // The neck grab is a close grounded execution, never a touch-possession roll.
             if (ability == 3 && (groundMode != 2 || distanceToSqr(victim) > 9)) ability = 8;
             beginCast(level, victim, ability);
@@ -298,23 +360,25 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
     }
 
     private void beginCast(ServerLevel level, LivingEntity victim, int ability) {
+        if (realmBoss && ability == 10) ability = 5;
         if (ability == 3 && (groundMode != 2 || !GodExecution.begin(this, victim))) return;
         groundAbilityItem = null;
         pendingAbility = ability;
         if (ability == 4) teleportBehind(level, victim);
         RigAnimationId gesture = switch (ability) {
-            case 1, 8 -> RigAnimationId.HEROBRINE_GOD_SWING_HANDS;
+            case 1, 7, 8, 14 -> RigAnimationId.HEROBRINE_GOD_SWING_HANDS;
             case 9 -> RigAnimationId.HEROBRINE_GOD_DROP_BLACK_HOLE;
             case 3 -> RigAnimationId.GOD_STRANGE_ABILITY;
             case 0, 2, 6, 10, 13 -> RigAnimationId.POINT_LEFT_HAND_MIDDLE;
-            case 5, 7, 11 -> RigAnimationId.POINT_LEFT_HAND_UP;
+            case 5, 11 -> RigAnimationId.POINT_LEFT_HAND_UP;
             default -> RigAnimationId.POINT_LEFT_HAND_TOWARD;
         };
         RigAnimationController.play(this, gesture);
         flightAnimation = null;
         castDuration = castTicks = RigAnimationSpecs.get(gesture).durationTicks();
-        castTrigger = ability == 9 ? 13 : ability == 1 ? castDuration : ability == 3 || ability == 8 ? -1 : 5;
+        castTrigger = ability == 9 ? 13 : ability == 1 ? castDuration : ability == 3 || ability == 8 || ability == 7 || ability == 14 ? -1 : 5;
         if (ability == 8) GodAbilities.weapons(level, this, victim);
+        if (ability == 7 || ability == 14) GodAbilities.handObsidian(level, this, victim, ability == 7 ? 0 : 1, castDuration);
     }
 
     private void face(LivingEntity victim) {
@@ -452,7 +516,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
 
     private void performAbility(ServerLevel level, LivingEntity victim, int ability) {
         switch (ability) {
-            case 0 -> cage(level, victim.blockPosition());
+            case 0 -> obsidianCube(level, victim.blockPosition());
             case 1 -> rain(level, victim.position());
             case 2 -> crucifix(level, victim.blockPosition());
             case 3 -> { /* GodExecution owns the held victim and the tick-26 neck crack. */ }
@@ -463,7 +527,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
             case 5 -> GodAbilities.pillars(level, this, victim);
             case 6 -> HerobrineUtil.summonObsidianCross(level, this, victim,
                     HerobrineVesselsModBlocks.SHADOW_OBSIDIAN_BLOCK.get().defaultBlockState());
-            case 7 -> skyVolleyTicks = 60;
+            case 7, 14 -> { /* The two hand entities own volley/thrust timing. */ }
             case 8 -> GodAbilities.weapons(level, this, victim);
             case 9 -> GodAbilities.blackHole(level, this, victim);
             case 10 -> GodAbilities.clones(level, this, victim);
@@ -489,7 +553,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
         face(victim);
     }
 
-    private boolean validVictim(LivingEntity entity) {
+    public boolean validVictim(LivingEntity entity) {
         return entity.isAlive() && !HerobrineUtil.isHerobrineFaction(entity)
                 && (!(entity instanceof Player player) || !player.isCreative() && !player.isSpectator())
                 && (entity instanceof Player || entity instanceof AVNpc || ModList.get().isLoaded("smart_npc") && SmartNpc.isSmartNpc(entity));
@@ -500,7 +564,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
                 .min(Comparator.comparingDouble(this::distanceToSqr)).map(LivingEntity::getUUID).orElse(null);
     }
 
-    /** Explicit possession command and legacy possession callers; not God's execution attack. */
+    /** Shared conversion for the possession command, shrine and God's lethal-hit possession. */
     public static boolean possessTarget(HerobrineEntity owner, LivingEntity victim) {
         if (!(victim.level() instanceof ServerLevel level) || !victim.isAlive() || HerobrineUtil.isHerobrineFaction(victim)) return false;
         if (victim instanceof ServerPlayer player) return PlayerPossession.begin(owner, player);
@@ -554,6 +618,11 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
         for (int x=-2;x<=2;x++) placeObsidian(level, feet.offset(x,3,0));
     }
 
+    private void obsidianCube(ServerLevel level, BlockPos feet) {
+        for (int x=-1;x<=1;x++) for (int z=-1;z<=1;z++) for (int y=0;y<3;y++)
+            placeObsidian(level, feet.offset(x,y,z));
+    }
+
     private void cage(ServerLevel level, BlockPos feet) {
         for (int x=-2;x<=2;x++) for (int z=-2;z<=2;z++) for(int y=0;y<=4;y++)
             if (Math.abs(x)==2 || Math.abs(z)==2 || y==4) placeObsidian(level, feet.offset(x,y,z));
@@ -566,18 +635,31 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
     }
 
     public void beginWithdrawal() {
+        beginWithdrawal(false);
+    }
+
+    private void beginWithdrawal(boolean withObsidian) {
         if (!(level() instanceof ServerLevel level) || phase()==2 || !initialized) return;
+        if (realmBoss) return;
+        if (!withObsidian) RealmProgression.recallFollowers(this);
         GodExecution.release(this);
         groundAbilityItem = null;
         entityData.set(PHASE, 2);
         eventBar.removeAllPlayers();
         meteorsRemaining = 0;
-        skyVolleyTicks = 0;
         GodAbilities.dismiss(level, this);
         super.setHealth(getMaxHealth());
         deathTime = 0;
         departureTicks=0;
+        obsidianDeparture = withObsidian;
         setDeltaMovement(Vec3.ZERO);
+        if (withObsidian) {
+            noPhysics = true;
+            RigAnimationController.play(this, RigAnimationId.HEROBRINE_GOD_SWING_HANDS);
+            GodAbilities.handObsidian(level, this, null, 2, 53);
+            RealmCinematicShots.departure(this);
+            return;
+        }
         RigAnimationController.play(this, RigAnimationId.POINT_LEFT_HAND_MIDDLE);
         cage(level, blockPosition().below());
         // Close the floor as well: the airborne shell must cover him from below.
@@ -585,32 +667,89 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider {
     }
 
     @Override public boolean hurt(DamageSource source, float amount) {
+        if (realmBoss && level() instanceof ServerLevel level) {
+            if (!RealmProgression.inRealm(this) || !isEnchantedArrow(source)) return false;
+            if (!Float.isFinite(amount) || amount <= 0) return false;
+            float available = getHealth() - RealmProgression.get(level.getServer()).healthFloor(this);
+            if (available <= 0) return false;
+            GodExecution.release(this);
+            return super.hurt(source, Math.min(amount, available));
+        }
         if (amount > 0 && source.getEntity() != this && source.getEntity() != null) reactToAttack();
         return false;
     }
-    @Override public boolean isInvulnerableTo(DamageSource source) { return true; }
+    private static boolean isEnchantedArrow(DamageSource source) {
+        return source.getDirectEntity() != null
+                && ENCHANTED_ARROW.equals(ForgeRegistries.ENTITY_TYPES.getKey(source.getDirectEntity().getType()));
+    }
+    @Override public boolean isInvulnerableTo(DamageSource source) {
+        return !realmBoss || !RealmProgression.inRealm(this) || !isEnchantedArrow(source) || super.isInvulnerableTo(source);
+    }
     @Override public void knockback(double strength, double x, double z) {}
-    @Override public void die(DamageSource source) { beginWithdrawal(); }
-    @Override public void kill() { beginWithdrawal(); }
+    @Override public void die(DamageSource source) {
+        if (realmBoss) {
+            if (level() instanceof ServerLevel level) { GodAbilities.dismiss(level, this);
+                level.playSound(null, blockPosition(), SoundEvents.ENDER_DRAGON_DEATH, SoundSource.HOSTILE, 2, .8F);
+                entityData.set(DISSOLVE, Math.max(1, dissolutionTicks()));
+                RigAnimationController.playHeldPose(this, RigAnimationId.HEROBRINE_GOD_INIT);
+            }
+            GodExecution.release(this); eventBar.removeAllPlayers(); super.die(source);
+        } else beginWithdrawal();
+    }
+    @Override protected void tickDeath() {
+        if (!isRealmBoss()) { super.tickDeath(); return; }
+        deathTime = Math.min(DEATH_DURATION, deathTime + 1);
+        setDeltaMovement(Vec3.ZERO); setNoGravity(true);
+        if (!(level() instanceof ServerLevel level)) return;
+        int age = Math.min(DEATH_DURATION, dissolutionTicks() + 1);
+        entityData.set(DISSOLVE, age);
+        if (age < DEATH_DURATION) {
+            setPos(getX(), getY() + .008, getZ());
+            if (age % 40 == 0) level.playSound(null, blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1, 1.5F);
+            if (age > 80 && age % 4 == 0) level.sendParticles(ParticleTypes.END_ROD,
+                    getX(), getY()+1, getZ(), 3, .5, .8, .5, .04);
+            return;
+        }
+        if (!capeDropped) {
+            capeDropped = true;
+            var reward = spawnAtLocation(HerobrineVesselsModItems.HEROBRINE_CAPE.get());
+            if (reward != null) { reward.setExtendedLifetime(); reward.setInvulnerable(true); reward.setDeltaMovement(0, -.05, 0); }
+        }
+        RealmProgression.get(level.getServer()).godDied(this);
+        // Remain as an invisible, saved completion marker until progression finishes surviving reinforcements.
+        setInvisible(true);
+    }
+    @Override public void kill() { if (realmBoss) hurt(damageSources().genericKill(), getMaxHealth()); else beginWithdrawal(); }
     @Override public void setHealth(float health) {
-        if (initialized && (!Float.isFinite(health) || health<=0)) { beginWithdrawal(); return; }
+        if (realmBoss && initialized && !Float.isFinite(health)) return;
+        if (realmBoss && initialized && level() instanceof ServerLevel level && Float.isFinite(health)) health = Math.max(RealmProgression.get(level.getServer()).healthFloor(this), health);
+        if (!realmBoss && initialized && (!Float.isFinite(health) || health<=0)) { beginWithdrawal(); return; }
         super.setHealth(health);
     }
     @Override public void remove(RemovalReason reason) {
-        if (initialized && !finalRemoval && !level().isClientSide && (reason==RemovalReason.KILLED || reason==RemovalReason.DISCARDED)) { beginWithdrawal(); return; }
+        if (!realmBoss && initialized && !finalRemoval && !level().isClientSide && (reason==RemovalReason.KILLED || reason==RemovalReason.DISCARDED)) { beginWithdrawal(); return; }
         GodExecution.release(this);
         eventBar.removeAllPlayers();
         super.remove(reason);
     }
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putInt("GodDissolve", dissolutionTicks()); tag.putBoolean("GodCapeDropped", capeDropped);
+        tag.putBoolean("RealmBoss", realmBoss); tag.putInt("EliteSummonTicks", eliteSummonTicks);
+        tag.putBoolean("GodQuietArrival", quietArrival);
+        tag.putBoolean("GodPortalDeparture", obsidianDeparture);
         tag.putInt("GodEventAge",eventAge); tag.putInt("GodPhase",phase()); tag.putInt("GodDeparture",departureTicks); tag.putInt("GodAbility",abilityIndex);
         tag.putLong("GodArrivalAt", arrivalAt); tag.putLong("GodDeadline", eventDeadline); tag.putInt("GodDuration", eventDuration);
         tag.putInt("GodPreludeDuration", preludeDuration);
         if(anchor!=null) {tag.putDouble("GodAnchorX",anchor.x);tag.putDouble("GodAnchorY",anchor.y);tag.putDouble("GodAnchorZ",anchor.z);}
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
+        realmBoss = tag.getBoolean("RealmBoss"); entityData.set(REALM_BOSS, realmBoss); eliteSummonTicks = tag.getInt("EliteSummonTicks");
+        entityData.set(DISSOLVE, tag.getInt("GodDissolve")); capeDropped = tag.getBoolean("GodCapeDropped");
+        quietArrival = tag.getBoolean("GodQuietArrival");
+        obsidianDeparture = tag.getBoolean("GodPortalDeparture");
         super.readAdditionalSaveData(tag);
+        if (realmBoss) setInvulnerable(false);
         eventAge=tag.getInt("GodEventAge");entityData.set(PHASE,tag.contains("GodPhase") ? tag.getInt("GodPhase") : -1);departureTicks=tag.getInt("GodDeparture");abilityIndex=tag.getInt("GodAbility");
         arrivalAt=tag.contains("GodArrivalAt") ? tag.getLong("GodArrivalAt") : -1;
         eventDuration=tag.contains("GodDuration") ? tag.getInt("GodDuration") : 1800;

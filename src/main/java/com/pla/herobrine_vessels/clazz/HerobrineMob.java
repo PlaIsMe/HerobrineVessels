@@ -1,4 +1,5 @@
 package com.pla.herobrine_vessels.clazz;
+import com.pla.herobrine_vessels.world.RealmProgression;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.herobrine_vessels.entity.goal.FollowInvasionLeaderGoal;
 
@@ -214,6 +215,10 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
 
     public int getState() {
         return this.state;
+    }
+
+    @Override public boolean shouldIgnoreBurstProtection(LivingEntity self, DamageSource source) {
+        return RealmProgression.inRealm(this) || BurstProtectEntity.super.shouldIgnoreBurstProtection(self, source);
     }
 
     public void setState(int state) {
@@ -1058,6 +1063,31 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         this.state = 2;
     }
 
+    /** Realm guardians arrive already released, without sacrifice, transformation or extra healers. */
+    public void enterRealmSecondForm() {
+        this.setState(2);
+        this.setNeverRecall(true);
+        if (this.getPersistentData().getBoolean("RealmSecondFormEquipped")) return;
+        ItemStack weapon = ItemStack.EMPTY;
+        if (this instanceof AegisHerobrineEntity) weapon = new ItemStack(HerobrineVesselsModItems.ENDER_AEGIS.get());
+        else if (this instanceof SwordsmanHerobrineEntity) weapon = new ItemStack(HerobrineVesselsModItems.DEMONIAC_VOLTAGE_REAVER.get());
+        else if (this instanceof GlaiveHerobrineEntity) weapon = new ItemStack(HerobrineVesselsModItems.ENDER_GLAIVE.get());
+        else if (this instanceof ReaperHerobrineEntity) weapon = new ItemStack(HerobrineVesselsModItems.ENDER_SLAYER_SCYTHE.get());
+        else if (this instanceof SledgehammerHerobrineEntity) weapon = new ItemStack(HerobrineVesselsModItems.OBSIDIAN_SLEDGEHAMMER.get());
+        else if (this instanceof ShadowHerobrineEntity shadow) {
+            weapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_PILLAR.get());
+            shadow.setSummonDarkObCooldown(0);
+        }
+        if (!weapon.isEmpty()) {
+            weapon.enchant(Enchantments.SHARPNESS, this instanceof ShadowHerobrineEntity ? 5 : 3);
+            weapon.enchant(Enchantments.SWEEPING_EDGE, this instanceof ShadowHerobrineEntity ? 5 : 3);
+            weapon.enchant(Enchantments.KNOCKBACK, 3);
+            weapon.getOrCreateTag().putBoolean("SecondForm", true);
+            this.setItemInHand(InteractionHand.MAIN_HAND, weapon);
+        }
+        this.getPersistentData().putBoolean("RealmSecondFormEquipped", true);
+    }
+
     private void recoverAfterHealing() {
         this.setHealingCooldown();
         this.healing = false;
@@ -1420,6 +1450,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
 
     public void summonClonesForNextStage() {
+        if (RealmProgression.inRealm(this)) return;
         if (!(this.level() instanceof ServerLevel server)) return;
 
         final float yaw = this.getYRot();

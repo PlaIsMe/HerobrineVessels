@@ -13,9 +13,30 @@ public class HerobrineVesselsConfig {
     public static ForgeConfigSpec.ConfigValue<Integer> HEROBRINE_RECALL_MAX_TIME;
     public static ForgeConfigSpec.DoubleValue GOD_EVENT_MIN_MINUTES;
     public static ForgeConfigSpec.DoubleValue GOD_EVENT_MAX_MINUTES;
+    public static ForgeConfigSpec.DoubleValue REALM_VULNERABILITY_DAYS;
+    public static ForgeConfigSpec.DoubleValue GOD_ARRIVAL_CHECK_MINUTES;
+    public static ForgeConfigSpec.DoubleValue GOD_ARRIVAL_CHANCE;
+    public static ForgeConfigSpec.DoubleValue REALM_GOD_HEALTH;
+    public static ForgeConfigSpec.DoubleValue GOD_STALKING_MIN_MINUTES;
+    public static ForgeConfigSpec.DoubleValue GOD_STALKING_MAX_MINUTES;
+    public static ForgeConfigSpec.DoubleValue GOD_STALKING_CHANCE;
     public static ForgeConfigSpec.ConfigValue<List<? extends String>> LOW_HEROBRINE_CLONE_WEAPONS;
 
     static {
+        GOD_STALKING_MIN_MINUTES = BUILDER.comment("Minimum in-game minutes between harmless sky-sighting rolls. Independent of difficulty; disabled while Herobrine is defeated.")
+                .defineInRange("godStalkingMinMinutes", 3D, .1D, 1440D);
+        GOD_STALKING_MAX_MINUTES = BUILDER.comment("Maximum in-game minutes between harmless sky-sighting rolls.")
+                .defineInRange("godStalkingMaxMinutes", 7D, .1D, 1440D);
+        GOD_STALKING_CHANCE = BUILDER.comment("Chance per sky-sighting roll. Zero disables sightings. Never spawns during a God arrival or realm battle.")
+                .defineInRange("godStalkingChance", .5D, 0D, 1D);
+        REALM_VULNERABILITY_DAYS = BUILDER.comment("Real-life days after a successful realm escape during which Herobrine may arrive. Includes server downtime. Failed fights do not reset this deadline.")
+                .defineInRange("realmVulnerabilityDays", 3.0D, 0.001D, 365.0D);
+        GOD_ARRIVAL_CHECK_MINUTES = BUILDER.comment("Real-time minutes between natural arrival rolls while the vulnerability window is open.")
+                .defineInRange("godArrivalCheckMinutes", 10.0D, 0.1D, 1440.0D);
+        GOD_ARRIVAL_CHANCE = BUILDER.comment("Chance per arrival check. A roll may fail; an arrival is not guaranteed before the window expires.")
+                .defineInRange("godArrivalChance", 0.15D, 0.0D, 1.0D);
+        REALM_GOD_HEALTH = BUILDER.comment("Herobrine's total health across the seven realm boss stages.")
+                .defineInRange("realmGodHealth", 1400.0D, 70.0D, 100000.0D);
         GOD_EVENT_MIN_MINUTES = BUILDER.comment("Minimum duration of the original Herobrine event, in minutes. Fractional minutes are allowed.")
                 .defineInRange("godEventMinMinutes", 5D, 0.25D, 60.0D);
         GOD_EVENT_MAX_MINUTES = BUILDER.comment("Maximum duration of the original Herobrine event, in minutes. Fractional minutes are allowed.")
@@ -49,7 +70,7 @@ public class HerobrineVesselsConfig {
                         "annoyinglib:diamond_sabre",
                         "annoyinglib:diamond_longsword",
                         "annoyinglib:diamond_chipped_longsword",
-                        "legendary_npcs:paladin_sword",
+                        "player_npc_factions:paladin_sword",
                         "annoyinglib:diamond_greataxe",
                         "annoyinglib:diamond_armblade",
                         "annoyinglib:diamond_sickle",

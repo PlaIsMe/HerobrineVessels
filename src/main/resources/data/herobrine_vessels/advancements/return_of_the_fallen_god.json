@@ -1,0 +1,23 @@
+{
+  "parent": "herobrine_vessels:herobrine_godslayer",
+  "display": {
+    "icon": {
+      "item": "annoyinglib:enchanted_totem_of_undying"
+    },
+    "title": {
+      "translate": "advancements.herobrine_vessels.return_of_the_fallen_god.title"
+    },
+    "description": {
+      "translate": "advancements.herobrine_vessels.return_of_the_fallen_god.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

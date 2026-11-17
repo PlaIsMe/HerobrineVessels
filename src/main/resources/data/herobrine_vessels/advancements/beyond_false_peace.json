@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "annoyinglib:enchanted_totem_of_undying"
+    },
+    "title": {
+      "translate": "advancements.herobrine_vessels.beyond_false_peace.title"
+    },
+    "description": {
+      "translate": "advancements.herobrine_vessels.beyond_false_peace.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true,
+    "background": "minecraft:textures/block/obsidian.png"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

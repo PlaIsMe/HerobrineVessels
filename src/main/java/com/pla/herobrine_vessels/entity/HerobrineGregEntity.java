@@ -6,7 +6,7 @@ import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasionArrival;
 import com.pla.annoyinglib.compat.VillagerKingdom;
 import com.pla.annoyinglib.compat.MobSupremacy;
-import com.pla.annoyinglib.compat.LegendaryNpcs;
+import com.pla.annoyinglib.compat.PlayerNpcFactions;
 
 import com.pla.herobrine_vessels.compat.HerobrineSmartNpcCompat;
 
@@ -942,10 +942,10 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
             HerobrineSmartNpcCompat.gregAvoid(this);
         }
         this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, 12.0F, 1.0D, 1.35D));
-        { if (ModList.get().isLoaded("legendary_npcs")) LegendaryNpcs.addGregAvoidSteveEntity(this); }
-        { if (ModList.get().isLoaded("legendary_npcs")) LegendaryNpcs.addGregAvoidAlexEntity(this); }
-        { if (ModList.get().isLoaded("legendary_npcs")) LegendaryNpcs.addGregAvoidJevEntity(this); }
-        { if (ModList.get().isLoaded("legendary_npcs")) LegendaryNpcs.addGregAvoidChrisEntity(this); }
+        { if (ModList.get().isLoaded("player_npc_factions")) PlayerNpcFactions.addGregAvoidSteveEntity(this); }
+        { if (ModList.get().isLoaded("player_npc_factions")) PlayerNpcFactions.addGregAvoidAlexEntity(this); }
+        { if (ModList.get().isLoaded("player_npc_factions")) PlayerNpcFactions.addGregAvoidJevEntity(this); }
+        { if (ModList.get().isLoaded("player_npc_factions")) PlayerNpcFactions.addGregAvoidChrisEntity(this); }
         { if (ModList.get().isLoaded("mob_supremacy")) MobSupremacy.addGregAvoidBlueDemonEntity(this); }
         { if (ModList.get().isLoaded("mob_supremacy")) MobSupremacy.addGregAvoidBbqEntity(this); }
 

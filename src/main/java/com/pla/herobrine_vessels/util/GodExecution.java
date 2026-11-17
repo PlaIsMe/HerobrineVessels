@@ -6,9 +6,12 @@ import com.pla.annoyinglib.rig.RigColliderAnchor;
 import com.pla.annoyinglib.rig.RigStunnableEntity;
 import com.pla.annoyinglib.rig.pose.RigPoseSampler;
 import com.pla.herobrine_vessels.HerobrineVessels;
+import com.pla.herobrine_vessels.world.RealmProgression;
+import com.pla.herobrine_vessels.config.HerobrineVesselsConfig;
 import com.pla.herobrine_vessels.entity.HerobrineEntity;
+import com.pla.herobrine_vessels.clazz.NullWeapon;
+import com.pla.annoyinglib.compat.SmartNpc;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -16,8 +19,11 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.ModList;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -45,6 +51,32 @@ public final class GodExecution {
             if (hold.god != god) return false;
             stop(hold); return true;
         });
+    }
+
+    /** Possession replaces an actual lethal outcome, after vanilla totem protection has run. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onKilledTarget(LivingDeathEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (event.isCanceled() || victim.level().isClientSide || victim.isRemoved() || victim.getHealth() > 0) return;
+        if (!(victim instanceof ServerPlayer)
+                && !(ModList.get().isLoaded("smart_npc") && SmartNpc.isSmartNpc(victim))) return;
+        if (victim instanceof Player player && (player.isCreative() || player.isSpectator())) return;
+        var attacker = event.getSource().getEntity();
+        HerobrineEntity god = attacker instanceof HerobrineEntity owner ? owner
+                : attacker instanceof NullWeapon weapon ? weapon.getGodSummoner() : null;
+        if (god == null || !god.isAlive() || god.phase() != 1 || RealmProgression.inRealm(god)
+                || god.getRandom().nextDouble() >= HerobrineVesselsConfig.HEROBRINE_POSSESS_RATE.get()) return;
+        // The death callback precedes vanilla death/loot. Temporarily revive only to let the
+        // existing possession path transfer the living player's inventory and session safely.
+        float health = victim.getHealth();
+        boolean possessed = false;
+        victim.setHealth(1);
+        try {
+            possessed = HerobrineEntity.possessTarget(god, victim);
+            if (possessed) event.setCanceled(true);
+        } finally {
+            if (!possessed) victim.setHealth(health);
+        }
     }
 
     private static void stop(Hold hold) {
@@ -94,8 +126,8 @@ public final class GodExecution {
             }
             if (elapsed == 26) {
                 victim.invulnerableTime = 0;
-                // A completed neck crack is an execution; retain normal death events and killer credit.
-                victim.hurt(new DamageSource(god.damageSources().genericKill().typeHolder(), god), Float.MAX_VALUE);
+                victim.hurt(god.damageSources().mobAttack(god), 8);
+                stop(hold); iterator.remove();
             }
         }
     }

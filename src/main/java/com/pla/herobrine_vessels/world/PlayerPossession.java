@@ -15,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.*;
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
+import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -80,7 +81,7 @@ public final class PlayerPossession extends SavedData {
         static Session load(CompoundTag tag) {
             Session session = new Session();
             session.player = tag.getUUID("Player"); session.vessel = tag.getUUID("Vessel");
-            session.dimension = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(tag.getString("Dimension")));
+            session.dimension = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(tag.getString("Dimension")));
             session.position = new Vec3(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z"));
             session.originalMode = GameType.byId(tag.getInt("Mode"));
             session.selected = Math.max(0, Math.min(8, tag.getInt("Selected")));
@@ -203,7 +204,7 @@ public final class PlayerPossession extends SavedData {
         // Always drop transferred cargo, independent of keepInventory and mobLoot.
         for (int i=0; i<session.inventory.size(); i++) {
             ItemStack stack=session.inventory.set(i,ItemStack.EMPTY);
-            if (stack.isEmpty()) continue;
+            if (stack.isEmpty() || session.dimension == VesselsRealm.KEY) continue;
             ItemEntity item=new ItemEntity(level,session.position.x,session.position.y+0.25,session.position.z,stack);
             item.setDefaultPickUpDelay(); level.addFreshEntity(item);
         }
@@ -224,10 +225,25 @@ public final class PlayerPossession extends SavedData {
             if (level != null) player.teleportTo(level,session.position.x,session.position.y,session.position.z,player.getYRot(),player.getXRot());
             if (!player.isCreative()) player.setGameMode(session.originalMode==GameType.SPECTATOR ? GameType.SURVIVAL : session.originalMode);
         });
+        if (!die) syncActiveEffects(player);
         if (die && player.isAlive()) {
             player.invulnerableTime=0;
             player.hurt(player.damageSources().genericKill(),Float.MAX_VALUE);
         }
+    }
+
+    /** Command-style dimension teleports rebuild the client player without resending its effects. */
+    private static void syncActiveEffects(ServerPlayer player) {
+        // Send the authoritative instances without removing/reapplying them on the server:
+        // infinite durations, hidden icons, effect chains and attribute modifiers stay intact.
+        for (var effect : player.getActiveEffects())
+            player.connection.send(new ClientboundUpdateMobEffectPacket(player.getId(), effect));
+    }
+
+    @SubscribeEvent public static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player
+                && (event.getFrom() == VesselsRealm.KEY || event.getTo() == VesselsRealm.KEY || isPossessed(player)))
+            syncActiveEffects(player);
     }
 
     /** Only the packet sender's own session may be released. */
@@ -245,12 +261,23 @@ public final class PlayerPossession extends SavedData {
     }
 
     /** This item is checked only for a voluntary release, never for ordinary death. */
-    private boolean restoreWithTotem(ServerPlayer player, Session session, Mob clone) {
+    public static void restoreAfterVictory(ServerPlayer player) {
+        PlayerPossession data = get(player.server);
+        Session session = data.sessions.get(player.getUUID());
+        if (session == null) return;
+        ServerLevel level = player.server.getLevel(session.dimension);
+        if (level == null) return;
+        level.getChunkAt(BlockPos.containing(session.position));
+        if (level.getEntity(session.vessel) instanceof Mob clone) data.restore(player, session, clone, false);
+    }
+
+    private boolean restoreWithTotem(ServerPlayer player, Session session, Mob clone) { return restore(player, session, clone, true); }
+    private boolean restore(ServerPlayer player, Session session, Mob clone, boolean consumeTotem) {
         snapshot(session, clone);
         ItemStack totem = session.inventory.stream().filter(stack -> stack.is(AnnoyingLibModItems.ENCHANTED_TOTEM_OF_UNDYING.get()))
                 .findFirst().orElse(ItemStack.EMPTY);
-        if (totem.isEmpty()) return false;
-        totem.shrink(1);
+        if (consumeTotem && totem.isEmpty()) return false;
+        if (consumeTotem) totem.shrink(1);
         // Remove ownership before the outgoing vessel is discarded: no cargo drops or death event.
         sessions.remove(session.player); setDirty();
         for (EquipmentSlot slot : EquipmentSlot.values()) clone.setItemSlot(slot, ItemStack.EMPTY);
@@ -275,7 +302,9 @@ public final class PlayerPossession extends SavedData {
         HerobrineTransformation.begin(clone, player);
         player.connection.send(new ClientboundEntityEventPacket(player, (byte)35));
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1, 1);
+        boolean bossEntry = clone.getPersistentData().getBoolean(RealmProgression.BOSS_ENTRY);
         clone.discard();
+        if (consumeTotem) RealmProgression.restored(player, bossEntry);
         return true;
     }
 
@@ -311,6 +340,7 @@ public final class PlayerPossession extends SavedData {
         if (player != null) {
             change(player, () -> player.teleportTo(realm, destination.x, destination.y, destination.z, player.getYRot(), 0));
             send(player, vessel.getId());
+            RealmCinematicShots.send(player, vessel, destination.add(0, 1, 0), 1, 160);
         }
         return true;
     }

@@ -16,6 +16,8 @@ import com.pla.herobrine_vessels.entity.HerobrineCloneEntity;
 import com.pla.herobrine_vessels.entity.HerobrineDragonEntity;
 import com.pla.herobrine_vessels.entity.HerobrineGregEntity;
 import com.pla.herobrine_vessels.entity.HerobrineEntity;
+import com.pla.herobrine_vessels.entity.GodHandObsidianEntity;
+import com.pla.herobrine_vessels.entity.HerobrineWatcherEntity;
 import com.pla.herobrine_vessels.entity.VesselColossusEntity;
 import com.pla.herobrine_vessels.entity.VesselSpikeEntity;
 import com.pla.herobrine_vessels.entity.InfectedChrisEntity;
@@ -68,6 +70,8 @@ public class HerobrineVesselsModEntities {
                     .clientTrackingRange(192).updateInterval(1).noSave().fireImmune());
 
     public static final RegistryObject<EntityType<HerobrineEntity>> HEROBRINE = register("herobrine", Builder.<HerobrineEntity>of(HerobrineEntity::new, MobCategory.CREATURE).fireImmune().sized(0.6F, 1.8F).clientTrackingRange(128).updateInterval(1));
+    public static final RegistryObject<EntityType<GodHandObsidianEntity>> GOD_HAND_OBSIDIAN = register("god_hand_obsidian", Builder.<GodHandObsidianEntity>of(GodHandObsidianEntity::new, MobCategory.MISC).fireImmune().sized(.5F,.5F).clientTrackingRange(96).updateInterval(1));
+    public static final RegistryObject<EntityType<HerobrineWatcherEntity>> HEROBRINE_WATCHER = register("herobrine_watcher", Builder.<HerobrineWatcherEntity>of(HerobrineWatcherEntity::new, MobCategory.MISC).fireImmune().sized(.6F, 1.8F).clientTrackingRange(96).updateInterval(1));
 
     public static final RegistryObject<EntityType<InfectedTheMostMoistBurrit0Entity>> INFECTED_THEMOSTMOISTBURRIT0 = register("infected_the_most_moist_burrit0", Builder.<InfectedTheMostMoistBurrit0Entity>of(InfectedTheMostMoistBurrit0Entity::new, MobCategory.MONSTER).setShouldReceiveVelocityUpdates(true).setTrackingRange(64).setUpdateInterval(3).setCustomClientFactory(InfectedTheMostMoistBurrit0Entity::new).sized(0.6F, 1.8F));
     public static final RegistryObject<EntityType<InfectedPlayerNpcEntity>> INFECTED_PLAYER_NPC = register("infected_player_npc", Builder.<InfectedPlayerNpcEntity>of(InfectedPlayerNpcEntity::new, MobCategory.CREATURE).setShouldReceiveVelocityUpdates(true).setTrackingRange(64).setUpdateInterval(3).setCustomClientFactory(InfectedPlayerNpcEntity::new).sized(0.6F, 1.8F));
@@ -185,6 +189,7 @@ public class HerobrineVesselsModEntities {
         entityAttributeCreationEvent.put(HerobrineVesselsModEntities.SHADOW_HEROBRINE_CLONE.get(), ShadowHerobrineCloneEntity.createAttributes().build());
         entityAttributeCreationEvent.put(HerobrineVesselsModEntities.TRANSPORTER_HEROBRINE_CLONE.get(), TransporterHerobrineCloneEntity.createAttributes().build());
         entityAttributeCreationEvent.put(HerobrineVesselsModEntities.HEROBRINE_7.get(), Herobrine7Entity.createAttributes().build());
+        entityAttributeCreationEvent.put(HerobrineVesselsModEntities.HEROBRINE_WATCHER.get(), HerobrineWatcherEntity.createAttributes().build());
 
         entityAttributeCreationEvent.put(HerobrineVesselsModEntities.INFECTED_CHRIS.get(), InfectedChrisEntity.createAttributes().build());
         entityAttributeCreationEvent.put(HerobrineVesselsModEntities.ARMORED_HEROBRINE.get(), ArmoredHerobrineEntity.createAttributes().build());

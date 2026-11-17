@@ -22,10 +22,10 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.Comparator;
 import java.util.stream.StreamSupport;
 
-/** Opaque black foundation with nearby entity reflections projected onto its surface. */
+/** Opaque charcoal-black foundation with nearby entity reflections projected onto its surface. */
 @Mod.EventBusSubscriber(modid=HerobrineVessels.MOD_ID,value=Dist.CLIENT)
 public final class VesselsRealmRenderer {
-    private static final ResourceLocation SKY = new ResourceLocation("herobrine_vessels","textures/environment/vessels_sky.png");
+    private static final ResourceLocation SKY = ResourceLocation.fromNamespaceAndPath("herobrine_vessels","textures/environment/vessels_sky.png");
     private static boolean reflecting;
     private VesselsRealmRenderer() {}
 
@@ -85,7 +85,8 @@ public final class VesselsRealmRenderer {
         b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_COLOR);
         float y=(float)(VesselsRealm.FLOOR_Y+0.001-camera.y);
         for(float[] point:new float[][]{{-512,-512},{512,-512},{512,512},{-512,512}})
-            b.vertex(pose.last().pose(),point[0],y,point[1]).color(0,0,0,255).endVertex();
+            // A faint violet-black bounce separates black attacks from the floor, without exposing bedrock.
+            b.vertex(pose.last().pose(),point[0],y,point[1]).color(22,18,26,255).endVertex();
         BufferUploader.drawWithShader(b.end());
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
@@ -125,7 +126,9 @@ public final class VesselsRealmRenderer {
                 @Override public float[] getSunriseColor(float time,float partial) {return null;}
                 @Override public void adjustLightmapColors(net.minecraft.client.multiplayer.ClientLevel level, float partial,
                         float skyDarken, float flicker, float skyLight, int pixelX, int pixelY, org.joml.Vector3f colors) {
-                    colors.set(Math.max(colors.x, 0.52F), Math.max(colors.y, 0.44F), Math.max(colors.z, 0.46F));
+                    // Neutral fill preserves obsidian detail and skin tones beneath the red sky.
+                    // Client-side minimum also applies to worlds created with the older dimension settings.
+                    colors.set(Math.max(colors.x, 0.78F), Math.max(colors.y, 0.74F), Math.max(colors.z, 0.78F));
                 }
             });
         }

@@ -1,4 +1,5 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.herobrine_vessels.world.RealmProgression;
 import com.pla.herobrine_vessels.util.HerobrineTransformation;
 import com.pla.annoyinglib.compat.VillagerKingdom;
 import com.pla.annoyinglib.compat.MobSupremacy;
@@ -126,6 +127,7 @@ public class ArmoredHerobrineEntity extends HerobrineMob implements RollItemUser
     }
 
     public void die(@NotNull DamageSource damagesource) {
+        if (RealmProgression.normalRealmDeath(this)) { super.die(damagesource); return; }
         super.die(damagesource);
         if (this.level() instanceof ServerLevel serverLevel) {
             if (AnnoyingLibConfig.TURN_ON_NPC_VOICE.get()) {

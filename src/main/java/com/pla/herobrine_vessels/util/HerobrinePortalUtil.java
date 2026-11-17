@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.util;
 
+import com.pla.herobrine_vessels.world.RealmCinematicShots;
+
 import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 
 import com.pla.herobrine_vessels.entity.ShadowHerobrineEntity;
@@ -61,6 +63,7 @@ public class HerobrinePortalUtil {
     }
 
     public static <T extends LivingEntity> void sinkIntoGround(ServerLevel level, T entity, double speedPerTick) {
+        RealmCinematicShots.sinking(entity);
         double groundY = entity.getY();
         double targetY = groundY - 1.2;
 

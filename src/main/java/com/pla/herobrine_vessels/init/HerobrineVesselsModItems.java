@@ -2,6 +2,7 @@ package com.pla.herobrine_vessels.init;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
 
+import com.pla.herobrine_vessels.item.HerobrineCapeItem;
 import com.pla.herobrine_vessels.item.BedrockWeaponItem;
 import com.pla.herobrine_vessels.item.BrokenDiamondArmorItem;
 import com.pla.herobrine_vessels.item.DemoniacVoltageReaverBladeItem;
@@ -53,6 +54,7 @@ import java.util.function.Supplier;
 
 public class HerobrineVesselsModItems {
     public static final DeferredRegister<Item> REGISTRY = DeferredRegister.create(ForgeRegistries.ITEMS, HerobrineVessels.MOD_ID);
+    public static final RegistryObject<Item> HEROBRINE_CAPE = REGISTRY.register("herobrine_cape", HerobrineCapeItem::new);
     public static final RegistryObject<Item> HEROBRINE_7_SPAWN_EGG = registerSpawnEgg("herobrine_7_spawn_egg", HerobrineVesselsModEntities.HEROBRINE_7);
 
     private static RegistryObject<Item> registerSpawnEgg(String name, Supplier<? extends EntityType<? extends Mob>> entityType) {

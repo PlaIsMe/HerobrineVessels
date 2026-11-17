@@ -1,6 +1,6 @@
 package com.pla.herobrine_vessels.util;
+import com.pla.herobrine_vessels.world.RealmProgression;
 
-import com.pla.annoyinglib.entity.BlockProjectileEntity;
 import com.pla.annoyinglib.rig.RigAnimationId;
 import com.pla.annoyinglib.rig.RigAnimationSpecs;
 import com.pla.annoyinglib.rig.RigColliderAnchor;
@@ -11,6 +11,7 @@ import com.pla.herobrine_vessels.clazz.NullWeapon;
 import com.pla.herobrine_vessels.entity.BlackHoleEntity;
 import com.pla.herobrine_vessels.entity.VesselSpikeEntity;
 import com.pla.herobrine_vessels.entity.HerobrineEntity;
+import com.pla.herobrine_vessels.entity.GodHandObsidianEntity;
 import com.pla.herobrine_vessels.entity.VesselColossusEntity;
 import com.pla.herobrine_vessels.entity.PortalEntity;
 import com.pla.herobrine_vessels.item.TransporterFragmentItem;
@@ -35,6 +36,16 @@ import net.minecraftforge.network.PacketDistributor;
 public final class GodAbilities {
     private GodAbilities() {}
 
+    public static void handObsidian(ServerLevel level, HerobrineEntity god, LivingEntity primary, int mode, int duration) {
+        LivingEntity secondary = level.getEntitiesOfClass(LivingEntity.class, god.getBoundingBox().inflate(32),
+                e -> e != primary && god.validVictim(e)).stream().min(java.util.Comparator.comparingDouble(god::distanceToSqr)).orElse(primary);
+        for (boolean left : new boolean[]{true, false}) {
+            GodHandObsidianEntity hand = HerobrineVesselsModEntities.GOD_HAND_OBSIDIAN.get().create(level);
+            if (hand == null) continue;
+            hand.begin(god, left ? primary : secondary, left, mode, duration); level.addFreshEntity(hand);
+        }
+    }
+
     public static void portal(ServerLevel level, Vec3 at) {
         HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.NEAR.with(() ->
                 new PacketDistributor.TargetPoint(at.x, at.y, at.z, 96, level.dimension())),
@@ -45,7 +56,7 @@ public final class GodAbilities {
         if (!level.hasChunkAt(BlockPos.containing(destination))
                 || !level.getWorldBorder().isWithinBounds(BlockPos.containing(destination))
                 || !level.noCollision(god, god.getBoundingBox().move(destination.subtract(god.position())))) return false;
-        if (TransporterFragmentItem.spawnLinkedPortalPair(level, god, god.position(), destination) != 2) return false;
+        if (!RealmProgression.inRealm(god) && TransporterFragmentItem.spawnLinkedPortalPair(level, god, god.position(), destination) != 2) return false;
         PortalEntity.markTeleportCooldown(god);
         god.teleportTo(destination.x, destination.y, destination.z);
         god.setDeltaMovement(Vec3.ZERO);
@@ -73,23 +84,6 @@ public final class GodAbilities {
                     }
                 };
             }
-        }
-    }
-
-    public static void skyVolley(ServerLevel level, HerobrineEntity god, LivingEntity target) {
-        Vec3 aim = target.position().add(0, target.getBbHeight() * .5, 0);
-        Vec3 origin = aim.add((god.getRandom().nextDouble() - .5) * 16, 24 + god.getRandom().nextInt(12),
-                (god.getRandom().nextDouble() - .5) * 16);
-        origin = new Vec3(origin.x, Math.min(level.getMaxBuildHeight() - 2, origin.y), origin.z);
-        if (!level.hasChunkAt(BlockPos.containing(origin)) || !level.getWorldBorder().isWithinBounds(BlockPos.containing(origin))) return;
-        Vec3 direction = aim.subtract(origin).normalize();
-        for (int i = 0; i < 3; i++) {
-            BlockProjectileEntity projectile = new BlockProjectileEntity(level, god,
-                    HerobrineVesselsModBlocks.SHADOW_OBSIDIAN_BLOCK.get().defaultBlockState());
-            Vec3 from = origin.subtract(direction.scale(i));
-            projectile.setPos(from.x, from.y, from.z);
-            projectile.setDeltaMovement(direction.scale(2.5));
-            level.addFreshEntity(projectile);
         }
     }
 
@@ -156,6 +150,7 @@ public final class GodAbilities {
     }
 
     public static void clones(ServerLevel level, HerobrineEntity god, LivingEntity target) {
+        if (RealmProgression.inRealm(god)) return;
         int active = level.getEntitiesOfClass(LivingEntity.class, god.getBoundingBox().inflate(128),
                 e -> e.getPersistentData().hasUUID("GodSupportOwner")
                         && e.getPersistentData().getUUID("GodSupportOwner").equals(god.getUUID())).size();
@@ -179,7 +174,8 @@ public final class GodAbilities {
     public static void dismiss(ServerLevel level, HerobrineEntity god) {
         // Only temporary weapons/effects; possessed entities and legacy block lifetimes are untouched.
         for (Entity entity : level.getAllEntities()) {
-            if (entity instanceof NullWeapon weapon && weapon.isGodSummon(god)
+            if (entity instanceof GodHandObsidianEntity hand && hand.ownedBy(god)
+                    || entity instanceof NullWeapon weapon && weapon.isGodSummon(god)
                     || entity instanceof VesselSpikeEntity spike && spike.isOwnedBy(god)
                     || entity instanceof VesselColossusEntity colossus && colossus.isOwnedBy(god)
                     || entity instanceof PortalEntity portal && god.getUUID().equals(portal.getOwnerUUID())

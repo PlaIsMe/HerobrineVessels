@@ -1,4 +1,5 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.herobrine_vessels.util.CapeCombat;
 
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModParticleTypes;
@@ -256,6 +257,7 @@ public class BlackHoleEntity extends Entity {
         if (!target.isAlive() || target.isSpectator()) return false;
         if (target == owner) return false;
         if (target instanceof Player player && player.isCreative()) return false;
+        if (owner instanceof Player) return CapeCombat.canHit(owner, target);
         return owner == null || (!owner.isAlliedTo(target) && !target.isAlliedTo(owner));
     }
 

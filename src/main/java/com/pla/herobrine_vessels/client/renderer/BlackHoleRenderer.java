@@ -5,6 +5,7 @@ import com.pla.herobrine_vessels.HerobrineVessels;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.pla.herobrine_vessels.entity.BlackHoleEntity;
+import com.pla.herobrine_vessels.world.VesselsRealm;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -26,6 +27,8 @@ public class BlackHoleRenderer extends EntityRenderer<BlackHoleEntity> {
     private static final ResourceLocation CENTRE_TEXTURE = ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "textures/entities/black_hole/centre.png");
     private static final RenderType RAY_RENDER_TYPE = BlackHoleRenderTypes.darkness(RAY_TEXTURE);
     private static final RenderType CENTRE_RENDER_TYPE = BlackHoleRenderTypes.darkness(CENTRE_TEXTURE);
+    private static final ResourceLocation RIM_TEXTURE = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/block/white_concrete.png");
+    private static final RenderType RIM_RENDER_TYPE = RenderType.entityTranslucentEmissive(RIM_TEXTURE);
     private static final int RAY_COUNT = 30;
     private static final float INNER_RADIUS = 0.035F;
 
@@ -52,9 +55,33 @@ public class BlackHoleRenderer extends EntityRenderer<BlackHoleEntity> {
         }
         this.renderRays(entity, partialTick, poseStack, bufferSource, 255);
         this.renderCentre(poseStack, bufferSource, 255);
+        if (entity.level().dimension() == VesselsRealm.KEY) renderRealmRim(entity, partialTick, poseStack, bufferSource);
         poseStack.popPose();
 
         super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+    }
+
+    /** A narrow lensing edge reveals the silhouette on the dark realm floor; the core stays black. */
+    private void renderRealmRim(BlackHoleEntity entity, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+        poseStack.pushPose();
+        poseStack.mulPose(entityRenderDispatcher.cameraOrientation());
+        VertexConsumer out = buffers.getBuffer(RIM_RENDER_TYPE);
+        PoseStack.Pose pose = poseStack.last();
+        float pulse = 0.96F + 0.04F * Mth.sin((entity.tickCount + partialTick) * 0.08F);
+        for (int i = 0; i < 48; i++) {
+            float a = i * Mth.TWO_PI / 48, b = (i + 1) * Mth.TWO_PI / 48;
+            rimVertex(out, pose, a, .76F, (int)(170 * pulse));
+            rimVertex(out, pose, b, .76F, (int)(170 * pulse));
+            rimVertex(out, pose, b, .94F, 0);
+            rimVertex(out, pose, a, .94F, 0);
+        }
+        poseStack.popPose();
+    }
+
+    private static void rimVertex(VertexConsumer out, PoseStack.Pose pose, float angle, float radius, int alpha) {
+        out.vertex(pose.pose(), Mth.cos(angle) * radius, Mth.sin(angle) * radius, .01F)
+                .color(128, 96, 164, alpha).uv(.5F, .5F).overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0, 0, 1).endVertex();
     }
 
     private void renderRays(BlackHoleEntity entity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int alpha) {
