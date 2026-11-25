@@ -1,13 +1,19 @@
 package com.pla.herobrine_vessels.item;
 
+import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
+import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
+import com.pla.herobrine_vessels.network.ClientboundEnderEyePillars;
+import com.pla.herobrine_vessels.util.ShadowPillarFormation;
+import com.pla.herobrine_vessels.entity.GodHandObsidianEntity;
+import com.pla.herobrine_vessels.util.CapeCombat;
 
 import com.pla.annoyinglib.entity.BlockProjectileEntity;
 import com.pla.annoyinglib.task.DelayedTask;
 import com.pla.annoyinglib.util.VanillaWeaponAbilityUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -19,11 +25,24 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
+
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
+import java.util.WeakHashMap;
 
+@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
 public class HerobrineEnderEyeItem extends Item {
+    private static final Set<LivingEntity> PILLAR_WINDUP = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<ServerPlayer> PREVIEW_COOLDOWN = Collections.newSetFromMap(new WeakHashMap<>());
     public static final int VANILLA_PILLAR_COOLDOWN_TICKS = 20 * 10;
     public static final int VANILLA_MACHINE_GUN_COOLDOWN_TICKS = 20 * 60;
 
@@ -71,47 +90,76 @@ public class HerobrineEnderEyeItem extends Item {
     }
 
     public static void spawnAndShootDarkObPillars(ServerLevel level, LivingEntity shooter, int delayTicks) {
-        BlockState block = Objects.requireNonNull(HerobrineVesselsModBlocks.SHADOW_OBSIDIAN_SHORT_PILLAR.get()).defaultBlockState();
-
-        final double lateral = 2.0;
-        final double sideY   = 0.0;
-        final double upY     = 2.0;
-
-        Vec3 eye = shooter.getEyePosition(1.0F);
-        Vec3 look = shooter.getViewVector(1.0F);
-        Vec3 horiz = new Vec3(look.x, 0.0, look.z);
-
-        if (horiz.lengthSqr() < 1.0e-6) {
-            float yaw = shooter.getYRot() * ((float)Math.PI / 180F);
-            horiz = new Vec3(-Mth.sin(yaw), 0.0, Mth.cos(yaw));
-        }
-        Vec3 upAxis = new Vec3(0, 1, 0);
-        Vec3 rightAxis = horiz.cross(upAxis).normalize();
-        Vec3 leftAxis  = rightAxis.scale(-1);
-
-        Vec3 upPos = eye.add(0.0, upY, 0.0);
-        Vec3 leftPos = eye.add(leftAxis.scale(lateral)).add(0.0, sideY, 0.0);
-        Vec3 rightPos = eye.add(rightAxis.scale(lateral)).add(0.0, sideY, 0.0);
-
-        BlockProjectileEntity up = makeFloating(level, shooter, block, upPos.x, upPos.y, upPos.z);
-        BlockProjectileEntity left = makeFloating(level, shooter, block, leftPos.x, leftPos.y, leftPos.z);
-        BlockProjectileEntity right = makeFloating(level, shooter, block, rightPos.x, rightPos.y, rightPos.z);
-
+        if (!PILLAR_WINDUP.add(shooter)) return;
+        boolean extend = shooter instanceof Player player && player.isShiftKeyDown();
         new DelayedTask(delayTicks) {
             @Override public void run() {
-                if (!shooter.isAlive()) {
-                    if (up != null && up.isAlive()) up.discard();
-                    if (left != null && left.isAlive()) left.discard();
-                    if (right != null && right.isAlive()) right.discard();
-                    return;
-                }
-
-                Vec3 to = lookTarget(shooter, 16.0);
-                shootOne(up,   to, 2.0F);
-                shootOne(left, to, 2.0F);
-                shootOne(right,to, 2.0F);
+                PILLAR_WINDUP.remove(shooter);
+                if (!shooter.isAlive() || shooter.isRemoved() || shooter.level() != level) return;
+                launchPillars(level, shooter, extend);
             }
         };
+    }
+
+    private static void launchPillars(ServerLevel level, LivingEntity shooter, boolean extend) {
+        Vec3 eye = shooter.getEyePosition();
+        Vec3 look = shooter.getLookAngle();
+        if (extend) {
+            Vec3 end = eye.add(look.scale(24));
+            Vec3 aim = level.getEntitiesOfClass(LivingEntity.class, shooter.getBoundingBox().expandTowards(look.scale(24)).inflate(1),
+                            enemy -> CapeCombat.canHit(shooter, enemy) && shooter.hasLineOfSight(enemy)
+                                    && enemy.getBoundingBox().inflate(.65).clip(eye, end).isPresent())
+                    .stream().min(Comparator.comparingDouble(shooter::distanceToSqr))
+                    .map(enemy -> enemy.getBoundingBox().getCenter()).orElse(end);
+            for (ShadowPillarFormation slot : ShadowPillarFormation.values()) {
+                GodHandObsidianEntity.thrustFrom(level, shooter, slot.position(shooter, 1.0F), aim, 1);
+            }
+            return;
+        }
+
+        Vec3 aim = eye.add(look.scale(16));
+        BlockState block = HerobrineVesselsModBlocks.SHADOW_OBSIDIAN_SHORT_PILLAR.get().defaultBlockState();
+        for (ShadowPillarFormation slot : ShadowPillarFormation.values()) {
+            Vec3 origin = slot.position(shooter, 1.0F);
+            BlockProjectileEntity pillar = new BlockProjectileEntity(level, shooter, block);
+            pillar.setOwnerUUID(shooter.getUUID());
+            pillar.setPos(origin);
+            pillar.setDeltaMovement(aim.subtract(origin).normalize().scale(2.0));
+            level.addFreshEntity(pillar);
+        }
+    }
+
+    private static boolean previewCoolingDown(ServerPlayer player) {
+        return player.getCooldowns().isOnCooldown(HerobrineVesselsModItems.HEROBRINE_ENDER_EYE.get())
+                && !PILLAR_WINDUP.contains(player);
+    }
+
+    @SubscribeEvent
+    public static void syncPillarPreview(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        boolean cooldown = previewCoolingDown(player);
+        boolean changed = cooldown ? PREVIEW_COOLDOWN.add(player) : PREVIEW_COOLDOWN.remove(player);
+        if (changed) {
+            HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+                    new ClientboundEnderEyePillars(player.getId(), cooldown));
+        }
+    }
+
+    @SubscribeEvent
+    public static void syncPillarPreviewToTracker(PlayerEvent.StartTracking event) {
+        if (event.getEntity() instanceof ServerPlayer viewer && event.getTarget() instanceof ServerPlayer player
+                && previewCoolingDown(player)) {
+            HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> viewer),
+                    new ClientboundEnderEyePillars(player.getId(), true));
+        }
+    }
+
+    @SubscribeEvent
+    public static void syncPillarPreviewAfterTravel(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player),
+                    new ClientboundEnderEyePillars(player.getId(), previewCoolingDown(player)));
+        }
     }
 
     public static void startShadowObsidianMachineGun(ServerLevel level, Player player) {
@@ -128,29 +176,6 @@ public class HerobrineEnderEyeItem extends Item {
 
         remaining[0]--;
         new DelayedTask(1) { @Override public void run() { fireChainTick(level, player, remaining); } };
-    }
-
-    private static BlockProjectileEntity makeFloating(Level level, LivingEntity owner, BlockState block, double x, double y, double z) {
-        BlockProjectileEntity blockProjectileEntity = new BlockProjectileEntity(level, owner, block);
-        blockProjectileEntity.setNoGravity(true);
-        blockProjectileEntity.setNotReadyForShoot(true);
-        blockProjectileEntity.moveTo(x, y, z, 0.0F, 0.0F);
-        if (owner instanceof Player player) blockProjectileEntity.setOwnerUUID(player.getUUID());
-        level.addFreshEntity(blockProjectileEntity);
-        return blockProjectileEntity;
-    }
-
-    private static void shootOne(BlockProjectileEntity blockProjectileEntity, Vec3 to, double speed) {
-        if (blockProjectileEntity == null || !blockProjectileEntity.isAlive()) return;
-        Vec3 dir = to.subtract(blockProjectileEntity.position());
-        if (dir.lengthSqr() < 1.0e-6) dir = blockProjectileEntity.getLookAngle();
-        blockProjectileEntity.setNoGravity(false);
-        blockProjectileEntity.setDeltaMovement(dir.normalize().scale(speed));
-        blockProjectileEntity.setNotReadyForShoot(false);
-    }
-
-    private static Vec3 lookTarget(LivingEntity shooter, double distance) {
-        return shooter.getEyePosition().add(shooter.getLookAngle().normalize().scale(distance));
     }
 
     private static void shootChain(LivingEntity shooter, BlockState block, float velocity, int length) {

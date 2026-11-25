@@ -96,11 +96,7 @@ public class HerobrineObsidianBlock extends Block {
     }
 
     protected void applyEpicFightShortStun(Entity entity) {
-//      ADD THIS CODE IN AV_EFM
-//        LivingEntityPatch<?> livingEntityPatch = EpicFightCapabilities.getEntityPatch(entity, LivingEntityPatch.class);
-//        if (livingEntityPatch != null && !livingEntityPatch.isStunned()) {
-//            livingEntityPatch.applyStun(StunType.SHORT, 1.0F);
-//        }
+
 
         if (entity instanceof Player player) {
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 2, false, false, true));
@@ -113,35 +109,6 @@ public class HerobrineObsidianBlock extends Block {
     }
 
     protected void applyEpicFightRandomStun(Entity entity) {
-//      ADD THIS CODE IN AV_EFM
-
-//        if (Math.random() <= 0.5D) {
-//            new DelayedTask(1) {
-//                @Override
-//                public void run() {
-//                    if (entity.level() instanceof ServerLevel && entity instanceof Mob mob) {
-//                        LivingEntityPatch<?> livingEntityPatch = EpicFightCapabilities.getEntityPatch(entity, LivingEntityPatch.class);
-//                        if (livingEntityPatch != null && !livingEntityPatch.isStunned()) {
-//                            livingEntityPatch.applyStun(StunType.LONG, 10.0F);
-//                        }
-//                    }
-//                }
-//            };
-//
-//            if (Math.random() <= 0.3D) {
-//                new DelayedTask(1) {
-//                    @Override
-//                    public void run() {
-//                        if (entity.level() instanceof ServerLevel && entity instanceof Mob mob) {
-//                            LivingEntityPatch<?> livingEntityPatch = EpicFightCapabilities.getEntityPatch(entity, LivingEntityPatch.class);
-//                            if (livingEntityPatch != null && !livingEntityPatch.isStunned()) {
-//                                livingEntityPatch.applyStun(StunType.KNOCKDOWN, 10.0F);
-//                            }
-//                        }
-//                    }
-//                };
-//            }
-//        }
 
         if (Math.random() > 0.5D) return;
 

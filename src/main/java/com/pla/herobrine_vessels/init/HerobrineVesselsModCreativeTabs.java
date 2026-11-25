@@ -15,6 +15,7 @@ public class HerobrineVesselsModCreativeTabs {
             () -> CreativeModeTab.builder().icon(() -> new ItemStack(HerobrineVesselsModItems.HEROBRINE_CLONE_SPAWN_EGG.get()))
                     .title(Component.translatable("itemGroup.herobrine_vessels"))
                     .displayItems((pParameters, pOutput) -> {
+                        pOutput.accept(HerobrineVesselsModItems.HEROBRINE_SPAWN_EGG.get());
                         pOutput.accept(HerobrineVesselsModItems.HEROBRINE_7_SPAWN_EGG.get());
                         pOutput.accept(HerobrineVesselsModItems.HEROBRINE_CLONE_SPAWN_EGG.get());
                         pOutput.accept(HerobrineVesselsModItems.SHADOW_HEROBRINE_CLONE_SPAWN_EGG.get());

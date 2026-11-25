@@ -16,7 +16,7 @@ public final class CapeCombat {
         if (caster == target || !target.isAlive() || target.isSpectator()
                 || target instanceof Player p && p.isCreative()) return false;
         if (target instanceof NullWeapon weapon && weapon.getOrbitOwner() == caster) return false;
-        if (caster instanceof HerobrineEntity) return !HerobrineUtil.isHerobrineFaction(target);
+        if (caster instanceof HerobrineEntity || caster instanceof com.pla.herobrine_vessels.entity.ShadowHerobrineEntity) return !HerobrineUtil.isHerobrineFaction(target);
         if (caster.isAlliedTo(target) || target.isAlliedTo(caster)) return false;
         if (target instanceof TamableAnimal pet && caster.getUUID().equals(pet.getOwnerUUID())) return false;
         return !(caster instanceof Player player && target instanceof Player other) || player.canHarmPlayer(other);

@@ -218,7 +218,8 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
 
     @Override public boolean shouldIgnoreBurstProtection(LivingEntity self, DamageSource source) {
-        return RealmProgression.inRealm(this) || BurstProtectEntity.super.shouldIgnoreBurstProtection(self, source);
+        return RealmProgression.inRealm(this) || getPersistentData().hasUUID(RealmProgression.ENCOUNTER)
+                || BurstProtectEntity.super.shouldIgnoreBurstProtection(self, source);
     }
 
     public void setState(int state) {
@@ -945,14 +946,11 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
 
     private void playFallAnimation() {
-//      ADD THIS CODE IN AV_EFM
-//        if (this.getLivingEntityPatch() != null) {
-//            this.getLivingEntityPatch().applyStun(StunType.FALL, 0.0F);
-//        }
         RigStunController.applyLanding(this);
     }
 
     private void recoverAfterSacrificing() {
+        RigAnimationController.stop(this, RigAnimationId.HEROBRINE_STAGE_CHANGE);
         this.sacrificing = false;
         this.sacrificingAnimationCooldown = 0;
         this.setNoAi(false);
@@ -1098,21 +1096,6 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
 
     private void playInitAnimation() {
-//      ADD THIS CODE IN AV_EFM
-
-        // if (getLivingEntityPatch() != null && !this.level().isClientSide()) {
-        //     if (this instanceof GlaiveHerobrineEntity) {
-        //         getLivingEntityPatch().playAnimationSynchronized(AnimsAVSpear.AV_SPEAR_GUARD, 0.0F);
-        //     } else if (this instanceof TransporterHerobrineCloneEntity) {
-        //         getLivingEntityPatch().playAnimationSynchronized(AVAnimations.PORTAL_SUMMON, 0.0F);
-        //     } else if (!(this instanceof SledgehammerHerobrineEntity)
-        //                 && !(this instanceof SwordsmanHerobrineEntity)
-        //                 && !(this instanceof AegisHerobrineEntity)
-        //                 && !(this instanceof ReaperHerobrineEntity)
-        //                 && !(this instanceof NullEntity)) {
-        //         getLivingEntityPatch().playAnimationSynchronized(AVAnimations.HEROBRINE_ANIMATE, 0.0F);
-        //     }
-        // }
 
         if (!this.level().isClientSide()) {
             if (this instanceof GlaiveHerobrineEntity) {
@@ -1145,14 +1128,9 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
 
     private void playStageChangeAnimation() {
-//      ADD THIS CODE IN AV_EFM
 
-//        if (this.getLivingEntityPatch() != null) {
-//            this.getLivingEntityPatch().playAnimationSynchronized(AVAnimations.HEROBRINE_STAGE_CHANGE, 0.0F);
-//        }
-
-        if (!this.level().isClientSide()) {
-            RigAnimationController.play(this, RigAnimationId.HEROBRINE_STAGE_CHANGE);
+        if (!level().isClientSide && RigAnimationController.getActiveAnimationId(this) != RigAnimationId.HEROBRINE_STAGE_CHANGE) {
+            RigAnimationController.playHeldPose(this, RigAnimationId.HEROBRINE_STAGE_CHANGE);
         }
     }
 
@@ -1394,6 +1372,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
             }
             if (this.sacrificing && this.sacrificingAnimationCooldown == 0) {
                 if (this.getEmptyBoundClone() == 4) {
+                    RigAnimationController.stop(this, RigAnimationId.HEROBRINE_STAGE_CHANGE);
                     this.setNoAi(false);
                     return;
                 }
@@ -1450,7 +1429,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
 
     public void summonClonesForNextStage() {
-        if (RealmProgression.inRealm(this)) return;
+        if (RealmProgression.inRealm(this) || getPersistentData().hasUUID(RealmProgression.ENCOUNTER)) return;
         if (!(this.level() instanceof ServerLevel server)) return;
 
         final float yaw = this.getYRot();

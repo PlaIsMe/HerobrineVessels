@@ -466,19 +466,6 @@ public class HerobrineUtil {
     }
 
     private static Vec3 getJointOrVanillaActionPosition(Entity entity, Object joint, float partialTick) {
-//        Add this is AV_EFM
-//        if (joint != null) {
-//            try {
-//                Vec3 jointVec = EpicfightUtil.getJointWithTranslation(
-//                        entity, new Vec3f(0, 0, 0),
-//                        (Joint) joint, partialTick, 0.0F
-//                );
-//                if (jointVec != null) {
-//                    return jointVec;
-//                }
-//            } catch (Exception ignored) {
-//            }
-//        }
 
         float fallbackPartialTick = entity.level().isClientSide ? partialTick : 1.0F;
         return CommonUtil.getVanillaSwordOrBodyPosition(entity, fallbackPartialTick);

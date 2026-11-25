@@ -3,7 +3,10 @@ package com.pla.herobrine_vessels.client;
 import com.pla.annoyinglib.client.camera.CinematicCameraController;
 import com.pla.annoyinglib.network.ClientboundCinematicCamera;
 import com.pla.herobrine_vessels.HerobrineVessels;
+import com.pla.herobrine_vessels.client.engine.HerobrineTransformationClient;
+import com.pla.herobrine_vessels.client.engine.PlayerPossessionClient;
 import com.pla.herobrine_vessels.network.ClientboundRealmCinematic;
+import com.pla.herobrine_vessels.util.HerobrineTransformation;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -21,19 +24,34 @@ import net.minecraftforge.fml.common.Mod;
 public final class RealmCinematic {
     private static ClientboundRealmCinematic pending, active;
     private static long queued, started, skipUntil;
+    private static long possessionResumeAt;
     public static void queue(ClientboundRealmCinematic message) {
-        if (message.kind() < 0 || message.kind() > 2) return;
+        if (message.kind() < 0 || message.kind() > ClientboundRealmCinematic.POSSESSION) return;
         pending = message; queued = Util.getMillis();
     }
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance(); long now = Util.getMillis();
+        if (active != null && active.kind() == ClientboundRealmCinematic.POSSESSION
+                && !PlayerPossessionClient.watching(active.shot().subjectId())) {
+            CinematicCameraController.cancelForSubject(active.shot().subjectUuid());
+            active = null;
+        }
         if (active != null && !CinematicCameraController.active()) {
             if (mc.level != null && mc.level.dimension().location().equals(active.shot().dimension())
                     && now - started < active.shot().durationTicks() * 38L && active.kind() == 0) skipUntil = now + 15000;
             active = null;
         }
         if (pending == null) return;
+        if (pending.kind() == ClientboundRealmCinematic.POSSESSION) {
+            if (now - queued >= HerobrineTransformation.DURATION_TICKS * 50L
+                    || !PlayerPossessionClient.watching(pending.shot().subjectId())) {
+                pending = null;
+                return;
+            }
+            // A combat possession can arrive just before the client's last hurt animation ends.
+            if (mc.player == null || !mc.player.isAlive() || mc.player.hurtTime > 0) return;
+        }
         if (now - queued > 8000 || pending.kind() == 1 && now < skipUntil) { pending = null; return; }
         if (mc.player == null || mc.level == null || mc.screen != null && !CinematicCameraController.active()
                 || !mc.level.dimension().location().equals(pending.shot().dimension())
@@ -42,11 +60,32 @@ public final class RealmCinematic {
         if (subject == null || !subject.getUUID().equals(pending.shot().subjectUuid())) return;
         CinematicCameraController.cancel();
         CinematicCameraController.startIncludingSpectators(pending.shot());
-        if (CinematicCameraController.active()) { active = pending; started = now; pending = null; }
+        if (CinematicCameraController.active()) {
+            active = pending;
+            started = now;
+            possessionResumeAt = -1;
+            pending = null;
+        }
+    }
+
+    public static long elapsed(ClientboundCinematicCamera request, long elapsed, long duration) {
+        if (active == null || request != active.shot() || active.kind() != ClientboundRealmCinematic.POSSESSION) return elapsed;
+
+        // The shared camera starts returning at 76%. Hold just before that point until
+        // the client's crossfade is finished and the spectator camera has the vessel.
+        long holdAt = duration * 3 / 4;
+        if (elapsed <= holdAt) return elapsed;
+        if (possessionResumeAt < 0) {
+            if (HerobrineTransformationClient.isTransforming(request.subjectUuid())) return holdAt;
+            var camera = Minecraft.getInstance().getCameraEntity();
+            if (elapsed < duration + 5000 && (camera == null || !camera.getUUID().equals(request.subjectUuid()))) return holdAt;
+            possessionResumeAt = elapsed;
+        }
+        return holdAt + elapsed - possessionResumeAt;
     }
     private static float smooth(double t) { float v = (float)Mth.clamp(t,0,1); return v*v*(3-2*v); }
     public static CinematicCameraController.CameraPose camera(ClientboundCinematicCamera request, CinematicCameraController.CameraPose fallback) {
-        if (active == null || request != active.shot()) return fallback;
+        if (active == null || request != active.shot() || active.kind() == ClientboundRealmCinematic.POSSESSION) return fallback;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return fallback;
         double elapsed = (Util.getMillis()-started)/50D, total = request.durationTicks();

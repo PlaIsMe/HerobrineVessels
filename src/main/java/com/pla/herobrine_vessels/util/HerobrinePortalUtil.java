@@ -1,6 +1,7 @@
 package com.pla.herobrine_vessels.util;
 
 import com.pla.herobrine_vessels.world.RealmCinematicShots;
+import com.pla.herobrine_vessels.world.RealmProgression;
 
 import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 
@@ -31,19 +32,27 @@ public class HerobrinePortalUtil {
     public static void spawnHerobrine(LivingEntity livingEntity) {
         if (livingEntity.level() instanceof ServerLevel serverLevel) {
             if (livingEntity instanceof HerobrineMob herobrineMob) {
-                if (herobrineMob.getGregUUID() == null) {
+                boolean phaseGuardian = RealmProgression.isElite(herobrineMob)
+                        && herobrineMob.getPersistentData().hasUUID(RealmProgression.ENCOUNTER);
+                if (!phaseGuardian && herobrineMob.getGregUUID() == null) {
                     herobrineMob.playSound(HerobrineVesselsModSounds.PORTAL_NATURAL.get(), 1.0F, 1.0F);
                 }
                 if (herobrineMob instanceof ShadowHerobrineEntity shadowHerobrineEntity) {
                     shadowHerobrineEntity.spawnDarkObEntities();
                 }
+                // Fight guardians descend from God using the encounter's own movement.
+                if (phaseGuardian) return;
             }
             spawnRising(serverLevel, livingEntity, livingEntity.getX(), livingEntity.getZ(), 0.03);
         }
     }
 
     public static <T extends LivingEntity> void spawnRising(ServerLevel level, T entity, double x, double z, double speedPerTick) {
-        double groundY = entity.getY();
+        spawnRising(level, entity, new Vec3(x, entity.getY(), z), speedPerTick);
+    }
+
+    public static void spawnRising(ServerLevel level, LivingEntity entity, Vec3 surface, double speedPerTick) {
+        double x = surface.x, z = surface.z, groundY = surface.y;
         double startY = groundY - 2.0;
         moveTransitionEntity(entity, x, startY, z);
 

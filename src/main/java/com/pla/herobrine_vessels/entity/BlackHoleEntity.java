@@ -1,5 +1,8 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.annoyinglib.entity.ItemProjectile;
 import com.pla.herobrine_vessels.util.CapeCombat;
+import com.pla.herobrine_vessels.world.VesselsRealm;
+import net.minecraftforge.event.ForgeEventFactory;
 
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModParticleTypes;
@@ -57,8 +60,8 @@ public class BlackHoleEntity extends Entity {
     @Nullable
     private UUID ownerUUID;
     private float damageMultiplier = 1.0F;
-    private boolean spawnBlocksCleared, godFalling;
-    public void setGodFalling() { godFalling = true; }
+    private boolean spawnBlocksCleared, godFalling, godSuction;
+    public void setGodFalling() { godFalling = true; godSuction = true; }
 
     public BlackHoleEntity(EntityType<? extends BlackHoleEntity> type, Level level) {
         super(type, level);
@@ -149,7 +152,7 @@ public class BlackHoleEntity extends Entity {
         if (!(this.level() instanceof ServerLevel serverLevel)) return;
 
         if (!this.spawnBlocksCleared) {
-            this.destroyBlocksAtSpawn(serverLevel);
+            if (!godSuction && serverLevel.dimension() != VesselsRealm.KEY) this.destroyBlocksAtSpawn(serverLevel);
             this.spawnBlocksCleared = true;
         }
         if (godFalling) {
@@ -169,10 +172,36 @@ public class BlackHoleEntity extends Entity {
             this.level().playSound(null, this.blockPosition(), HerobrineVesselsModSounds.BLACK_HOLE_AMBIENT.get(), SoundSource.HOSTILE, 1.5F, 1.0F);
         }
 
+        if (godSuction && tickCount % 4 == 0 && serverLevel.dimension() != VesselsRealm.KEY) pullTerrain(serverLevel);
         this.pullLivingEntities(serverLevel);
         this.pullItemEntities(serverLevel);
 
         if (this.tickCount >= lifetime) this.discard();
+    }
+
+    private void pullTerrain(ServerLevel level) {
+        LivingEntity owner = getOwnerLiving();
+        if (owner == null || !(owner instanceof Player) && !ForgeEventFactory.getMobGriefingEvent(level, owner)) return;
+        int radius = Math.min(12, Mth.ceil(getSuctionRadius()));
+        for (int attempt = 0, lifted = 0; attempt < 20 && lifted < 3; attempt++) {
+            BlockPos pos = blockPosition().offset(random.nextInt(radius * 2 + 1) - radius,
+                    random.nextInt(radius + 4) - radius, random.nextInt(radius * 2 + 1) - radius);
+            if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)
+                    || pos.distToCenterSqr(position()) > radius * radius) continue;
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty()
+                    || state.getDestroySpeed(level, pos) < 0 || state.getCollisionShape(level, pos).isEmpty()
+                    || !level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
+                    || !state.canEntityDestroy(level, pos, owner)) continue;
+            BlackHoleDebrisEntity debris = HerobrineVesselsModEntities.BLACK_HOLE_DEBRIS.get().create(level);
+            if (debris == null) return;
+            debris.setOwner(this);
+            debris.setCarriedBlock(state);
+            debris.setPos(Vec3.atCenterOf(pos));
+            if (!level.addFreshEntity(debris)) continue;
+            if (level.removeBlock(pos, false)) lifted++;
+            else debris.discard();
+        }
     }
 
     private void destroyBlocksAtSpawn(ServerLevel serverLevel) {
@@ -209,7 +238,7 @@ public class BlackHoleEntity extends Entity {
             if (distance <= 1.0E-5D || distance > radius) continue;
 
             double closeness = 1.0D - Mth.clamp(distance / radius, 0.0D, 1.0D);
-            double strength = SUCTION_STRENGTH * (1.0D + closeness * 0.75D);
+            double strength = SUCTION_STRENGTH * (godSuction ? 1.6D : 1.0D) * (1.0D + closeness * 0.75D);
             Vec3 acceleration = pullVector.normalize().scale(strength);
             Vec3 movement = target.getDeltaMovement().scale(0.985D).add(acceleration);
 
@@ -240,6 +269,13 @@ public class BlackHoleEntity extends Entity {
             double distance = pullVector.length();
             if (distance <= 1.0E-5D || distance > radius) continue;
 
+            if (godSuction) {
+                if (!item.getPersistentData().hasUUID("AVLastAttractor") || !getUUID().equals(item.getPersistentData().getUUID("AVLastAttractor"))) {
+                    LivingEntity owner = getOwnerLiving();
+                    if (owner != null) ItemProjectile.attract(serverLevel, owner, item, this);
+                }
+                continue;
+            }
             double closeness = 1.0D - Mth.clamp(distance / radius, 0.0D, 1.0D);
             double strength = SUCTION_STRENGTH * (1.15D + closeness);
             Vec3 acceleration = pullVector.normalize().scale(strength);
@@ -290,6 +326,7 @@ public class BlackHoleEntity extends Entity {
     @Override
     protected void readAdditionalSaveData(@NotNull CompoundTag tag) {
         godFalling = tag.getBoolean("GodFalling");
+        godSuction = tag.getBoolean("GodSuction") || godFalling;
         if (tag.hasUUID(TAG_OWNER_UUID)) this.ownerUUID = tag.getUUID(TAG_OWNER_UUID);
         if (tag.contains(TAG_LIFETIME)) this.setLifetime(tag.getInt(TAG_LIFETIME));
         if (tag.contains(TAG_SIZE_MULTIPLIER)) this.setSizeMultiplier(tag.getFloat(TAG_SIZE_MULTIPLIER));
@@ -300,6 +337,7 @@ public class BlackHoleEntity extends Entity {
     @Override
     protected void addAdditionalSaveData(@NotNull CompoundTag tag) {
         tag.putBoolean("GodFalling", godFalling);
+        tag.putBoolean("GodSuction", godSuction);
         if (this.ownerUUID != null) tag.putUUID(TAG_OWNER_UUID, this.ownerUUID);
         tag.putInt(TAG_LIFETIME, this.getLifetime());
         tag.putFloat(TAG_SIZE_MULTIPLIER, this.getSizeMultiplier());

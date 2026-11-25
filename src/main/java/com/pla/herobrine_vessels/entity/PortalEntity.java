@@ -5,7 +5,6 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
 import com.pla.herobrine_vessels.clazz.NullWeapon;
-import com.pla.herobrine_vessels.network.ClientboundTeleportPortalFx;
 import com.pla.herobrine_vessels.world.RealmProgression;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -250,8 +249,6 @@ public class PortalEntity extends Entity {
 
         this.playPortalSound(HerobrineVesselsModSounds.PORTAL_ENTER.get());
         linkedPortal.playPortalSound(HerobrineVesselsModSounds.PORTAL_EXIT.get());
-        this.sendTeleportPortalFx();
-        linkedPortal.sendTeleportPortalFx();
     }
 
     public static void markTeleportCooldown(Entity entity) {
@@ -262,16 +259,7 @@ public class PortalEntity extends Entity {
         this.level().playSound(null, this.getX(), this.getY() + 1.5D, this.getZ(), soundEvent, SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
-    private void sendTeleportPortalFx() {
-        if (this.level().isClientSide) {
-            return;
-        }
 
-        HerobrineVessels.PACKET_HANDLER.send(
-                PacketDistributor.TRACKING_ENTITY.with(() -> this),
-                new ClientboundTeleportPortalFx(this.getPortalCenter(), this.getNormal())
-        );
-    }
 
     private Vec3 findExitPosition(Entity entity, double exitSide, double relativeY) {
         Vec3 normal = this.getNormal().scale(exitSide);

@@ -3,6 +3,7 @@ package com.pla.herobrine_vessels.init;
 import com.pla.herobrine_vessels.HerobrineVessels;
 
 import com.pla.herobrine_vessels.item.HerobrineCapeItem;
+import com.pla.herobrine_vessels.item.HerobrineSpawnEggItem;
 import com.pla.herobrine_vessels.item.BedrockWeaponItem;
 import com.pla.herobrine_vessels.item.BrokenDiamondArmorItem;
 import com.pla.herobrine_vessels.item.DemoniacVoltageReaverBladeItem;
@@ -62,6 +63,7 @@ public class HerobrineVesselsModItems {
     }
 
     // Spawn egg
+    public static final RegistryObject<Item> HEROBRINE_SPAWN_EGG = REGISTRY.register("herobrine_spawn_egg", HerobrineSpawnEggItem::new);
 
     public static final RegistryObject<Item> HEROBRINE_CLONE_SPAWN_EGG = registerSpawnEgg("herobrine_clone_spawn_egg", HerobrineVesselsModEntities.HEROBRINE_CLONE);
     public static final RegistryObject<Item> SHADOW_HEROBRINE_CLONE_SPAWN_EGG = registerSpawnEgg("shadow_herobrine_clone_spawn_egg", HerobrineVesselsModEntities.SHADOW_HEROBRINE_CLONE);

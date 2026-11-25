@@ -195,21 +195,6 @@ public class DemoniacVoltageReaverItem extends SwordItem implements RigCombatPro
     }
 
     private static boolean isPlayingSnakeBladeAnimation(LivingEntity livingEntity) {
-//        Add this code in AV_EFM
-
-//        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(livingEntity, LivingEntityPatch.class);
-//        if (patch == null || patch.getAnimator() == null) {
-//            return false;
-//        }
-//
-//        var animationPlayer = patch.getAnimator().getPlayerFor(null);
-//        if (animationPlayer == null) {
-//            return false;
-//        }
-//
-//        var dynamicAnimation = animationPlayer.getRealAnimation();
-//        return dynamicAnimation == AnimsDemoniacVoltageReaver.DEMONIAC_VOLTAGE_REAVER_INNATE
-//                || dynamicAnimation == AnimsDemoniacVoltageReaver.DEMONIAC_VOLTAGE_REAVER_INNATE_SPECIAL;
 
         if (livingEntity instanceof Mob mob) {
             RigAnimationId active = RigAnimationController.getActiveAnimationId(mob);
@@ -543,25 +528,6 @@ public class DemoniacVoltageReaverItem extends SwordItem implements RigCombatPro
     }
 
     public static Vec3 getToolTipPos(Entity ent, float partialTicks, float handToTip) {
-//        Add this code in AV_EFM
-//        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(ent, LivingEntityPatch.class);
-//        if (patch == null) return null;
-//
-//        OpenMatrix4f joint = patch.getArmature()
-//                .getBoundTransformFor(patch.getAnimator().getPose(partialTicks), Armatures.BIPED.get().toolR);
-//
-//        OpenMatrix4f localOffset = new OpenMatrix4f().translate(new Vec3f(0.0F, 0.0F, -handToTip));
-//        OpenMatrix4f.mul(joint, localOffset, joint);
-//
-//        float yawRad = (float) -Math.toRadians(((LivingEntity) ent).yBodyRotO + 180.0F);
-//        OpenMatrix4f worldYaw = new OpenMatrix4f().rotate(yawRad, new Vec3f(0.0F, 1.0F, 0.0F));
-//        OpenMatrix4f.mul(worldYaw, joint, joint);
-//
-//        return new Vec3(
-//                joint.m30 + ent.getX(),
-//                joint.m31 + (ent.getY() + (ent.getBbHeight() / 1.8F) - 1.0F),
-//                joint.m32 + ent.getZ()
-//        );
 
         if (ent instanceof Player player) {
             if (ModList.get().isLoaded("bettercombat") && player.level().isClientSide()) {
@@ -579,15 +545,17 @@ public class DemoniacVoltageReaverItem extends SwordItem implements RigCombatPro
             Vec3 forward = new Vec3(-sinYaw, 0.0D, cosYaw);
             return hand.add(forward.scale(Math.max(0.0F, handToTip)));
         }
-        if (ent instanceof Mob mob) {
+        if (ent instanceof SwordsmanHerobrineEntity swordsman && ent.level().isClientSide()) {
+            Vec3 tip = BetterCombatSnakeAttachment.getToolTipPos(swordsman, partialTicks, handToTip);
+            if (tip != null) return tip;
+        } else if (ent instanceof SwordsmanHerobrineEntity mob) {
             RigAnimationId active = RigAnimationController.getActiveAnimationId(mob);
             int startTick = RigAnimationController.getActiveAnimationStartTick(mob);
-            if (active != null && startTick >= 0) {
+            if (startTick >= 0 && (active == RigAnimationId.SWORDSMAN_HEROBRINE_ULT
+                    || active == RigAnimationId.SWORDSMAN_HEROBRINE_EXTRA_ULT)) {
                 float elapsedTicks = Math.max(0.0F, mob.tickCount - startTick + partialTicks);
                 Vec3 toolTip = RigPoseUtil.getRightWeaponPosition(mob, active, elapsedTicks, handToTip);
-                if (ent instanceof SwordsmanHerobrineEntity && (active == RigAnimationId.SWORDSMAN_HEROBRINE_ULT || active == RigAnimationId.SWORDSMAN_HEROBRINE_EXTRA_ULT)) {
-                    return toolTip.add(0.0D, 0.2D, 0.0D);
-                }
+                return toolTip.add(0.0D, 0.2D, 0.0D);
             }
         }
         if (!(ent instanceof LivingEntity)) return null;
@@ -642,22 +610,6 @@ public class DemoniacVoltageReaverItem extends SwordItem implements RigCombatPro
     }
 
     private void secondFormNbtTag(@NotNull ItemStack itemstack, @NotNull Level level, @NotNull Entity entity) {
-//        Add this code in AV_EFM
-//        PlayerPatch<?> playerPatch = EpicFightCapabilities.getEntityPatch(player, PlayerPatch.class);
-//        if (playerPatch instanceof ServerPlayerPatch serverPlayerPatch) {
-//            SkillContainer skillContainer = serverPlayerPatch.getSkill(AVSkills.DEMONIAC_VOLTAGE_REAVER);
-//            if (skillContainer != null) {
-//                if (skillContainer.getStack() >= 1) {
-//                    HerobrineUtil.spawnEliteEffect(level, entity.getX(), entity.getY(), entity.getZ(), entity);
-//                    if (itemstack.getTag() != null && !itemstack.getTag().getBoolean("SecondForm")) {
-//                        itemstack.getTag().putBoolean("SecondForm", true);
-//                    }
-//                } else if (skillContainer.getStack() < 1 && itemstack.getTag() != null && itemstack.getTag().getBoolean("SecondForm")) {
-//                    itemstack.getTag().remove("SecondForm");
-//                }
-//            }
-//        }
-//        Handle vanilla code
     }
 
     public void inventoryTick(@NotNull ItemStack itemstack, @NotNull Level level, @NotNull Entity entity, int i, boolean flag) {

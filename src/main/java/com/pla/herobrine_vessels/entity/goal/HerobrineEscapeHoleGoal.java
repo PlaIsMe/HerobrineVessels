@@ -67,7 +67,6 @@ public class HerobrineEscapeHoleGoal extends AdvancedEscapeHoleGoal<HerobrineMob
     }
 
     protected boolean isFlyUpAnimationActive() {
-//            AV_EFM patch with epicfight animations
         return RigAnimationController.getActiveAnimationId(this.mob) == RigAnimationId.FLY_UP;
     }
 
@@ -171,44 +170,36 @@ public class HerobrineEscapeHoleGoal extends AdvancedEscapeHoleGoal<HerobrineMob
     }
 
     protected void playFlyUpAnimation() {
-//            AV_EFM patch with epicfight animations
         RigAnimationController.play(this.mob, RigAnimationId.FLY_UP);
         if (!this.isFlyUpAnimationActive()) this.finished = true;
     }
 
     protected int getFlyUpAnimationDurationTicks() {
-//            AV_EFM patch with epicfight animations
         return RigAnimationSpecs.get(RigAnimationId.FLY_UP).durationTicks();
     }
 
     protected boolean isExitRollAnimationActive() {
-//            AV_EFM patch with epicfight animations
         return RigAnimationController.getActiveAnimationId(this.mob) == this.exitRoll;
     }
 
     protected int getExitRollAnimationDurationTicks() {
-//            AV_EFM patch with epicfight animations
         return RigAnimationSpecs.get(this.exitRoll).durationTicks();
     }
 
     protected void playExitRollAnimation() {
-//            AV_EFM patch with epicfight animations
         RigAnimationController.play(this.mob, this.exitRoll);
     }
 
     protected void stopEscapeAnimation() {
-//            AV_EFM patch with epicfight animations
         RigAnimationId active = RigAnimationController.getActiveAnimationId(this.mob);
         if (active == RigAnimationId.FLY_UP || active == this.exitRoll) RigAnimationController.stop(this.mob, active);
     }
 
     protected int getFlyUpAnimationStartTick() {
-//            AV_EFM patch with epicfight animations
         return RigAnimationController.getActiveAnimationStartTick(this.mob);
     }
 
     protected double getRemainingAuthoredFlyRise(float elapsed) {
-//            AV_EFM patch with epicfight animations
         return RigPoseLibrary.worldMotionDelta(RigAnimationId.FLY_UP, elapsed,
                 RigAnimationSpecs.get(RigAnimationId.FLY_UP).durationTicks(), Vec3.ZERO, true).y;
     }

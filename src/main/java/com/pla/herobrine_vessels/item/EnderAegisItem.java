@@ -167,20 +167,6 @@ public class EnderAegisItem extends ShieldItem implements RigCombatProfileProvid
     }
 
     private void secondFormNbtTag(@NotNull ItemStack itemstack, @NotNull Level level, @NotNull Entity entity) {
-//        Add this code in AV_EFM
-//        PlayerPatch<?> playerPatch = EpicFightCapabilities.getEntityPatch(player, PlayerPatch.class);
-//        if (playerPatch instanceof ServerPlayerPatch serverPlayerPatch) {
-//            SkillContainer skillContainer = serverPlayerPatch.getSkill(AVSkills.ENDER_AEGIS);
-//            if (skillContainer != null && itemstack.getTag() != null) {
-//                if (!skillContainer.isActivated() && itemstack.getTag().getBoolean("SecondForm")) {
-//                    itemstack.getTag().putBoolean("SecondForm", false);
-//                }
-//                if (skillContainer.isActivated() && !itemstack.getTag().getBoolean("SecondForm")) {
-//                    itemstack.getTag().putBoolean("SecondForm", true);
-//                }
-//            }
-//        }
-//        Handle vanilla code
     }
 
     public void inventoryTick(@NotNull ItemStack itemstack,@NotNull Level level,@NotNull Entity entity,int i,boolean flag) {

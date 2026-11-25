@@ -1,10 +1,10 @@
 package com.pla.herobrine_vessels.entity;
 import com.pla.herobrine_vessels.world.RealmProgression;
 import com.pla.herobrine_vessels.util.HerobrineTransformation;
-import com.pla.annoyinglib.compat.VillagerKingdom;
 import com.pla.annoyinglib.compat.MobSupremacy;
 import net.minecraftforge.fml.ModList;
 
+import com.pla.annoyinglib.entity.EnchantedArrowEntity;
 import com.pla.annoyinglib.entity.BlockProjectileEntity;
 
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
@@ -15,6 +15,7 @@ import com.pla.annoyinglib.clazz.RollItemUser;
 import com.pla.herobrine_vessels.entity.goal.ObsidianMachineGunGoal;
 import com.pla.herobrine_vessels.entity.goal.ShadowHerobrineShootDarkObGoal;
 import com.pla.herobrine_vessels.entity.goal.ShadowHerobrineSummonDarkObGoal;
+import com.pla.herobrine_vessels.util.ShadowPillarFormation;
 import com.pla.annoyinglib.init.AnnoyingLibModSounds;
 import com.pla.herobrine_vessels.clazz.FakePlayer;
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
@@ -27,7 +28,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
@@ -186,7 +186,7 @@ public class ShadowHerobrineEntity extends HerobrineMob implements RollItemUser 
         if (damageSource.is(DamageTypes.DROWN)) return false;
         if (damageSource.is(DamageTypes.WITHER_SKULL)) return false;
         if (damageSource.is(DamageTypes.DRAGON_BREATH)) return false;
-        if (!((ModList.get().isLoaded("villager_kingdom") && VillagerKingdom.isEnchantedArrowEntity(damageSource.getDirectEntity())))
+        if (!((damageSource.getDirectEntity() instanceof EnchantedArrowEntity))
                 && damageSource.getDirectEntity() instanceof AbstractArrow
                 && !((ModList.get().isLoaded("mob_supremacy") && MobSupremacy.isBlueDemonThrownTridentEntity(damageSource.getDirectEntity())))) return false;
         return super.hurt(damageSource, f);
@@ -397,49 +397,6 @@ public class ShadowHerobrineEntity extends HerobrineMob implements RollItemUser 
         }
     }
 
-    private Vec3 getUpBlockPos() {
-        final double upY = 2.0;
-        Vec3 eye = this.getEyePosition(1.0F);
-        return eye.add(0.0, upY, 0.0);
-    }
-
-    private Vec3 getRightBlockPos() {
-        final double lateral = 2.0;
-        final double sideY = 0.0;
-
-        Vec3 eye = this.getEyePosition(1.0F);
-        Vec3 look = this.getViewVector(1.0F);
-        Vec3 horiz = new Vec3(look.x, 0.0, look.z);
-
-        if (horiz.lengthSqr() < 1.0e-6) {
-            float yaw = this.getYRot() * ((float)Math.PI / 180F);
-            horiz = new Vec3(-Mth.sin(yaw), 0.0, Mth.cos(yaw));
-        }
-        Vec3 upAxis = new Vec3(0, 1, 0);
-        Vec3 rightAxis = horiz.cross(upAxis).normalize();
-
-        return eye.add(rightAxis.scale(lateral)).add(0.0, sideY, 0.0);
-    }
-
-    private Vec3 getLeftBlockPos() {
-        final double lateral = 2.0;
-        final double sideY   = 0.0;
-
-        Vec3 eye = this.getEyePosition(1.0F);
-        Vec3 look = this.getViewVector(1.0F);
-        Vec3 horiz = new Vec3(look.x, 0.0, look.z);
-
-        if (horiz.lengthSqr() < 1.0e-6) {
-            float yaw = this.getYRot() * ((float)Math.PI / 180F);
-            horiz = new Vec3(-Mth.sin(yaw), 0.0, Mth.cos(yaw));
-        }
-        Vec3 upAxis = new Vec3(0, 1, 0);
-        Vec3 rightAxis = horiz.cross(upAxis).normalize();
-        Vec3 leftAxis  = rightAxis.scale(-1);
-
-        return eye.add(leftAxis.scale(lateral)).add(0.0, sideY, 0.0);
-    }
-
     public void spawnDarkObEntities() {
         if (this.level() instanceof ServerLevel serverLevel) {
             BlockState block = HerobrineVesselsModBlocks.SHADOW_OBSIDIAN_SHORT_PILLAR.get().defaultBlockState();
@@ -452,7 +409,7 @@ public class ShadowHerobrineEntity extends HerobrineMob implements RollItemUser 
                 );
                 darkObbyUp.setNoGravity(true);
                 darkObbyUp.setNotReadyForShoot(true);
-                darkObbyUp.moveTo(getUpBlockPos());
+                darkObbyUp.moveTo(ShadowPillarFormation.TOP.position(this, 1.0F));
                 darkObbyUp.setOwnerUUID(this.getUUID());
                 serverLevel.addFreshEntity(darkObbyUp);
                 this.darkObUpUUID = darkObbyUp.getUUID();
@@ -468,7 +425,7 @@ public class ShadowHerobrineEntity extends HerobrineMob implements RollItemUser 
                 darkObbyRight.setNoGravity(true);
                 darkObbyRight.setNotReadyForShoot(true);
                 darkObbyRight.setOwnerUUID(this.getUUID());
-                darkObbyRight.moveTo(getRightBlockPos());
+                darkObbyRight.moveTo(ShadowPillarFormation.RIGHT.position(this, 1.0F));
                 serverLevel.addFreshEntity(darkObbyRight);
                 this.darkObRightUUID = darkObbyRight.getUUID();
                 this.darkObRight = darkObbyRight;
@@ -483,7 +440,7 @@ public class ShadowHerobrineEntity extends HerobrineMob implements RollItemUser 
                 darkObbyLeft.setNoGravity(true);
                 darkObbyLeft.setNotReadyForShoot(true);
                 darkObbyLeft.setOwnerUUID(this.getUUID());
-                darkObbyLeft.moveTo(getLeftBlockPos());
+                darkObbyLeft.moveTo(ShadowPillarFormation.LEFT.position(this, 1.0F));
                 serverLevel.addFreshEntity(darkObbyLeft);
                 this.darkObLeftUUID = darkObbyLeft.getUUID();
                 this.darkObLeft = darkObbyLeft;
@@ -567,6 +524,15 @@ public class ShadowHerobrineEntity extends HerobrineMob implements RollItemUser 
             to = shadowHerobrineEntity.getEyePosition().add(shadowHerobrineEntity.getLookAngle().scale(16.0));
         }
 
+        if (getState() == 2 && !isSacrificing() && random.nextBoolean() && level() instanceof ServerLevel level) {
+            for (BlockProjectileEntity pillar : new BlockProjectileEntity[]{darkObUp, darkObLeft, darkObRight}) {
+                if (pillar != null && pillar.isAlive()) GodHandObsidianEntity.thrustFrom(level, this, pillar.position(), to, 2);
+            }
+            clearDarkOb();
+            summonDarkObCooldown = random.nextInt(200, 600);
+            return;
+        }
+
         if (shadowHerobrineEntity.darkObUp != null) {
             shootOne(shadowHerobrineEntity.darkObUp, to, speed, "up", shadowHerobrineEntity);
         }
@@ -623,13 +589,13 @@ public class ShadowHerobrineEntity extends HerobrineMob implements RollItemUser 
                 }
             }
             if (this.darkObUp != null) {
-                this.darkObUp.moveTo(getUpBlockPos());
+                this.darkObUp.moveTo(ShadowPillarFormation.TOP.position(this, 1.0F));
             }
             if (this.darkObRight != null) {
-                this.darkObRight.moveTo(getRightBlockPos());
+                this.darkObRight.moveTo(ShadowPillarFormation.RIGHT.position(this, 1.0F));
             }
             if (this.darkObLeft != null) {
-                this.darkObLeft.moveTo(getLeftBlockPos());
+                this.darkObLeft.moveTo(ShadowPillarFormation.LEFT.position(this, 1.0F));
             }
         }
     }
@@ -649,13 +615,7 @@ public class ShadowHerobrineEntity extends HerobrineMob implements RollItemUser 
     }
 
     public static Builder addEpicFightAttributes(Builder builder) {
-        //      ADD THIS CODE IN AV_EFM
-//        return builder.add(EpicFightAttributes.IMPACT.get(), 4.0D)
-//                .add(EpicFightAttributes.ARMOR_NEGATION.get(), 10.0D)
-//                .add(EpicFightAttributes.STUN_ARMOR.get(), 20.0D)
-//                .add(EpicFightAttributes.MAX_STRIKES.get(), 100.0D)
-//                .add(EpicFightAttributes.MAX_STAMINA.get(), 60.0D)
-//                .add(EpicFightAttributes.STAMINA_REGEN.get(), 1.5D);
+
 
         return builder;
     }

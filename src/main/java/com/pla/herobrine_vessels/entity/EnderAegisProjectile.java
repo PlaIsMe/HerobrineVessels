@@ -137,11 +137,6 @@ public class EnderAegisProjectile extends AbstractArrow implements ItemSupplier 
     }
 
     private void playStunAnimation(Entity victim) {
-//          ADD THIS CODE IN AV_EFM
-//            LivingEntityPatch<?> livingEntityPatch = EpicFightCapabilities.getEntityPatch(victim, LivingEntityPatch.class);
-//            if (livingEntityPatch != null) {
-//                livingEntityPatch.playAnimationSynchronized(AVAnimations.SUPER_KNOCK_BACK, 0.0F);
-//            }
         if (!this.level().isClientSide && victim instanceof LivingEntity livingVictim && livingVictim.isAlive()) {
             if (livingVictim instanceof Player player) {
                 player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 40, 0));

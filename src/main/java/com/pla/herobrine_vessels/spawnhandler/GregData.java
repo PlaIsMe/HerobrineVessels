@@ -37,7 +37,7 @@ public class GregData extends SavedData {
 
     @Override
     public @NotNull CompoundTag save(@NotNull CompoundTag compoundTag) {
-        if (activeId != null && !HerobrineInvasionPrelude.isAwaitingSpawn(activeId)) {
+        if (activeId != null) {
             compoundTag.putUUID("activeId", activeId);
         }
         compoundTag.putLong("claimTick", claimTick);
@@ -50,7 +50,7 @@ public class GregData extends SavedData {
 
     public boolean isOccupied(ServerLevel serverLevel) {
         if (activeId != null) {
-            if (HerobrineInvasionPrelude.isAwaitingSpawn(serverLevel, activeId)) return true;
+            if (HerobrineWorldEvents.pending(serverLevel, activeId, HerobrineWorldEvents.INVASION)) return true;
             Entity entity = serverLevel.getEntity(activeId);
             if (entity instanceof HerobrineGregEntity && entity.isAlive()) {
                 return true;

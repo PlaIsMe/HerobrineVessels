@@ -5,7 +5,7 @@ import com.pla.herobrine_vessels.entity.AegisHerobrineEntity;
 import com.pla.herobrine_vessels.entity.ArmoredHerobrineEntity;
 import com.pla.herobrine_vessels.entity.AvWarden;
 import com.pla.herobrine_vessels.entity.BlackHoleEntity;
-import com.pla.herobrine_vessels.entity.DragonBeamEntity;
+import com.pla.herobrine_vessels.entity.DragonThunderEntity;
 import com.pla.herobrine_vessels.entity.DragonMeteoriteEntity;
 import com.pla.herobrine_vessels.entity.EliteHerobrineKnockedEntity;
 import com.pla.herobrine_vessels.entity.EnchantedEnderPearlEntity;
@@ -16,6 +16,7 @@ import com.pla.herobrine_vessels.entity.HerobrineCloneEntity;
 import com.pla.herobrine_vessels.entity.HerobrineDragonEntity;
 import com.pla.herobrine_vessels.entity.HerobrineGregEntity;
 import com.pla.herobrine_vessels.entity.HerobrineEntity;
+import com.pla.herobrine_vessels.entity.BlackHoleDebrisEntity;
 import com.pla.herobrine_vessels.entity.GodHandObsidianEntity;
 import com.pla.herobrine_vessels.entity.HerobrineWatcherEntity;
 import com.pla.herobrine_vessels.entity.VesselColossusEntity;
@@ -70,6 +71,8 @@ public class HerobrineVesselsModEntities {
                     .clientTrackingRange(192).updateInterval(1).noSave().fireImmune());
 
     public static final RegistryObject<EntityType<HerobrineEntity>> HEROBRINE = register("herobrine", Builder.<HerobrineEntity>of(HerobrineEntity::new, MobCategory.CREATURE).fireImmune().sized(0.6F, 1.8F).clientTrackingRange(128).updateInterval(1));
+    public static final RegistryObject<EntityType<BlackHoleDebrisEntity>> BLACK_HOLE_DEBRIS = register("black_hole_debris",
+            Builder.<BlackHoleDebrisEntity>of(BlackHoleDebrisEntity::new, MobCategory.MISC).fireImmune().sized(.8F, .8F).clientTrackingRange(8).updateInterval(1));
     public static final RegistryObject<EntityType<GodHandObsidianEntity>> GOD_HAND_OBSIDIAN = register("god_hand_obsidian", Builder.<GodHandObsidianEntity>of(GodHandObsidianEntity::new, MobCategory.MISC).fireImmune().sized(.5F,.5F).clientTrackingRange(96).updateInterval(1));
     public static final RegistryObject<EntityType<HerobrineWatcherEntity>> HEROBRINE_WATCHER = register("herobrine_watcher", Builder.<HerobrineWatcherEntity>of(HerobrineWatcherEntity::new, MobCategory.MISC).fireImmune().sized(.6F, 1.8F).clientTrackingRange(96).updateInterval(1));
 
@@ -110,7 +113,7 @@ public class HerobrineVesselsModEntities {
 
     public static final RegistryObject<EntityType<PortalEntity>> PORTAL = register("portal", Builder.<PortalEntity>of(PortalEntity::new, MobCategory.MISC).sized(PortalEntity.WIDTH, PortalEntity.HEIGHT).clientTrackingRange(64).updateInterval(1).fireImmune());
     public static final RegistryObject<EntityType<SnakeBladeEntity>> SNAKE_BLADE = register("snake_blade", Builder.<SnakeBladeEntity>of(SnakeBladeEntity::new, MobCategory.MISC).sized(0.1F, 0.1F));
-    public static final RegistryObject<EntityType<DragonBeamEntity>> DRAGON_BEAM = register("dragon_beam", Builder.<DragonBeamEntity>of(DragonBeamEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(4).updateInterval(20));
+    public static final RegistryObject<EntityType<DragonThunderEntity>> DRAGON_THUNDER = register("dragon_thunder", Builder.<DragonThunderEntity>of(DragonThunderEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(1));
     public static final RegistryObject<EntityType<HerobrineDragonEntity>> HEROBRINE_DRAGON = register("herobrine_dragon", Builder.of(HerobrineDragonEntity::new, MobCategory.CREATURE).sized(HerobrineDragonEntity.BASE_WIDTH, HerobrineDragonEntity.BASE_HEIGHT).clientTrackingRange(10).updateInterval(3));
     public static final RegistryObject<EntityType<DragonMeteoriteEntity>> DRAGON_METEORITE = register("dragon_meteorite", Builder.<DragonMeteoriteEntity>of(DragonMeteoriteEntity::new, MobCategory.MONSTER).setShouldReceiveVelocityUpdates(true).setTrackingRange(2000).setUpdateInterval(3).setCustomClientFactory(DragonMeteoriteEntity::new).fireImmune().sized(1.0F, 1.0F));
 

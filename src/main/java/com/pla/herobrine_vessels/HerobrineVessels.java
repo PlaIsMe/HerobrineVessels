@@ -39,7 +39,7 @@ public class HerobrineVessels
     public static final String MOD_ID = "herobrine_vessels";
     public static final Logger LOGGER = LogUtils.getLogger();
     public static final SimpleChannel PACKET_HANDLER = NetworkRegistry
-            .newSimpleChannel(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "main"), () -> "15", "15"::equals, "15"::equals);
+            .newSimpleChannel(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "main"), () -> "19", "19"::equals, "19"::equals);
     private static int messageID = 0;
 
     public HerobrineVessels(FMLJavaModLoadingContext context) {
@@ -64,7 +64,6 @@ public class HerobrineVessels
         modEventBus.addListener(HerobrineVesselsModCapabilities::registerCapabilities);
         context.registerConfig(ModConfig.Type.COMMON, HerobrineVesselsConfig.SPEC, "herobrine_vessels-common.toml");
         context.registerConfig(ModConfig.Type.COMMON, HerobrineVesselsSpawnConfig.SPEC, "herobrine_vessels-spawns.toml");
-        if (FMLEnvironment.dist.isClient()) context.registerConfig(ModConfig.Type.CLIENT, HerobrineVesselsClientConfig.SPEC, "herobrine_vessels-client.toml");
         if (FMLEnvironment.dist.isClient()) {
             modEventBus.addListener(this::clientSetup);
         }
@@ -80,6 +79,7 @@ public class HerobrineVessels
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
+        event.enqueueWork(com.pla.herobrine_vessels.spawnhandler.HerobrineWorldEvents::register);
     }
 
     @SubscribeEvent
@@ -101,7 +101,6 @@ public class HerobrineVessels
             HerobrineVessels.addNetworkMessage(ClientboundHerobrineAssistanceFx.class, ClientboundHerobrineAssistanceFx::encode, ClientboundHerobrineAssistanceFx::decode, ClientboundHerobrineAssistanceFx::handle);
             HerobrineVessels.addNetworkMessage(ClientboundEnderAegisSparkFx.class, ClientboundEnderAegisSparkFx::encode, ClientboundEnderAegisSparkFx::decode, ClientboundEnderAegisSparkFx::handle);
             HerobrineVessels.addNetworkMessage(ClientboundEliteHerobrineFx.class, ClientboundEliteHerobrineFx::encode, ClientboundEliteHerobrineFx::decode, ClientboundEliteHerobrineFx::handle);
-            HerobrineVessels.addNetworkMessage(ClientboundTeleportPortalFx.class, ClientboundTeleportPortalFx::encode, ClientboundTeleportPortalFx::decode, ClientboundTeleportPortalFx::handle);
             HerobrineVessels.addNetworkMessage(ClientboundObsidianArmorAnimation.class, ClientboundObsidianArmorAnimation::encode, ClientboundObsidianArmorAnimation::decode, ClientboundObsidianArmorAnimation::handle);
             HerobrineVessels.PACKET_HANDLER.registerMessage(HerobrineVessels.messageID++, ClientboundHerobrineTransformation.class,
                     ClientboundHerobrineTransformation::encode, ClientboundHerobrineTransformation::decode,
@@ -121,6 +120,9 @@ public class HerobrineVessels
             HerobrineVessels.PACKET_HANDLER.registerMessage(HerobrineVessels.messageID++, ClientboundRealmCinematic.class,
                     ClientboundRealmCinematic::encode, ClientboundRealmCinematic::decode,
                     ClientboundRealmCinematic::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+            HerobrineVessels.PACKET_HANDLER.registerMessage(HerobrineVessels.messageID++, ClientboundEnderEyePillars.class,
+                    ClientboundEnderEyePillars::encode, ClientboundEnderEyePillars::decode,
+                    ClientboundEnderEyePillars::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         }
     }
 

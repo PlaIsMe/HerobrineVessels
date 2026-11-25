@@ -64,6 +64,10 @@ public final class HerobrineTransformationClient {
 
     private HerobrineTransformationClient() {}
 
+    public static boolean isTransforming(UUID vessel) {
+        return TRANSITIONS.containsKey(vessel);
+    }
+
     public static void begin(ClientboundHerobrineTransformation packet) {
         ClientLevel current = Minecraft.getInstance().level;
         if (current == null) return;

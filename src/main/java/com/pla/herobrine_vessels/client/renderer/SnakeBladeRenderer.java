@@ -12,6 +12,7 @@ import com.pla.herobrine_vessels.client.compat.BetterCombatSnakeAttachment;
 import com.pla.herobrine_vessels.client.model.ModelSnakeBlade;
 import com.pla.herobrine_vessels.client.model.ModelSnakeBladeFragment;
 import com.pla.herobrine_vessels.entity.SnakeBladeEntity;
+import com.pla.herobrine_vessels.entity.SwordsmanHerobrineEntity;
 import com.pla.herobrine_vessels.item.DemoniacVoltageReaverItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
@@ -33,7 +34,6 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.fml.ModList;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.function.DoubleFunction;
@@ -90,8 +90,7 @@ public class SnakeBladeRenderer extends EntityRenderer<SnakeBladeEntity> {
             @NotNull MultiBufferSource buffer,
             int packedLight
     ) {
-        if (ModList.get().isLoaded("bettercombat")
-                && BetterCombatSnakeAttachment.defer(this, snakeBladeEntity, entityYaw, partialTicks, packedLight)) return;
+        if (BetterCombatSnakeAttachment.defer(this, snakeBladeEntity, entityYaw, partialTicks, packedLight)) return;
         super.render(snakeBladeEntity, entityYaw, partialTicks, poseStack, buffer, packedLight);
 
         poseStack.pushPose();
@@ -109,12 +108,12 @@ public class SnakeBladeRenderer extends EntityRenderer<SnakeBladeEntity> {
 
             float tipOffset = snakeBladeEntity.isGuard() ? 1.8F : 2.2F;
             Vec3 swordPos = DemoniacVoltageReaverItem.getToolTipPos(fromEntity, partialTicks, tipOffset);
-            boolean animatedPlayerSocket = ModList.get().isLoaded("bettercombat")
-                    && fromEntity instanceof Player player
+            boolean centered = isSwordsmanChain(snakeBladeEntity)
+                    || fromEntity instanceof Player player
                     && BetterCombatSnakeAttachment.getToolTipPos(player) != null;
 
             Vec3 distVec = (swordPos != null)
-                    ? swordPos.subtract(x, animatedPlayerSocket ? y : y + 1.2F, z)
+                    ? swordPos.subtract(x, centered ? y : y + 1.2F, z)
                     : getPositionOfPriorMob(snakeBladeEntity, fromEntity, partialTicks).subtract(x, y, z);
 
             Vec3 to = distVec.scale(1.0F - progress);
@@ -135,7 +134,7 @@ public class SnakeBladeRenderer extends EntityRenderer<SnakeBladeEntity> {
                     Vec3 next = dir.normalize().scale(step).add(currentNeckButt);
 
                     int neckLight = getLightColor(snakeBladeEntity, next.add(x, y, z));
-                    renderNeckCube(currentNeckButt, next, poseStack, fragmentConsumer, neckLight, 0.0F, animatedPlayerSocket);
+                    renderNeckCube(currentNeckButt, next, poseStack, fragmentConsumer, neckLight, 0.0F, centered);
 
                     currentNeckButt = next;
                     buildUpTo -= step;
@@ -189,7 +188,7 @@ public class SnakeBladeRenderer extends EntityRenderer<SnakeBladeEntity> {
                         double w2 = 17.0;
 
                         double headBias = Math.pow(sin, 0.8);
-                        double rootFade = animatedPlayerSocket ? Math.min(1.0D, s / FRAGMENT_LENGTH) : 1.0D;
+                        double rootFade = centered ? Math.min(1.0D, s / FRAGMENT_LENGTH) : 1.0D;
                         double jitterSide = rootFade * (jitterSideBase * (0.6 + 0.8 * headBias))
                                 * Math.sin(w1 * time + 28.0 * u + phase1);
                         double jitterUp = rootFade * (jitterUpBase * (0.5 + 0.7 * headBias))
@@ -205,7 +204,7 @@ public class SnakeBladeRenderer extends EntityRenderer<SnakeBladeEntity> {
                         double step = Math.min(buildUpTo, FRAGMENT_LENGTH);
                         s += step;
 
-                        Vec3 nextW = wavePoint.apply(Math.min(s, distanceLeft - HEAD_CLEAR));
+                        Vec3 nextW = wavePoint.apply(Math.min(s, distanceLeft));
 
                         Vec3 prevLocal = prevW.subtract(x, y, z);
                         Vec3 nextLocal = nextW.subtract(x, y, z);
@@ -213,7 +212,7 @@ public class SnakeBladeRenderer extends EntityRenderer<SnakeBladeEntity> {
                         int neckLight = getLightColor(snakeBladeEntity, nextW);
 
                         float yawShake = (float) (4.0 * Math.sin(18.0 * time + 0.9 * segmentCount + phaseYaw));
-                        renderNeckCube(prevLocal, nextLocal, poseStack, fragmentConsumer, neckLight, yawShake, animatedPlayerSocket);
+                        renderNeckCube(prevLocal, nextLocal, poseStack, fragmentConsumer, neckLight, yawShake, centered);
 
                         prevW = nextW;
                         buildUpTo -= step;
@@ -233,7 +232,7 @@ public class SnakeBladeRenderer extends EntityRenderer<SnakeBladeEntity> {
                         int neckLight = getLightColor(snakeBladeEntity, next.add(x, y, z));
                         float yawShake = (float) (3.0 * Math.sin(16.0 * time + 0.7 * segmentCount));
 
-                        renderNeckCube(currentNeckButt, next, poseStack, fragmentConsumer, neckLight, yawShake, animatedPlayerSocket);
+                        renderNeckCube(currentNeckButt, next, poseStack, fragmentConsumer, neckLight, yawShake, centered);
 
                         currentNeckButt = next;
                         buildUpTo -= step;
@@ -262,7 +261,7 @@ public class SnakeBladeRenderer extends EntityRenderer<SnakeBladeEntity> {
                 poseStack.mulPose(Axis.XP.rotationDegrees(headPitchWobble));
 
                 int headLight = getLightColor(snakeBladeEntity, to.add(x, y, z));
-                if (animatedPlayerSocket) poseStack.translate(0.0D, -1.2D, 0.0D);
+                if (centered) poseStack.translate(0.0D, -1.2D, 0.0D);
                 snakeBladeModel.renderToBuffer(poseStack, bladeConsumer, headLight, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
 
                 poseStack.popPose();
@@ -273,7 +272,7 @@ public class SnakeBladeRenderer extends EntityRenderer<SnakeBladeEntity> {
     }
 
     private void renderNeckCube(Vec3 from, Vec3 to, PoseStack poseStack, VertexConsumer buffer,
-                                int packedLightIn, float additionalYaw, boolean animatedPlayerSocket) {
+                                int packedLightIn, float additionalYaw, boolean centered) {
         Vec3 dir = to.subtract(from);
 
         float yaw = (float) (Mth.atan2(dir.x, dir.z) * (180F / Math.PI));
@@ -286,9 +285,17 @@ public class SnakeBladeRenderer extends EntityRenderer<SnakeBladeEntity> {
 
         // These models were authored 1.2 blocks above their origin. For an animated
         // socket, center them locally so pitching the chain cannot move its root.
-        if (animatedPlayerSocket) poseStack.translate(0.0D, -1.2D, 0.0D);
+        if (centered) poseStack.translate(0.0D, -1.2D, 0.0D);
         fragmentModel.renderToBuffer(poseStack, buffer, packedLightIn, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
         poseStack.popPose();
+    }
+
+    private static boolean isSwordsmanChain(SnakeBladeEntity snake) {
+        Entity source = snake.getFromEntity();
+        for (int i = 0; i < snake.getTargetsHit() && source instanceof SnakeBladeEntity parent; i++) {
+            source = parent.getFromEntity();
+        }
+        return source instanceof SwordsmanHerobrineEntity;
     }
 
     private Vec3 getPositionOfPriorMob(SnakeBladeEntity snakeBladeEntity, Entity fromEntity, float partialTicks) {

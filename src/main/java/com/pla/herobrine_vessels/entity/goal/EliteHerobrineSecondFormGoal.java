@@ -1,6 +1,7 @@
 package com.pla.herobrine_vessels.entity.goal;
 
 import com.pla.annoyinglib.entity.goal.AnimatedMobGoal;
+import com.pla.annoyinglib.entity.goal.ProjectileBlockGoal;
 
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
 import com.pla.herobrine_vessels.entity.ReaperHerobrineEntity;
@@ -44,6 +45,7 @@ public class EliteHerobrineSecondFormGoal<T extends HerobrineMob> extends Animat
     private static final int MOUNTED_REAPER_FAILED_RETRY_TICKS = 20;
     private static final double SWORDSMAN_ULT_MAX_TARGET_DISTANCE = 12.0D;
     private static final double SWORDSMAN_ULT_MAX_TARGET_DISTANCE_SQR = SWORDSMAN_ULT_MAX_TARGET_DISTANCE * SWORDSMAN_ULT_MAX_TARGET_DISTANCE;
+    private static final double SWORDSMAN_GUARD_RANGE = 4.0D;
 
     private final T mob;
     private final RigAnimationId[] animationIds;
@@ -67,6 +69,7 @@ public class EliteHerobrineSecondFormGoal<T extends HerobrineMob> extends Animat
      * substantially longer than their configured tick values.
      */
     private int nextUseTick;
+    private int nextIdleProjectileCheck;
 
     public EliteHerobrineSecondFormGoal(T mob,RigAnimationId animationId) {
         this(mob,new RigAnimationId[]{animationId},ignored -> true,DEFAULT_CHECK_INTERVAL_TICKS,DEFAULT_MIN_COOLDOWN_TICKS,DEFAULT_RANDOM_COOLDOWN_TICKS);
@@ -125,9 +128,14 @@ public class EliteHerobrineSecondFormGoal<T extends HerobrineMob> extends Animat
         if (!this.extraCondition.test(this.mob) || !this.mob.canStartSecondFormAction()) return false;
 
         LivingEntity currentTarget = this.mob.getTarget();
-        if (!isValidTarget(currentTarget)) return false;
+        boolean hasTarget = isValidTarget(currentTarget);
+        if (!hasTarget) {
+            if (!(this.mob instanceof SwordsmanHerobrineEntity) || this.mob.tickCount < this.nextIdleProjectileCheck) return false;
+            this.nextIdleProjectileCheck = this.mob.tickCount + this.checkIntervalTicks;
+            if (ProjectileBlockGoal.findIncomingProjectile(this.mob) == null) return false;
+        }
 
-        this.forcedSwordsmanPortalGroup = this.findSwordsmanSixPortalGroup(state);
+        this.forcedSwordsmanPortalGroup = hasTarget ? this.findSwordsmanSixPortalGroup(state) : null;
         this.forcedSwordsmanPortalUlt = this.forcedSwordsmanPortalGroup != null;
         float chance = this.forcedSwordsmanPortalUlt ? 1.00F : mountedReaper ? MOUNTED_REAPER_USE_CHANCE : switch (state) {
             case 0 -> 0.60F;
@@ -143,13 +151,19 @@ public class EliteHerobrineSecondFormGoal<T extends HerobrineMob> extends Animat
             return false;
         }
 
-        this.target = currentTarget;
-        this.selectedAnimationId = this.forcedSwordsmanPortalUlt
+        this.target = hasTarget ? currentTarget : null;
+        this.selectedAnimationId = !hasTarget ? RigAnimationId.SWORDSMAN_HEROBRINE_EXTRA_ULT
+                : this.forcedSwordsmanPortalUlt
                 ? RigAnimationId.SWORDSMAN_HEROBRINE_ULT
                 : this.animationSelector != null
                 ? this.animationSelector.apply(this.mob)
                 : this.animationIds[this.mob.getRandom().nextInt(this.animationIds.length)];
 
+        if (hasTarget && this.selectedAnimationId == RigAnimationId.SWORDSMAN_HEROBRINE_EXTRA_ULT
+                && this.mob.distanceToSqr(currentTarget) > SWORDSMAN_GUARD_RANGE * SWORDSMAN_GUARD_RANGE
+                && ProjectileBlockGoal.findIncomingProjectile(this.mob) == null) {
+            this.selectedAnimationId = null;
+        }
         if (this.selectedAnimationId == null) {
             this.target = null;
             this.nextUseTick = this.mob.tickCount
@@ -187,7 +201,8 @@ public class EliteHerobrineSecondFormGoal<T extends HerobrineMob> extends Animat
     public void start() {
         this.animationStarted = false;
 
-        if (!isValidTarget(this.target) || this.selectedAnimationId == null) return;
+        if (this.selectedAnimationId == null
+                || !isValidTarget(this.target) && this.selectedAnimationId != RigAnimationId.SWORDSMAN_HEROBRINE_EXTRA_ULT) return;
         if (this.mob.getState() == 0 && !this.mob.beginSecondFormActionWindow()) return;
         if (!this.mob.canUseSecondFormAction()) return;
 
@@ -282,6 +297,7 @@ public class EliteHerobrineSecondFormGoal<T extends HerobrineMob> extends Animat
     }
 
     private void faceTarget() {
+        if (!isValidTarget(this.target)) return;
         this.mob.getLookControl().setLookAt(this.target,70.0F,70.0F);
         this.mob.lookAt(this.target,70.0F,70.0F);
     }

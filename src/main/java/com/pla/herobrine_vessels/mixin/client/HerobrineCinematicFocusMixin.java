@@ -18,6 +18,14 @@ import com.pla.herobrine_vessels.client.RealmCinematic;
 @Mixin(targets = "com.pla.annoyinglib.client.camera.CinematicCameraController$CinematicScreen", remap = false)
 public abstract class HerobrineCinematicFocusMixin {
     @Shadow @Final private ClientboundCinematicCamera request;
+    @Shadow @Final private long duration;
+    @Shadow private net.minecraft.world.entity.Entity trackedSubject;
+
+    @Inject(method = "elapsed", at = @At("RETURN"), cancellable = true, remap = false)
+    private void herobrineVessels$possessionHold(CallbackInfoReturnable<Long> callback) {
+        callback.setReturnValue(RealmCinematic.elapsed(request, callback.getReturnValue(), duration));
+    }
+
     @Inject(method = "cameraPose", at = @At("RETURN"), cancellable = true, remap = false)
     private void herobrineVessels$realmShot(Vec3 position, float yaw, float pitch,
             CallbackInfoReturnable<CinematicCameraController.CameraPose> callback) {
@@ -27,7 +35,7 @@ public abstract class HerobrineCinematicFocusMixin {
             target = "Lcom/pla/annoyinglib/network/ClientboundCinematicCamera;facingYaw()F"), remap = false)
     private float herobrineVessels$frontOfGod(ClientboundCinematicCamera request) {
         Minecraft client = Minecraft.getInstance();
-        if (client.level != null && client.level.getEntity(request.subjectId()) instanceof HerobrineEntity god
+        if (trackedSubject instanceof HerobrineEntity god
                 && god.getUUID().equals(request.subjectUuid())) return god.getYRot();
         return request.facingYaw();
     }
@@ -35,7 +43,7 @@ public abstract class HerobrineCinematicFocusMixin {
             target = "Lcom/pla/annoyinglib/network/ClientboundCinematicCamera;focus()Lnet/minecraft/world/phys/Vec3;"), remap = false)
     private Vec3 herobrineVessels$followRise(ClientboundCinematicCamera request) {
         Minecraft client = Minecraft.getInstance();
-        if (client.level != null && client.level.getEntity(request.subjectId()) instanceof HerobrineEntity god
+        if (trackedSubject instanceof HerobrineEntity god
                 && god.getUUID().equals(request.subjectUuid()) && god.phase() >= 0) {
             Vec3 focus = god.getPosition(client.getFrameTime()).add(0, 1.1, 0);
             // Frame the portal while he is underground, then follow him into the air.

@@ -121,16 +121,6 @@ public class ObsidianSledgehammerItem extends SwordItem implements RigCombatProf
 
     public void inventoryTick(@NotNull ItemStack itemstack, @NotNull Level level, @NotNull Entity entity, int i, boolean flag) {
         super.inventoryTick(itemstack, level, entity, i, flag);
-//        Add this code in AV_EFM
-//        if (flag && entity instanceof Player player) {
-//            PlayerPatch<?> playerPatch = EpicFightCapabilities.getEntityPatch(player, PlayerPatch.class);
-//            if (playerPatch instanceof ServerPlayerPatch serverPlayerPatch) {
-//                SkillContainer skillContainer = serverPlayerPatch.getSkill(AVSkills.OBSIDIAN_SLEDGEHAMMER);
-//                if (skillContainer.isActivated()) {
-//                    HerobrineUtil.spawnEliteEffect(level, entity.getX(), entity.getY(), entity.getZ(), entity);
-//                }
-//            }
-//        }
     }
 
     @Override

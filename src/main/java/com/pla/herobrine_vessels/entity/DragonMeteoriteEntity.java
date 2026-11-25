@@ -34,7 +34,11 @@ import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.phys.HitResult;
+import com.pla.herobrine_vessels.world.VesselsRealm;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -46,10 +50,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Random;
+import java.util.UUID;
 
 public class DragonMeteoriteEntity extends PathfinderMob {
     private Vec3 posToAim;
     private HerobrineDragonEntity owner;
+    private UUID capeCaster;
 
     private boolean motionInited = false;
     private double xd = 0.0;
@@ -59,6 +65,16 @@ public class DragonMeteoriteEntity extends PathfinderMob {
     public void setPosToAim(@Nullable Vec3 pos) {
         this.posToAim = pos;
         this.motionInited = false;
+    }
+
+    public void launchFromCape(Player player) {
+        capeCaster = player.getUUID();
+        Vec3 direction = player.getLookAngle();
+        moveTo(player.getX(), player.getEyeY() - getBbHeight() * .5, player.getZ(), player.getYRot(), player.getXRot());
+        setPosToAim(position().add(direction.scale(48)));
+        setDeltaMovement(direction.scale(1.8));
+        setNoGravity(true);
+        setInvulnerable(true);
     }
 
     public HerobrineDragonEntity getOwner() {
@@ -89,6 +105,7 @@ public class DragonMeteoriteEntity extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(@NotNull CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if (capeCaster != null) tag.putUUID("CapeCaster", capeCaster);
         if (posToAim != null) {
             tag.putDouble("AimX", posToAim.x);
             tag.putDouble("AimY", posToAim.y);
@@ -99,6 +116,7 @@ public class DragonMeteoriteEntity extends PathfinderMob {
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        capeCaster = tag.hasUUID("CapeCaster") ? tag.getUUID("CapeCaster") : null;
         if (tag.contains("AimX") && tag.contains("AimY") && tag.contains("AimZ")) {
             this.posToAim = new Vec3(tag.getDouble("AimX"), tag.getDouble("AimY"), tag.getDouble("AimZ"));
         } else {
@@ -158,6 +176,30 @@ public class DragonMeteoriteEntity extends PathfinderMob {
         return super.finalizeSpawn(pLevel, pDifficulty, pReason, pSpawnData, pDataTag);
     }
 
+    @Override
+    public void tick() {
+        Vec3 previousPosition = position();
+        super.tick();
+        if (level().isClientSide && isAlive()) emitTrail(previousPosition);
+    }
+
+    private void emitTrail(Vec3 previousPosition) {
+        Vec3 movement = position().subtract(previousPosition);
+        double distance = movement.length();
+        if (distance < .02 && tickCount > 1) return;
+
+        // Fill gaps between flight samples, but cap the streak during a large network correction.
+        double trailLength = Math.min(distance, 2.4);
+        int samples = Math.max(1, Mth.ceil(trailLength));
+        Vec3 step = movement.normalize().scale(trailLength / samples);
+        Vec3 sample = position().add(0, getBbHeight() * .5, 0).subtract(step.scale(.5));
+        for (int i = 0; i < samples; i++) {
+            level().addParticle(HerobrineVesselsModParticleTypes.METEORITE_TRAIL.get(), true,
+                    sample.x, sample.y, sample.z, 0, .01, 0);
+            sample = sample.subtract(step);
+        }
+    }
+
     public void baseTick() {
         super.baseTick();
         if (this.level() instanceof ServerLevel serverLevel) {
@@ -196,14 +238,40 @@ public class DragonMeteoriteEntity extends PathfinderMob {
                 motionInited = true;
             }
 
-            if (this.onGround() || this.isInWall() || (posToAim != null && this.position().distanceToSqr(posToAim) < 1.0D)) {
-                serverLevel.explode(null, d0, d1, d2, new Random().nextFloat(2.0F, 4.0F), Level.ExplosionInteraction.MOB);
+            boolean capeImpact = false;
+            if (capeCaster != null) {
+                Vec3 movement = new Vec3(xd, yd, zd);
+                Vec3 from = position().add(0, getBbHeight() * .5, 0);
+                Vec3 to = from.add(movement);
+                if (tickCount > 40 || !serverLevel.hasChunkAt(BlockPos.containing(to))) { discard(); return; }
+                var wall = serverLevel.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+                Vec3 end = wall.getLocation();
+                var hit = ProjectileUtil.getEntityHitResult(serverLevel, this, from, end,
+                        getBoundingBox().expandTowards(movement).inflate(.25),
+                        entity -> entity instanceof LivingEntity living && living.isAlive()
+                                && !entity.getUUID().equals(capeCaster) && !entity.isSpectator()
+                                && !(entity instanceof DragonMeteoriteEntity));
+                capeImpact = hit != null || wall.getType() == HitResult.Type.BLOCK;
+                if (capeImpact) {
+                    Vec3 impact = hit != null ? hit.getLocation() : end.subtract(movement.normalize().scale(.02));
+                    d0 = impact.x;
+                    d1 = impact.y;
+                    d2 = impact.z;
+                }
+            }
+            if (capeImpact || onGround() || isInWall() || posToAim != null && position().distanceToSqr(posToAim) < 1.0D) {
+                LivingEntity summoner = capeCaster != null && serverLevel.getEntity(capeCaster) instanceof LivingEntity caster
+                        ? caster : owner == null ? null : owner.getSummoner();
+                boolean alterTerrain = capeCaster == null || serverLevel.dimension() != VesselsRealm.KEY
+                        && serverLevel.getBlockState(BlockPos.containing(d0, d1, d2)).canBeReplaced();
+                serverLevel.explode(capeCaster == null ? null : summoner, d0, d1, d2,
+                        new Random().nextFloat(2.0F, 4.0F), alterTerrain ? Level.ExplosionInteraction.MOB : Level.ExplosionInteraction.NONE);
                 ScreenShakeUtil.applyScreenShake(serverLevel, this.position(), 24.0, 20, 6);
 
                 RandomSource randomSource = serverLevel.getRandom();
                 BlockState endfireState = HerobrineVesselsModBlocks.END_FIRE.get().defaultBlockState();
 
-                for (int i = 0; i < 25; i++) {
+                for (int i = 0; alterTerrain && i < 25; i++) {
                     BlockPos pos = BlockPos.containing(d0, d1, d2);
                     serverLevel.setBlock(pos, endfireState, 3);
                     FallingBlockEntity fallingBlockEntity = FallingBlockEntity.fall(serverLevel, pos, endfireState);
@@ -218,7 +286,7 @@ public class DragonMeteoriteEntity extends PathfinderMob {
                     fallingBlockEntity.hasImpulse = true;
                 }
 
-                FallingBlockEntity.fall(serverLevel, BlockPos.containing(d0, d1, d2), Blocks.CRYING_OBSIDIAN.defaultBlockState());
+                if (alterTerrain) FallingBlockEntity.fall(serverLevel, BlockPos.containing(d0, d1, d2), Blocks.CRYING_OBSIDIAN.defaultBlockState());
                 serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER, d0, d1, d2, 1, 0.0D, 0.0D, 0.0D, 0.0D);
 
                 Vec3 center = new Vec3(d0, d1, d2);
@@ -226,7 +294,6 @@ public class DragonMeteoriteEntity extends PathfinderMob {
 
                 var damageTypeReg = serverLevel.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
                 DamageSource damageSource = new DamageSource(damageTypeReg.getHolderOrThrow(DamageTypes.EXPLOSION), this);
-                LivingEntity summoner = this.owner != null ? this.owner.getSummoner() : null;
                 float damage = this.getExplosionDamage();
 
                 for (LivingEntity entity : serverLevel.getEntitiesOfClass(LivingEntity.class, box,
@@ -256,6 +323,7 @@ public class DragonMeteoriteEntity extends PathfinderMob {
                 this.playSound(SoundEvents.FIREWORK_ROCKET_TWINKLE_FAR, 6.0F, 0.0F);
                 this.playSound(SoundEvents.LIGHTNING_BOLT_THUNDER, 10.0F, 0.0F);
                 this.discard();
+                return;
             }
 
             this.setNoGravity(true);
@@ -280,6 +348,7 @@ public class DragonMeteoriteEntity extends PathfinderMob {
                 this.setXRot(pitch);
             }
 
+            if (capeCaster != null) return;
             d3 = -5.0D;
             for (int i = 0; i < 10; ++i) {
                 d4 = -5.0D;
@@ -314,11 +383,12 @@ public class DragonMeteoriteEntity extends PathfinderMob {
 
             if (!this.isInWaterOrBubble()) {
                 Entity entity = this;
+                BlockPos splash = blockPosition();
                 new DelayedTask(2) {
                     @Override
                     public void run() {
                         if (entity.isInWaterOrBubble()) {
-                            serverLevel.playSound(null, BlockPos.containing(d0, d1, d2), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.NEUTRAL, 6.0F, 0.0F);
+                            serverLevel.playSound(null, splash, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.NEUTRAL, 6.0F, 0.0F);
                         }
                     }
                 };
@@ -326,7 +396,6 @@ public class DragonMeteoriteEntity extends PathfinderMob {
 
             serverLevel.sendParticles(ParticleTypes.EXPLOSION, d0, d1 + 0.5D, d2, 0, 0.0D, 1.0D, 0.0D, 0.0D);
             serverLevel.sendParticles(ParticleTypes.FLASH, d0, d1 + 0.5D, d2, 0, 0.0D, 1.0D, 0.0D, 0.0D);
-            serverLevel.sendParticles(HerobrineVesselsModParticleTypes.METEORITE_TRAIL.get(), d0, d1 + 0.5D, d2,  0, 0.0D, 0.01D, 0.0D, 0.0D);
 
             for (int i = 0; i < 20; ++i) {
                 serverLevel.sendParticles(

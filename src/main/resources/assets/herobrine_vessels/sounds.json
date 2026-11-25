@@ -341,10 +341,10 @@
       }
     ]
   },
-  "beam_breath": {
+  "thunder_breath": {
     "sounds": [
       {
-        "name": "herobrine_vessels:entity/dragon/beam_breath",
+        "name": "herobrine_vessels:entity/dragon/thunder_breath",
         "stream": false
       }
     ]
@@ -381,6 +381,22 @@
     "sounds": [
       {
         "name": "herobrine_vessels:portal_transport",
+        "stream": false
+      }
+    ]
+  },
+  "herobrine_arrive": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:herobrine_arrive",
+        "stream": false
+      }
+    ]
+  },
+  "low_clone_destroy": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:low_clone_destroy",
         "stream": false
       }
     ]

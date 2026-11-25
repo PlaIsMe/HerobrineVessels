@@ -9,6 +9,8 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 public record ClientboundRealmCinematic(ClientboundCinematicCamera shot, int kind) {
+    public static final int POSSESSION = 3;
+
     public static void encode(ClientboundRealmCinematic message, FriendlyByteBuf buffer) { ClientboundCinematicCamera.encode(message.shot, buffer); buffer.writeByte(message.kind); }
     public static ClientboundRealmCinematic decode(FriendlyByteBuf buffer) { return new ClientboundRealmCinematic(ClientboundCinematicCamera.decode(buffer), buffer.readUnsignedByte()); }
     public static void handle(ClientboundRealmCinematic message, Supplier<NetworkEvent.Context> context) {

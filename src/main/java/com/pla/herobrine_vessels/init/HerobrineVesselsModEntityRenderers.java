@@ -9,7 +9,7 @@ import com.pla.herobrine_vessels.client.renderer.GodHandObsidianRenderer;
 import com.pla.herobrine_vessels.client.renderer.HerobrineWatcherRenderer;
 import com.pla.herobrine_vessels.client.renderer.VesselColossusRenderer;
 import com.pla.herobrine_vessels.client.renderer.VesselSpikeRenderer;
-import com.pla.herobrine_vessels.client.renderer.DragonBeamRenderer;
+import com.pla.herobrine_vessels.client.renderer.DragonThunderRenderer;
 import com.pla.herobrine_vessels.client.renderer.DragonMeteoriteRenderer;
 import com.pla.herobrine_vessels.client.renderer.EliteHerobrineKnockedRenderer;
 import com.pla.herobrine_vessels.client.renderer.EliteHerobrineRenderer;
@@ -44,6 +44,7 @@ public class HerobrineVesselsModEntityRenderers {
     public static void registerEntityRenderers(RegisterRenderers registerrenderers) {
 
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.HEROBRINE.get(), HerobrineRenderer::new);
+        registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.BLACK_HOLE_DEBRIS.get(), com.pla.annoyinglib.client.renderer.BlockProjectileRenderer::new);
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.GOD_HAND_OBSIDIAN.get(), GodHandObsidianRenderer::new);
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.HEROBRINE_WATCHER.get(), HerobrineWatcherRenderer::new);
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.VESSEL_COLOSSUS.get(), VesselColossusRenderer::new);
@@ -72,7 +73,7 @@ public class HerobrineVesselsModEntityRenderers {
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.SWORDSMAN_HEROBRINE.get(), EliteHerobrineRenderer::new);
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.SLEDGEHAMMER_HEROBRINE.get(), EliteHerobrineRenderer::new);
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.AEGIS_HEROBRINE.get(), EliteHerobrineRenderer::new);
-        registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.DRAGON_BEAM.get(), DragonBeamRenderer::new);
+        registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.DRAGON_THUNDER.get(), DragonThunderRenderer::new);
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.ELITE_HEROBRINE_KNOCKED.get(), EliteHerobrineKnockedRenderer::new);
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.LOW_HEROBRINE_CLONE.get(), LowHerobrineCloneRenderer::new);
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.LOW_SHADOW_HEROBRINE_CLONE.get(), LowShadowHerobrineCloneRenderer::new);

@@ -23,7 +23,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import com.pla.annoyinglib.world.WorldEventQueue;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -60,6 +61,12 @@ public final class HerobrineInvasion extends SavedData {
         private final Set<UUID> members = new LinkedHashSet<>();
         private final StyledBossBar bar = HerobrineBossBars.invasion();
 
+        private void updateCount() {
+            int count = members.size() + (gregPresent ? 1 : 0);
+            bar.setSubtitle(Component.translatable("event.herobrine_vessels.invasion.remaining", count));
+            if (count == 0) bar.removeAllPlayers();
+        }
+
         private Invasion(UUID id, UUID greg, long deadline, int duration, Vec3 center) {
             this.id = id;
             this.greg = greg;
@@ -67,6 +74,11 @@ public final class HerobrineInvasion extends SavedData {
             this.duration = duration;
             this.center = center;
         }
+    }
+
+    private void membershipChanged(Invasion invasion) {
+        invasion.updateCount();
+        setDirty();
     }
 
     public static HerobrineInvasion get(ServerLevel level) {
@@ -84,6 +96,7 @@ public final class HerobrineInvasion extends SavedData {
         greg.getPersistentData().remove("InvasionRecallCast");
         greg.getPersistentData().remove("InvasionFarewellSpoken");
         attach(greg, invasion);
+        data.bindTimer(level, invasion);
         data.setDirty();
     }
 
@@ -97,8 +110,10 @@ public final class HerobrineInvasion extends SavedData {
         long now = level.getGameTime();
         long deadline = now + Math.max(1, ticks);
         int affected = 0;
-        for (Invasion invasion : data.invasions.values()) {
+        for (Invasion invasion : new ArrayList<>(data.invasions.values())) {
             if (invasion.deadline <= now || invasion.members.isEmpty() && !invasion.gregPresent) continue;
+            data.bindTimer(level, invasion);
+            WorldEventQueue.get(level).finishWithin(level, invasion.id, ticks);
             invasion.deadline = Math.min(invasion.deadline, deadline);
             invasion.bar.updateTimer(invasion.deadline - now, invasion.duration);
             for (Entity entity : level.getAllEntities()) {
@@ -123,7 +138,7 @@ public final class HerobrineInvasion extends SavedData {
         if (invasion == null || invasion.deadline <= level.getGameTime()) return;
         attach(child, invasion);
         if (!(child instanceof HerobrineGregEntity) && level.getEntity(child.getUUID()) != null
-                && invasion.members.add(child.getUUID())) get(level).setDirty();
+                && invasion.members.add(child.getUUID())) get(level).membershipChanged(invasion);
     }
 
     /** Greg's existing fishing-hook escape interruption remains effective without freeing his invasion. */
@@ -133,7 +148,7 @@ public final class HerobrineInvasion extends SavedData {
             Invasion invasion = data.invasions.get(greg.getPersistentData().getUUID(MEMBER_ID));
             if (invasion != null && invasion.gregPresent) {
                 invasion.gregPresent = false;
-                data.setDirty();
+                data.membershipChanged(invasion);
             }
         }
         greg.getPersistentData().remove(MEMBER_ID);
@@ -149,14 +164,13 @@ public final class HerobrineInvasion extends SavedData {
             double candidate = clone.distanceToSqr(invasion.center);
             if (invasion.deadline > level.getGameTime() && candidate <= distance) { nearest = invasion; distance = candidate; }
         }
-        if (nearest != null) { attach(clone, nearest); nearest.members.add(clone.getUUID()); get(level).setDirty(); }
+        if (nearest != null) { attach(clone, nearest); nearest.members.add(clone.getUUID()); get(level).membershipChanged(nearest); }
     }
 
     public static void detachMember(Entity entity) {
         if (entity.level() instanceof ServerLevel level && isMember(entity)) {
             Invasion invasion = get(level).invasions.get(entity.getPersistentData().getUUID(MEMBER_ID));
-            if (invasion != null) invasion.members.remove(entity.getUUID());
-            get(level).setDirty();
+            if (invasion != null && invasion.members.remove(entity.getUUID())) get(level).membershipChanged(invasion);
         }
         entity.getPersistentData().remove(MEMBER_ID);
         entity.getPersistentData().remove(DEADLINE);
@@ -205,10 +219,13 @@ public final class HerobrineInvasion extends SavedData {
         if (!(entity.level() instanceof ServerLevel level)) return;
         // A possessed master can resolve from its UUID after the clone's join event on world reload.
         if (!isMember(entity)) {
+            if (entity.tickCount % 20 != 1) return;
             if (entity instanceof LowHerobrineCloneEntity clone) inherit(clone.getPossessedByEntity(), clone);
             else if (entity instanceof LowShadowHerobrineCloneEntity clone) inherit(clone.getPossessedByEntity(), clone);
         }
         if (!isMember(entity)) return;
+        long savedRemaining = entity.getPersistentData().getLong(DEADLINE) - level.getGameTime();
+        if (savedRemaining > 60 && entity.tickCount % (savedRemaining > 200 ? 100 : 20) != 1) return;
         // Saved event state is authoritative when commands shorten the timer, including unloaded members.
         Invasion invasion = get(level).invasions.get(entity.getPersistentData().getUUID(MEMBER_ID));
         if (invasion != null) entity.getPersistentData().putLong(DEADLINE, invasion.deadline);
@@ -244,7 +261,8 @@ public final class HerobrineInvasion extends SavedData {
         Entity entity = event.getEntity();
         if (!(event.getLevel() instanceof ServerLevel level) || !isMember(entity)) return;
         Invasion invasion = get(level).invasions.get(entity.getPersistentData().getUUID(MEMBER_ID));
-        if (invasion != null && !(entity instanceof HerobrineGregEntity) && invasion.members.add(entity.getUUID())) get(level).setDirty();
+        entity.getPersistentData().putLong(DEADLINE, invasion == null ? level.getGameTime() : invasion.deadline);
+        if (invasion != null && !(entity instanceof HerobrineGregEntity) && invasion.members.add(entity.getUUID())) get(level).membershipChanged(invasion);
     }
 
     @SubscribeEvent
@@ -256,60 +274,71 @@ public final class HerobrineInvasion extends SavedData {
         HerobrineInvasion data = get(level);
         Invasion invasion = data.invasions.get(entity.getPersistentData().getUUID(MEMBER_ID));
         if (invasion != null) {
-            if (invasion.members.remove(entity.getUUID())) data.setDirty();
+            if (invasion.members.remove(entity.getUUID())) data.membershipChanged(invasion);
             if (invasion.greg.equals(entity.getUUID()) && invasion.gregPresent) {
                 invasion.gregPresent = false;
-                data.setDirty();
+                data.membershipChanged(invasion);
             }
         }
     }
 
     @SubscribeEvent
-    public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
-        get(level).tick(level);
+    public static void onLevelLoad(LevelEvent.Load event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        HerobrineInvasion data = get(level);
+        for (Invasion invasion : new ArrayList<>(data.invasions.values())) data.bindTimer(level, invasion);
     }
 
-    private void tick(ServerLevel level) {
-        for (Invasion invasion : new ArrayList<>(invasions.values())) {
-            Entity greg = level.getEntity(invasion.greg);
-            if (invasion.gregPresent && greg != null && !greg.isAlive()) {
-                invasion.gregPresent = false;
-                setDirty();
-            }
-            if (invasion.members.removeIf(id -> {
-                Entity member = level.getEntity(id);
-                return member != null && !member.isAlive();
-            })) setDirty();
-            long remaining = invasion.deadline - level.getGameTime();
-            if (remaining <= 0 || invasion.members.isEmpty() && !invasion.gregPresent) {
-                invasion.bar.removeAllPlayers();
-                invasions.remove(invasion.id);
-                setDirty();
-                continue;
-            }
-            invasion.bar.updateTimer(remaining, invasion.duration);
-            invasion.bar.setSubtitle(Component.translatable("event.herobrine_vessels.invasion.remaining", invasion.members.size() + (invasion.gregPresent ? 1 : 0)));
-            Set<ServerPlayer> viewers = new LinkedHashSet<>();
-            for (ServerPlayer player : level.players()) {
-                boolean nearby = player.distanceToSqr(invasion.center) <= 128.0D * 128.0D;
-                if (!nearby && invasion.gregPresent && greg != null) nearby = player.distanceToSqr(greg) <= 128.0D * 128.0D;
-                if (!nearby) {
-                    for (UUID id : invasion.members) {
-                        Entity member = level.getEntity(id);
-                        if (member != null && player.distanceToSqr(member) <= 128.0D * 128.0D) {
-                            nearby = true;
-                            break;
-                        }
+    private void bindTimer(ServerLevel level, Invasion invasion) {
+        WorldEventQueue queue = WorldEventQueue.get(level);
+        if (queue.find(invasion.id) == null) queue.activate(level, HerobrineWorldEvents.INVASION, invasion.id,
+                Math.max(1, invasion.deadline - level.getGameTime()), new CompoundTag());
+    }
+
+    void end(UUID id) {
+        Invasion ended = invasions.remove(id);
+        if (ended != null) { ended.bar.removeAllPlayers(); setDirty(); }
+    }
+
+    void update(ServerLevel level, UUID eventId, long deadline) {
+        Invasion invasion = invasions.get(eventId);
+        if (invasion == null) { WorldEventQueue.get(level).cancel(level, eventId); return; }
+        invasion.deadline = deadline;
+        Entity greg = level.getEntity(invasion.greg);
+        if (invasion.gregPresent && greg != null && !greg.isAlive()) {
+            invasion.gregPresent = false;
+            setDirty();
+        }
+        if (invasion.members.removeIf(memberId -> {
+            Entity member = level.getEntity(memberId);
+            return member != null && !member.isAlive();
+        })) setDirty();
+        long remaining = invasion.deadline - level.getGameTime();
+        if (remaining <= 0 || invasion.members.isEmpty() && !invasion.gregPresent) {
+            WorldEventQueue.get(level).cancel(level, invasion.id);
+            return;
+        }
+        invasion.bar.updateTimer(remaining, invasion.duration);
+        invasion.updateCount();
+        Set<ServerPlayer> viewers = new LinkedHashSet<>();
+        for (ServerPlayer player : level.players()) {
+            boolean nearby = player.distanceToSqr(invasion.center) <= 128.0D * 128.0D;
+            if (!nearby && invasion.gregPresent && greg != null) nearby = player.distanceToSqr(greg) <= 128.0D * 128.0D;
+            if (!nearby) {
+                for (UUID id : invasion.members) {
+                    Entity member = level.getEntity(id);
+                    if (member != null && player.distanceToSqr(member) <= 128.0D * 128.0D) {
+                        nearby = true;
+                        break;
                     }
                 }
-                if (nearby && (!player.isSpectator() || PlayerPossession.isPossessed(player))) viewers.add(player);
             }
-            for (ServerPlayer previous : new ArrayList<>(invasion.bar.getPlayers())) {
-                if (!viewers.contains(previous)) invasion.bar.removePlayer(previous);
-            }
-            viewers.forEach(invasion.bar::addPlayer);
+            if (nearby && (!player.isSpectator() || PlayerPossession.isPossessed(player))) viewers.add(player);
         }
+        for (ServerPlayer previous : new ArrayList<>(invasion.bar.getPlayers())) {
+            if (!viewers.contains(previous)) invasion.bar.removePlayer(previous);
+        }
+        viewers.forEach(invasion.bar::addPlayer);
     }
 
     public static HerobrineInvasion load(CompoundTag tag) {

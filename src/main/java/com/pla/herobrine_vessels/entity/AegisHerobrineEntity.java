@@ -1,10 +1,10 @@
 package com.pla.herobrine_vessels.entity;
 import com.pla.herobrine_vessels.world.RealmProgression;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
-import com.pla.annoyinglib.compat.VillagerKingdom;
 import com.pla.annoyinglib.compat.MobSupremacy;
 import net.minecraftforge.fml.ModList;
 
+import com.pla.annoyinglib.entity.EnchantedArrowEntity;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
@@ -98,7 +98,7 @@ public class AegisHerobrineEntity extends HerobrineMob {
         if (damageSource.is(DamageTypes.DROWN)) return false;
         if (damageSource.is(DamageTypes.WITHER_SKULL)) return false;
         if (damageSource.is(DamageTypes.DRAGON_BREATH)) return false;
-        if (!((ModList.get().isLoaded("villager_kingdom") && VillagerKingdom.isEnchantedArrowEntity(damageSource.getDirectEntity())))
+        if (!((damageSource.getDirectEntity() instanceof EnchantedArrowEntity))
                 && damageSource.getDirectEntity() instanceof AbstractArrow
                 && !((ModList.get().isLoaded("mob_supremacy") && MobSupremacy.isBlueDemonThrownTridentEntity(damageSource.getDirectEntity())))) return false;
         return super.hurt(damageSource, f);
@@ -127,13 +127,7 @@ public class AegisHerobrineEntity extends HerobrineMob {
     }
 
     public static Builder addEpicFightAttributes(Builder builder) {
-//      ADD THIS CODE IN AV_EFM
-//        return builder.add(EpicFightAttributes.IMPACT.get(), 4.0D)
-//                .add(EpicFightAttributes.ARMOR_NEGATION.get(), 10.0D)
-//                .add(EpicFightAttributes.STUN_ARMOR.get(), 20.0D)
-//                .add(EpicFightAttributes.MAX_STRIKES.get(), 100.0D)
-//                .add(EpicFightAttributes.MAX_STAMINA.get(), 60.0D)
-//                .add(EpicFightAttributes.STAMINA_REGEN.get(), 1.5D);
+
 
         return builder;
     }

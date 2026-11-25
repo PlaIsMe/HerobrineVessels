@@ -180,20 +180,6 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
     }
 
     private void playBeingEatenAnimation() {
-//      ADD THIS CODE IN AV_EFM
-//        if (livingentitypatch != null) {
-//            if (eatCount == 1 || eatCount == 2) {
-//                livingentitypatch.playAnimationSynchronized(AVAnimations.EATING_ELITE_1, 0.0F);
-//            } else if (eatCount == 3 || eatCount == 4) {
-//                livingentitypatch.playAnimationSynchronized(AVAnimations.EATING_ELITE_2, 0.0F);
-//            } else if (eatCount == 5 || eatCount == 6) {
-//                livingentitypatch.playAnimationSynchronized(AVAnimations.EATING_ELITE_3, 0.0F);
-//            } else if (eatCount > 6) {
-//                livingentitypatch.playAnimationSynchronized(AVAnimations.EATING_ELITE_4, 0.0F);
-//            }
-//        }
-
-//        Create VANILLA_ANIMATION
         RigAnimationId animationId = this.eatCount <= 2 ? RigAnimationId.EATING_ELITE_1 : this.eatCount <= 4 ? RigAnimationId.EATING_ELITE_2 : this.eatCount <= 6 ? RigAnimationId.EATING_ELITE_3 : RigAnimationId.EATING_ELITE_4;
         RigAnimationController.play(this,animationId);
     }

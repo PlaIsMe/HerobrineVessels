@@ -25,7 +25,7 @@ public final class CapeTooltip {
         Component use = options.keyUse.getTranslatedKeyMessage();
         Component special = AnnoyingLibModKeyMappings.SPECIAL_ATTACK.getTranslatedKeyMessage();
         line(lines, "spikes", use);
-        line(lines, "pillars", use);
+        line(lines, "meteorite", use);
         line(lines, "stomp", special);
         line(lines, "black_hole", special);
         if (stack.getDamageValue() >= stack.getMaxDamage() - 1)

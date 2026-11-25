@@ -219,14 +219,9 @@ public class SnakeBladeEntity extends Entity {
     }
 
     private void dealStaminaDamage(LivingEntity target, DamageSource src) {
-//      ADD THIS CODE IN AV_EFM
-//        LivingEntityPatch<?> targetPatch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-//        EpicfightUtil.dealStaminaDamage(src, 1.0F, targetPatch, false);
     }
 
     private void knockBack(LivingEntity target) {
-//      ADD THIS CODE IN AV_EFM
-//        targetPatch.knockBackEntity(this.position(), 1.0);
 
         double kbX = this.getX() - target.getX();
         double kbZ = this.getZ() - target.getZ();
@@ -263,14 +258,6 @@ public class SnakeBladeEntity extends Entity {
     }
 
     private void cancelAnimation(Entity creator) {
-//      ADD THIS CODE IN AV_EFM
-//        LivingEntityPatch<?> creatorPatch = EpicFightCapabilities.getEntityPatch(creator, LivingEntityPatch.class);
-//        if (creatorPatch != null) {
-//            AssetAccessor<? extends StaticAnimation> dynamicAnimation = Objects.requireNonNull(creatorPatch.getAnimator().getPlayerFor(null)).getRealAnimation();
-//            if (dynamicAnimation == AVAnimations.SNAKE_BLADE || dynamicAnimation == AVAnimations.SNAKE_BLADE_GUARD) {
-//                creatorPatch.playAnimationSynchronized(AVAnimations.IDLE_BREAK, 0.0F);
-//            }
-//        }
 
         if (creator instanceof Mob mob && !mob.level().isClientSide) {
             RigAnimationId activeAnimation = RigAnimationController.getActiveAnimationId(mob);
@@ -364,12 +351,6 @@ public class SnakeBladeEntity extends Entity {
     }
 
     private void dealStaminaDamageByPercentage(LivingEntity creator, Entity target) {
-//      ADD THIS CODE IN AV_EFM
-//        LivingEntityPatch<?> targetPatch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-//        if (targetPatch != null) {
-//            EpicfightUtil.dealStaminaDamageByPercentage(
-//                    this.level().damageSources().indirectMagic(this, creator), targetPatch, 0.5D, true);
-//        }
     }
 
     private void handleChaining(Entity creator) {

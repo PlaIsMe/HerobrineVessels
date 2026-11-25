@@ -30,9 +30,7 @@ public class HerobrineVesselsModSounds {
     public static final RegistryObject<SoundEvent> SHADOW_HEROBRINE_SAY_ON_PHASE_2 = register("shadow_herobrine_say_on_phase_2");
     public static final RegistryObject<SoundEvent> SHADOW_HEROBRINE_SAY_ON_SPAWN = register("shadow_herobrine_say_on_spawn");
 
-;
-
-    public static final RegistryObject<SoundEvent> BEAM_BREATH = register("beam_breath");
+    public static final RegistryObject<SoundEvent> THUNDER_BREATH = register("thunder_breath");
     public static final RegistryObject<SoundEvent> PORTAL_SUMMON = register("portal_summon");
     public static final RegistryObject<SoundEvent> PORTAL_TRANSPORT = register("portal_transport");
     public static final RegistryObject<SoundEvent> PORTAL_NATURAL = register("portal_natural");
@@ -54,6 +52,8 @@ public class HerobrineVesselsModSounds {
     public static final RegistryObject<SoundEvent> REAPER_FIRE = register("reaper_fire");
     public static final RegistryObject<SoundEvent> REAPER_SUMMON = register("reaper_summon");
     public static final RegistryObject<SoundEvent> SLEDGE_HAMMER = register("sledge_hammer");
+    public static final RegistryObject<SoundEvent> HEROBRINE_ARRIVE = register("herobrine_arrive");
+    public static final RegistryObject<SoundEvent> LOW_CLONE_DESTROY = register("low_clone_destroy");
 
     public static final RegistryObject<SoundEvent> BLACK_HOLE_AMBIENT = register("entity.black_hole.ambient");
     public static final RegistryObject<SoundEvent> BLACK_HOLE_VANISH = register("entity.black_hole.vanish");

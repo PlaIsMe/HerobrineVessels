@@ -3,37 +3,21 @@ package com.pla.herobrine_vessels.client.renderer;
 import com.pla.herobrine_vessels.HerobrineVessels;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import com.pla.annoyinglib.compat.photon.PhotonClientFxUtil;
-import com.pla.herobrine_vessels.config.HerobrineVesselsClientConfig;
 import com.pla.herobrine_vessels.entity.PortalEntity;
-import com.pla.herobrine_vessels.util.AAAParticlesUtil;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
-
-import java.util.HashMap;
-import java.util.Map;
 
 @OnlyIn(Dist.CLIENT)
 public class PortalEntityRenderer extends EntityRenderer<PortalEntity> {
     private static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "textures/entities/portal.png");
-    private static final String PHOTON_PORTAL_EFFECT = "snakeportal";
-    private static final int PHOTON_PORTAL_LIFETIME_TICKS = 12;
-    private static final int AAA_PORTAL_REFRESH_TICKS = 10;
-    private static final Map<Integer, Long> LAST_AAA_PORTAL_PLAY_TICK = new HashMap<>();
 
     public PortalEntityRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -48,15 +32,6 @@ public class PortalEntityRenderer extends EntityRenderer<PortalEntity> {
             @NotNull MultiBufferSource buffer,
             int packedLight
     ) {
-        if (shouldRenderWithPhoton() && playPhotonPortalVisual(portal)) {
-            super.render(portal, entityYaw, partialTicks, poseStack, buffer, packedLight);
-            return;
-        }
-
-        if (shouldRenderWithAaa() && playAaaPortalVisual(portal)) {
-            super.render(portal, entityYaw, partialTicks, poseStack, buffer, packedLight);
-            return;
-        }
 
         poseStack.pushPose();
 
@@ -71,47 +46,6 @@ public class PortalEntityRenderer extends EntityRenderer<PortalEntity> {
 
         poseStack.popPose();
         super.render(portal, entityYaw, partialTicks, poseStack, buffer, packedLight);
-    }
-
-    private static boolean shouldRenderWithPhoton() {
-        return HerobrineVesselsClientConfig.shouldUsePhotonWhenAvailable(HerobrineVesselsClientConfig.VfxEffect.TELEPORT_PORTAL);
-    }
-
-    private static boolean playPhotonPortalVisual(PortalEntity portal) {
-        if (!portal.level().isClientSide || portal.isRemoved()) {
-            return false;
-        }
-
-        return PhotonClientFxUtil.followPortal(
-                "teleport_portal:" + portal.getId(),
-                portal.level(),
-                PHOTON_PORTAL_EFFECT,
-                () -> portal.isRemoved() ? null : portal.getPortalCenter(),
-                () -> portal.isRemoved() ? null : portal.getNormal(),
-                PHOTON_PORTAL_LIFETIME_TICKS
-        );
-    }
-
-    private static boolean shouldRenderWithAaa() {
-        return HerobrineVesselsClientConfig.shouldUseAaaParticles(HerobrineVesselsClientConfig.VfxEffect.TELEPORT_PORTAL);
-    }
-
-    private static boolean playAaaPortalVisual(PortalEntity portal) {
-        if (!portal.level().isClientSide || portal.isRemoved()) {
-            LAST_AAA_PORTAL_PLAY_TICK.remove(portal.getId());
-            return false;
-        }
-
-        long gameTime = portal.level().getGameTime();
-        Long lastPlayTick = LAST_AAA_PORTAL_PLAY_TICK.get(portal.getId());
-        if (lastPlayTick == null || gameTime < lastPlayTick || gameTime - lastPlayTick >= AAA_PORTAL_REFRESH_TICKS) {
-            if (!AAAParticlesUtil.sendTeleportPortal(portal.level(), portal.getPortalCenter(), portal.getNormal())) {
-                LAST_AAA_PORTAL_PLAY_TICK.remove(portal.getId());
-                return false;
-            }
-            LAST_AAA_PORTAL_PLAY_TICK.put(portal.getId(), gameTime);
-        }
-        return true;
     }
 
     @Override

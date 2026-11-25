@@ -164,6 +164,7 @@ public final class PlayerPossession extends SavedData {
         change(player, () -> player.setGameMode(GameType.SPECTATOR));
         HerobrineInvasion.joinNearbyPossessed(clone);
         send(player,clone.getId());
+        RealmCinematicShots.possession(player, clone);
         return true;
     }
 

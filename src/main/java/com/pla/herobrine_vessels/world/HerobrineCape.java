@@ -1,7 +1,7 @@
 package com.pla.herobrine_vessels.world;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
-import com.pla.herobrine_vessels.entity.GodHandObsidianEntity;
+import com.pla.herobrine_vessels.entity.DragonMeteoriteEntity;
 import com.pla.herobrine_vessels.entity.BlackHoleEntity;
 import com.pla.herobrine_vessels.entity.VesselColossusEntity;
 import com.pla.herobrine_vessels.entity.VesselSpikeEntity;
@@ -26,16 +26,18 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 @Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
 public final class HerobrineCape {
     public static final int RIGHT_DOWN=0, RIGHT_UP=1, SPECIAL_DOWN=2, SPECIAL_UP=3, HEARTBEAT=4, CANCEL=5, FLAP=6, FALL=7;
+    private static final int USE_HOLD_TICKS = 8;
+    private static final int METEORITE_COOLDOWN_TICKS = 20;
     private static final String FLIGHT = "HerobrineCapeGrantedFlight";
     private static final Map<UUID, Input> INPUTS = new HashMap<>();
     private static final class Input {
         long right=-1, special=-1, heartbeat;
-        boolean thrusting, specialFired;
-        GodHandObsidianEntity pillar;
+        boolean specialFired;
         long nextFlap, liftUntil, flightHeartbeat, nextFlightWear;
         boolean jumpHeld;
     }
@@ -76,8 +78,8 @@ public final class HerobrineCape {
         switch (action) {
             case RIGHT_DOWN -> { if (state.right < 0) state.right = now; }
             case RIGHT_UP -> {
-                if (state.right >= 0 && now-state.right < 8 && !state.thrusting) spike(player);
-                state.right = -1; dismissPillars(state);
+                if (state.right >= 0 && now - state.right < USE_HOLD_TICKS) spike(player);
+                state.right = -1;
             }
             case SPECIAL_DOWN -> { if (state.special < 0) { state.special = now; state.specialFired=false; } }
             case SPECIAL_UP -> {
@@ -91,12 +93,17 @@ public final class HerobrineCape {
         }
     }
     private static boolean pay(ServerPlayer player, String skill, int cost, int cooldown) {
+        return pay(player, skill, cost, cooldown, () -> true);
+    }
+
+    private static boolean pay(ServerPlayer player, String skill, int cost, int cooldown, BooleanSupplier cast) {
         if (!canCast(player)) return false;
         long now = time(player);
         String key = "HerobrineCapeCooldown_" + skill;
         if (player.getPersistentData().getLong(key) > now) return false;
         ItemStack cape = player.getItemBySlot(EquipmentSlot.CHEST);
         if (!player.isCreative() && cape.getMaxDamage()-1-cape.getDamageValue() < cost) return false;
+        if (!cast.getAsBoolean()) return false;
         wear(player, cost);
         player.getPersistentData().putLong(key, now+cooldown);
         return true;
@@ -151,33 +158,30 @@ public final class HerobrineCape {
         hole.setGodFalling(); hole.setSizeMultiplier(2.5F); hole.setDamageMultiplier(2); hole.setLifetime(180);
         if (player.serverLevel().addFreshEntity(hole)) player.swing(InteractionHand.MAIN_HAND, true);
     }
-    private static GodHandObsidianEntity pillar(ServerPlayer player) {
-        GodHandObsidianEntity pillar = HerobrineVesselsModEntities.GOD_HAND_OBSIDIAN.get().create(player.serverLevel());
-        if (pillar == null) return null;
-        pillar.beginCape(player);
-        return player.serverLevel().addFreshEntity(pillar) ? pillar : null;
+    private static void meteorite(ServerPlayer player) {
+        if (pay(player, "meteorite", 1, METEORITE_COOLDOWN_TICKS, () -> {
+            var level = player.serverLevel();
+            DragonMeteoriteEntity meteorite = HerobrineVesselsModEntities.DRAGON_METEORITE.get().create(level);
+            if (meteorite == null) return false;
+            meteorite.launchFromCape(player);
+            return level.addFreshEntity(meteorite);
+        })) player.swing(InteractionHand.MAIN_HAND, true);
     }
-    private static void dismissPillars(Input state) {
-        if (state.pillar != null) state.pillar.discard();
-        state.pillar = null;
-        state.thrusting = false;
-    }
+
     public static void cancel(ServerPlayer player) {
-        Input state=INPUTS.remove(player.getUUID()); if(state!=null) { dismissPillars(state); stopLift(player, state); }
+        Input state = INPUTS.remove(player.getUUID());
+        if (state != null) stopLift(player, state);
     }
+
     private static void stopLift(ServerPlayer player, Input state) {
         state.jumpHeld = false; state.liftUntil = 0;
         if (player.isCreative() || player.isSpectator()) return;
         Vec3 movement = player.getDeltaMovement();
         player.setDeltaMovement(movement.x, Math.min(movement.y, -.08), movement.z); player.hurtMarked = true;
     }
-    // Old saved cape swords/axes expire instead of joining the new pillar channel.
+    // Old saved cape swords/axes expire when loaded.
     public static boolean maintainingPair(ServerPlayer player) { return false; }
 
-    public static boolean maintainingPillars(ServerPlayer player) {
-        Input state=INPUTS.get(player.getUUID());
-        return state!=null && state.thrusting && state.right>=0 && time(player)-state.heartbeat<=30 && canCast(player);
-    }
     @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent event) {
         if(event.phase!=TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         boolean equipped=player.isAlive() && !player.isSpectator() && usable(player);
@@ -197,18 +201,8 @@ public final class HerobrineCape {
                 if (now >= state.nextFlightWear) { wear(player, 1); state.nextFlightWear = now + 20; }
             }
         }
-        if (!canCast(player)) { dismissPillars(state); state.right=state.special=-1; return; }
-        if(state.right>=0 && !state.thrusting && now-state.right>=8) {
-            if(pay(player,"pillars",8,20)) {
-                state.thrusting=true;
-                state.pillar=pillar(player);
-                if (state.pillar != null) player.swing(InteractionHand.MAIN_HAND, true);
-                else { state.thrusting=false; state.right=-1; }
-            } else state.right=-1;
-        }
-        if(state.thrusting && player.tickCount%20==0) {
-            if(!pay(player,"sustain",1,0)) { cancel(player); return; }
-        }
+        if (!canCast(player)) { state.right = state.special = -1; return; }
+        if (state.right >= 0 && now - state.right >= USE_HOLD_TICKS) meteorite(player);
         if(state.special>=0 && !state.specialFired && now-state.special>=10) { state.specialFired=true; blackHole(player); }
     }
     private static void revokeFlight(ServerPlayer player) {

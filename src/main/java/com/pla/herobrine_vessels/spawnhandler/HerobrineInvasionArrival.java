@@ -3,12 +3,14 @@ package com.pla.herobrine_vessels.spawnhandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.PoiTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -22,8 +24,13 @@ import java.util.UUID;
 
 /** Shared natural/command arrival search. Never loads or generates a target chunk. */
 public final class HerobrineInvasionArrival {
+    private static final int MIN_DISTANCE = 8;
+    private static final int MAX_DISTANCE = 48;
+    private static final int SECTORS = 8;
+    private static final int MAX_FORMATION_RELIEF = 2;
     public enum Target { ANY, PLAYER, VILLAGE }
     public record Landing(Vec3 center, float yaw) {}
+    public record Formation(Vec3 greg, Vec3 left, Vec3 right, Vec3 rear) {}
     public record SearchResult(@Nullable Landing landing, boolean targetsFound, @Nullable UUID targetId, Vec3 anchor) {}
     private record Anchor(Vec3 position, @Nullable UUID entityId) {}
 
@@ -46,54 +53,121 @@ public final class HerobrineInvasionArrival {
         }
         Collections.shuffle(targets, new Random(level.random.nextLong()));
         for (Anchor anchor : targets) {
-            Landing landing = findAround(level, anchor.position());
+            Landing landing = findInvasionAround(level, anchor.position());
             if (landing != null) return new SearchResult(landing, true, anchor.entityId(), anchor.position());
         }
         return new SearchResult(null, !targets.isEmpty(), null, origin);
     }
 
-    /** Sample every compass sector before choosing, so the first usable direction cannot bias the arrival. */
     @Nullable
     public static Landing findAround(ServerLevel level, Vec3 anchor) {
-        List<Landing> candidates = new ArrayList<>();
-        double rotation = level.random.nextDouble() * Math.PI * 2.0D;
-        for (int sector = 0; sector < 8; sector++) {
-            for (int attempt = 0; attempt < 8; attempt++) {
-                double angle = rotation + (sector + level.random.nextDouble()) * Math.PI / 4.0D;
-                double distance = 8.0D + level.random.nextDouble() * 10.0D;
-                int x = Mth.floor(anchor.x + Math.cos(angle) * distance);
-                int z = Mth.floor(anchor.z + Math.sin(angle) * distance);
-                if (!level.hasChunkAt(new BlockPos(x, level.getMinBuildHeight(), z))) continue;
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-                BlockPos feet = new BlockPos(x, y, z);
-                if (!isAvailableSurface(level, feet)) continue;
-                Vec3 center = Vec3.atBottomCenterOf(feet);
-                float yaw = (float) Math.toDegrees(Math.atan2(-(anchor.x - center.x), anchor.z - center.z));
-                candidates.add(new Landing(center, yaw));
-                break;
-            }
-        }
-        return candidates.isEmpty() ? null : candidates.get(level.random.nextInt(candidates.size()));
+        return findAround(level, anchor, false);
     }
 
-    public static boolean isAvailableSurface(ServerLevel level, BlockPos center) {
-        return isSafeSurface(level, center) && level.getEntitiesOfClass(LivingEntity.class,
-                new AABB(center).inflate(3.0D, 2.0D, 3.0D),
+    @Nullable
+    public static Landing findInvasionAround(ServerLevel level, Vec3 anchor) {
+        return findAround(level, anchor, true);
+    }
+
+    /** Prefer a site near the target. Search farther for a clearing if the first ring is blocked. */
+    @Nullable
+    private static Landing findAround(ServerLevel level, Vec3 anchor, boolean invasion) {
+        int anchorX = Mth.floor(anchor.x);
+        int anchorZ = Mth.floor(anchor.z);
+        double rotation = level.random.nextDouble() * Math.PI * 2;
+        int inner = MIN_DISTANCE;
+        for (int outer : new int[]{18, 32, MAX_DISTANCE}) {
+            List<List<BlockPos>> sectors = new ArrayList<>(SECTORS);
+            for (int i = 0; i < SECTORS; i++) sectors.add(new ArrayList<>());
+            for (int dx = -outer; dx <= outer; dx++) {
+                for (int dz = -outer; dz <= outer; dz++) {
+                    int distance = dx * dx + dz * dz;
+                    if (distance < inner * inner || distance >= outer * outer) continue;
+                    int sector = Math.floorMod(Mth.floor((Math.atan2(dz, dx) - rotation) * SECTORS / (Math.PI * 2)), SECTORS);
+                    sectors.get(sector).add(new BlockPos(anchorX + dx, level.getMinBuildHeight(), anchorZ + dz));
+                }
+            }
+            Random random = new Random(level.random.nextLong());
+            // Equal opportunity for every direction, even when one side has more open ground.
+            Collections.shuffle(sectors, random);
+            for (List<BlockPos> sector : sectors) {
+                Collections.shuffle(sector, random);
+                for (BlockPos column : sector) {
+                    Vec3 center = surfaceAt(level, column.getX() + .5, column.getZ() + .5);
+                    if (center == null) continue;
+                    float yaw = (float) Math.toDegrees(Math.atan2(center.x - anchor.x, anchor.z - center.z));
+                    Landing landing = new Landing(center, yaw);
+                    if ((!invasion || formation(level, landing) != null) && isUnoccupied(level, center)) return landing;
+                }
+            }
+            inner = outer;
+        }
+        return null;
+    }
+
+    @Nullable
+    public static Formation availableFormation(ServerLevel level, Landing landing) {
+        Vec3 center = landing.center();
+        Vec3 surface = surfaceAt(level, center.x, center.z);
+        if (surface == null || surface.y != center.y || !isUnoccupied(level, center)) return null;
+        return formation(level, landing);
+    }
+
+    private static boolean isUnoccupied(ServerLevel level, Vec3 center) {
+        return level.getEntitiesOfClass(LivingEntity.class,
+                new AABB(center, center).inflate(3.5, 4, 3.5),
                 entity -> entity.isAlive() && (entity instanceof Player player && !player.isSpectator() || entity instanceof Villager)).isEmpty();
     }
 
-    public static boolean isSafeSurface(ServerLevel level, BlockPos center) {
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dz = -2; dz <= 2; dz++) {
-                BlockPos feet = center.offset(dx, 0, dz);
-                if (!level.hasChunkAt(feet) || !level.getWorldBorder().isWithinBounds(feet)
-                        || feet.getY() < level.getMinBuildHeight() || feet.getY() + 2 >= level.getMaxBuildHeight()
-                        || level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, feet.getX(), feet.getZ()) != feet.getY()
-                        || !level.canSeeSky(feet)
-                        || !level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP)
-                        || !level.isEmptyBlock(feet) || !level.isEmptyBlock(feet.above()) || !level.isEmptyBlock(feet.above(2))) return false;
-            }
+    @Nullable
+    private static Formation formation(ServerLevel level, Landing landing) {
+        Vec3 center = landing.center();
+        double yaw = Math.toRadians(landing.yaw());
+        double x = Math.sin(yaw);
+        double z = Math.cos(yaw);
+        Vec3 greg = surfaceAt(level, center.x - x, center.z + z);
+        Vec3 left = surfaceAt(level, center.x + z, center.z + x);
+        Vec3 right = surfaceAt(level, center.x - z, center.z - x);
+        Vec3 rear = surfaceAt(level, center.x + x, center.z - z);
+        for (Vec3 spot : new Vec3[]{greg, left, right, rear}) {
+            if (spot == null || Math.abs(spot.y - center.y) > MAX_FORMATION_RELIEF) return null;
         }
-        return true;
+        return new Formation(greg, left, right, rear);
+    }
+
+    @Nullable
+    private static Vec3 surfaceAt(ServerLevel level, double x, double z) {
+        // Include the neighbor cells consulted by block collision shapes. Never load a chunk to validate a spot.
+        int minX = Mth.floor(x - 1.31);
+        int maxX = Mth.floor(x + 1.31);
+        int minZ = Mth.floor(z - 1.31);
+        int maxZ = Mth.floor(z + 1.31);
+        int blockX = Mth.floor(x);
+        int blockZ = Mth.floor(z);
+        BlockPos column = new BlockPos(blockX, level.getMinBuildHeight(), blockZ);
+        if (!level.hasChunkAt(column) || !level.hasChunkAt(new BlockPos(minX, column.getY(), minZ))
+                || !level.hasChunkAt(new BlockPos(minX, column.getY(), maxZ))
+                || !level.hasChunkAt(new BlockPos(maxX, column.getY(), minZ))
+                || !level.hasChunkAt(new BlockPos(maxX, column.getY(), maxZ))) return null;
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, blockX, blockZ);
+        if (y - 2 < level.getMinBuildHeight() || y + 2 >= level.getMaxBuildHeight()) return null;
+        BlockPos feet = new BlockPos(blockX, y, blockZ);
+        BlockPos floor = feet.below();
+        var support = level.getBlockState(floor);
+        if (!level.canSeeSky(feet) || support.is(BlockTags.LEAVES) || support.is(BlockTags.LOGS)
+                || support.is(BlockTags.CAMPFIRES) || support.is(Blocks.MAGMA_BLOCK) || support.is(Blocks.CACTUS)
+                || !support.getFluidState().isEmpty() || !support.isFaceSturdy(level, floor, Direction.UP)) return null;
+
+        AABB body = new AABB(x - .31, y, z - .31, x + .31, y + 1.85, z + .31);
+        var border = level.getWorldBorder();
+        if (body.minX < border.getMinX() || body.maxX > border.getMaxX()
+                || body.minZ < border.getMinZ() || body.maxZ > border.getMaxZ()) return null;
+        for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(body.minX, body.minY, body.minZ),
+                BlockPos.containing(body.maxX, body.maxY, body.maxZ))) {
+            var state = level.getBlockState(pos);
+            if (!state.getFluidState().isEmpty() || state.is(BlockTags.FIRE) || state.is(Blocks.POWDER_SNOW)
+                    || state.is(Blocks.SWEET_BERRY_BUSH) || state.is(Blocks.WITHER_ROSE)) return null;
+        }
+        return level.getBlockCollisions(null, body).iterator().hasNext() ? null : new Vec3(x, y, z);
     }
 }

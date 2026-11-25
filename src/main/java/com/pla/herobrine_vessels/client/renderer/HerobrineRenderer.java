@@ -30,7 +30,7 @@ public final class HerobrineRenderer extends RigMobRenderer<HerobrineEntity> {
     @Override protected float getFlipDegrees(HerobrineEntity entity) { return 0; }
 
     @Override public void render(HerobrineEntity entity, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        if (entity.phase() < 0) return;
+        if (entity.isInvisible()) return;
         // God flies sideways/backwards without turning his torso away from his casting target.
         entity.yBodyRotO = entity.yRotO;
         entity.yBodyRot = entity.getYRot();

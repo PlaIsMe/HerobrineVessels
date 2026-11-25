@@ -63,6 +63,8 @@ public final class VesselsRealm {
         event.getDispatcher().register(Commands.literal("herobrine_vessels").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("start_arrive").executes(context -> arrive(context.getSource())))
                 .then(Commands.literal("stop_arrive").executes(context -> stopGod(context.getSource())))
+                .then(Commands.literal("stalk").then(Commands.argument("targets", EntityArgument.entities())
+                        .executes(context -> GodStalking.trigger(context.getSource(), EntityArgument.getEntities(context, "targets")))))
                 .then(Commands.literal("possess").then(Commands.argument("targets", EntityArgument.entities())
                         .executes(context -> possess(context.getSource(), EntityArgument.getEntities(context, "targets")))))
                 .then(Commands.literal("join_dimension").executes(context -> enter(context.getSource())))
@@ -95,9 +97,9 @@ public final class VesselsRealm {
     }
 
     private static int stopGod(CommandSourceStack source) {
-        int count = 0;
+        int count = RealmProgression.get(source.getServer()).cancelQueuedArrival(source.getLevel()) ? 1 : 0;
         for (Entity entity : com.google.common.collect.ImmutableList.copyOf(source.getLevel().getAllEntities()))
-            if (entity instanceof HerobrineEntity god && god.phase() != 2) { god.finishWithin(100); count++; }
+            if (entity instanceof HerobrineEntity god && god.phase() < 2) { god.finishWithin(100); count++; }
         final int stopped = count;
         source.sendSuccess(() -> Component.translatable("commands.herobrine_vessels.god_stopped", stopped), true);
         return count;

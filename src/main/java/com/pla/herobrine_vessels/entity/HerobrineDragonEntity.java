@@ -7,8 +7,6 @@ import com.pla.annoyinglib.clazz.ForceTickEntity;
 import com.pla.herobrine_vessels.client.animation.DragonAnimator;
 import com.pla.herobrine_vessels.client.engine.MountCameraManager;
 import com.pla.herobrine_vessels.client.engine.MountControlsMessenger;
-import com.pla.herobrine_vessels.config.HerobrineVesselsClientConfig;
-import com.pla.herobrine_vessels.config.HerobrineVesselsClientConfig.VfxEffect;
 import com.pla.herobrine_vessels.entity.goal.DragonOrbitLeaderGoal;
 import com.pla.herobrine_vessels.entity.goal.DragonSummonRiseGoal;
 import com.pla.herobrine_vessels.entity.goal.RecallLandGoal;
@@ -396,7 +394,7 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
         this.setYBodyRot(yaw);
     }
 
-    public Vec3 beamMouthPos(float partial) {
+    public Vec3 thunderMouthPos(float partial) {
         Vec3 eye = new Vec3(
                 Mth.lerp(partial, this.xOld, this.getX()),
                 Mth.lerp(partial, this.yOld, this.getY()) + this.getEyeHeight(),
@@ -410,12 +408,7 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
         double baseForward = Math.max(1.0, this.getBbWidth() * 0.7);
 
         boolean hasPlayerRider = this.getFirstPassenger() instanceof Player;
-        boolean usePhotonOffset = HerobrineVesselsClientConfig.isPhotonModLoaded();
-        if (this.level().isClientSide()) {
-            usePhotonOffset = HerobrineVesselsClientConfig.shouldUsePhotonWhenAvailable(VfxEffect.DRAGON_BEAM);
-        }
-
-        double extraUp = (hasPlayerRider ? 1.0 : usePhotonOffset ? 3.0: 4.0) * this.getScale();
+        double extraUp = (hasPlayerRider ? 1.0 : 4.0) * this.getScale();
         double extraForward = 5.2 * this.getScale();
 
         double forward = baseForward + extraForward;
@@ -446,8 +439,8 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
         Vec3 mouth = this.getEyePosition()
                 .add(this.getLookAngle().scale(Math.max(1.0, this.getBbWidth() * 0.6)));
 
-        DragonBeamEntity beam = new DragonBeamEntity(
-                HerobrineVesselsModEntities.DRAGON_BEAM.get(),
+        DragonThunderEntity thunder = new DragonThunderEntity(
+                HerobrineVesselsModEntities.DRAGON_THUNDER.get(),
                 serverLevel,
                 this,
                 target,
@@ -455,7 +448,7 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
                 100, 2
         );
 
-        serverLevel.addFreshEntity(beam);
+        serverLevel.addFreshEntity(thunder);
         this.playSound(HerobrineVesselsModSounds.DRAGON_THUNDER_SHOOT_SOUND.get(), 2.0F, 1.0F);
     }
 
@@ -539,14 +532,6 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
 
     private static boolean isAllowedEpicFightHeldCategory(Player p) {
         ItemStack main = p.getMainHandItem();
-//      ADD THIS CODE IN AV_EFM
-//        CapabilityItem cap = EpicFightCapabilities.getItemStackCapability(main);
-//        if (!(cap instanceof WeaponCapability weaponCap)) return true;
-//
-//        var cat = weaponCap.getWeaponCategory();
-//        return cat == CapabilityItem.WeaponCategories.BOW
-//                || cat == CapabilityItem.WeaponCategories.CROSSBOW
-//                || cat == CapabilityItem.WeaponCategories.NOT_WEAPON;
 
         return false;
     }

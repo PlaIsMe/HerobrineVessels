@@ -267,6 +267,26 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
         return Objects.requireNonNull(ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft","entity.generic.death")));
     }
 
+
+    @Override
+    @Nullable
+    protected SoundEvent getAmbientSound() {
+        if (!this.healing) {
+            return HerobrineVesselsModSounds.LOW_CLONE_DESTROY.get();
+        }
+        return null;
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 160;
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 0.5F;
+    }
+
     @Override
     public void die(@NotNull DamageSource damageSource) {
         if (ArmoredLowClones.beginDeath(this)) return;
@@ -355,30 +375,12 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
     }
 
     private void playHerobrineHealingAnimations() {
-//      ADD THIS CODE IN AV_EFM
-
-//        final LivingEntityPatch<?> livingentitypatch = EpicFightCapabilities.getEntityPatch(this, LivingEntityPatch.class);
-
-//        if (livingentitypatch != null && !this.level().isClientSide()) {
-
-//            livingentitypatch.playAnimationSynchronized(AVAnimations.HEROBRINE_SACRIFICING, 0.0F);
-
-//        }
 
 
         if (RigAnimationController.getActiveAnimationId(this) != RigAnimationId.HEROBRINE_SACRIFICING) RigAnimationController.play(this, RigAnimationId.HEROBRINE_SACRIFICING);
     }
 
     private void playHerobrinePossessAnimation() {
-//      ADD THIS CODE IN AV_EFM
-
-//        final LivingEntityPatch<?> livingentitypatch = EpicFightCapabilities.getEntityPatch(this, LivingEntityPatch.class);
-
-//        if (livingentitypatch != null && !this.level().isClientSide()) {
-
-//            livingentitypatch.playAnimationSynchronized(AVAnimations.PLAYER_HEROBRINE_POSSESSION, 0.0F);
-
-//        }
 
         if (RigAnimationController.getActiveAnimationId(this) != RigAnimationId.PLAYER_HEROBRINE_POSSESSION) RigAnimationController.play(this, RigAnimationId.PLAYER_HEROBRINE_POSSESSION);
     }
@@ -549,61 +551,6 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
     }
 
     private static Vec3 getHealingArmPosition(Entity entity, @Nullable Vec3 translation, HumanoidArm arm) {
-//      ADD THIS CODE IN AV_EFM
-
-//        float handToTip = 1.2F;
-
-//        float yOffset = 0.0F;
-
-//        LivingEntityPatch<?> livingEntityPatch = EpicFightCapabilities.getEntityPatch(entity, LivingEntityPatch.class);
-
-//        if (livingEntityPatch == null) return null;
-
-//
-
-//        float interpolation = 0.0F;
-
-//        OpenMatrix4f m = livingEntityPatch.getArmature()
-
-//                .getBoundTransformFor(livingEntityPatch.getAnimator().getPose(interpolation), joint);
-
-//
-
-//        if (translation != null) {
-
-//            OpenMatrix4f tLocal = new OpenMatrix4f().translate(translation);
-
-//            OpenMatrix4f.mul(m, tLocal, m);
-
-//        }
-
-//
-
-//        OpenMatrix4f tipOffset = new OpenMatrix4f().translate(new Vec3f(0.0F, 0.0F, -handToTip));
-
-//        OpenMatrix4f.mul(m, tipOffset, m);
-
-//
-
-//        float yawRad = (float) -Math.toRadians(livingEntityPatch.getOriginal().yBodyRotO + 180.0F);
-
-//        OpenMatrix4f worldYaw = new OpenMatrix4f().rotate(yawRad, new Vec3f(0.0F, 1.0F, 0.0F));
-
-//        OpenMatrix4f.mul(worldYaw, m, m);
-
-//
-
-//        LivingEntity base = livingEntityPatch.getOriginal();
-
-//        return new Vec3(
-
-//                m.m30 + base.getX(),
-
-//                m.m31 + (base.getY() + (entity.getBbHeight() / 1.8) - 1.0) + yOffset,
-
-//                m.m32 + base.getZ()
-
-//        );
 
 
         if (!(entity instanceof LivingEntity living)) {

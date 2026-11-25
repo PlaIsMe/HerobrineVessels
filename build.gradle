@@ -11,7 +11,7 @@ version = mod_version
 group = mod_group_id
 
 base {
-    archivesName = "HerobrineVessels-1.20.1"
+    archivesName = "HerobrineVessels-1.20.1-beta"
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -74,10 +74,9 @@ mixin {
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-    implementation fg.deobf("local:AnnoyingLib-1.20.1:0.0.1")
+    implementation fg.deobf("local:AnnoyingLib-1.20.1-beta:0.0.2")
     runtimeOnly fg.deobf("curse.maven:smart-npc-1709932:9523303")
     runtimeOnly fg.deobf("curse.maven:architectury-api-419699:5137938")
-    compileOnly fg.deobf("curse.maven:aaa-particles-979809:8082320")
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
@@ -97,7 +96,7 @@ tasks.named('processResources', ProcessResources).configure {
 }
 
 tasks.named('jar', Jar).configure {
-    destinationDirectory = file("C:/Users/Admin/Desktop/Minecraft/delivery")
+    destinationDirectory = file('C:/Users/Admin/Desktop/Minecraft/delivery/herobrine_vessels')
     manifest {
         attributes([
                 'Specification-Title'     : mod_id,

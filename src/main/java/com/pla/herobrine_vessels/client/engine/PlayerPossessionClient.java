@@ -26,6 +26,7 @@ public final class PlayerPossessionClient {
     private PlayerPossessionClient() {}
     public static void setVessel(int id) { vesselId=id; }
     public static boolean active() { return vesselId>=0; }
+    public static boolean watching(int id) { return active() && vesselId == id; }
 
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;

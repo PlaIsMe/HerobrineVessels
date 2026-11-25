@@ -6,7 +6,6 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraftforge.fml.ModList;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,8 +18,6 @@ public abstract class SnakeAttachmentLevelRendererMixin {
     private void av$beginSnakeFrame(PoseStack pose, float partialTick, long finishNanoTime,
                                     boolean blockOutline, Camera camera, GameRenderer gameRenderer,
                                     LightTexture lightTexture, Matrix4f projection, CallbackInfo ci) {
-        if (ModList.get().isLoaded("bettercombat")) {
-            BetterCombatSnakeAttachment.beginFrame(pose, projection, camera.getPosition());
-        }
+        BetterCombatSnakeAttachment.beginFrame(pose, projection, camera.getPosition());
     }
 }

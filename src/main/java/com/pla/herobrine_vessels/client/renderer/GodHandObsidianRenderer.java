@@ -37,7 +37,13 @@ public final class GodHandObsidianRenderer extends EntityRenderer<GodHandObsidia
             pose.translate(0, Math.sin(entity.age(partial)*.08)*.045, 0);
             pose.mulPose(Axis.YP.rotationDegrees(entity.age(partial)*2));
             pose.scale(.55F,.55F,.55F); pose.translate(-.5,-.5,-.5);
-            state = (entity.isPillar() ? HerobrineVesselsModBlocks.SHADOW_OBSIDIAN_SHORT_PILLAR : HerobrineVesselsModBlocks.SHADOW_OBSIDIAN_BLOCK).get().defaultBlockState();
+            if (entity.isDeparture()) {
+                state = HerobrineVesselsModBlocks.OBSIDIAN_BLOCK.get().defaultBlockState();
+            } else if (entity.isPillar()) {
+                state = HerobrineVesselsModBlocks.SHADOW_OBSIDIAN_SHORT_PILLAR.get().defaultBlockState();
+            } else {
+                state = HerobrineVesselsModBlocks.SHADOW_OBSIDIAN_BLOCK.get().defaultBlockState();
+            }
         }
         Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state,pose,buffers,light,OverlayTexture.NO_OVERLAY);
         pose.popPose();
