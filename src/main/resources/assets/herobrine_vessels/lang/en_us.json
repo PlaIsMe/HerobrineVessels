@@ -233,5 +233,15 @@
   "tooltip.herobrine_vessels.cape.meteorite": "Hold %s: Dragon Meteorite (1 durability per shot, 1-second cooldown).",
   "tooltip.herobrine_vessels.cape.stomp": "Tap %s: Giant stomp (16 durability).",
   "tooltip.herobrine_vessels.cape.black_hole": "Hold %s: Falling black hole (20 durability).",
-  "tooltip.herobrine_vessels.cape.exhausted": "Exhausted: repair the cape to restore its powers."
+  "tooltip.herobrine_vessels.cape.exhausted": "Exhausted: repair the cape to restore its powers.",
+  "speech.herobrine_vessels.arrival.1": "Justice?",
+  "speech.herobrine_vessels.arrival.2": "I am justice.",
+  "speech.herobrine_vessels.arrival.3": "I am a god!",
+  "speech.herobrine_vessels.arrival.9": "I shall become the god of this new world.",
+  "speech.herobrine_vessels.arrival.10": "But before that happens...",
+  "speech.herobrine_vessels.arrival.11": "The old must make way for the new.",
+  "speech.herobrine_vessels.arrival.12": "And all that oppose me...",
+  "speech.herobrine_vessels.arrival.13": "They shall be punished.",
+  "speech.herobrine_vessels.arrival.14": "They shall be eliminated.",
+  "subtitles.herobrine_vessels.herobrine_arrival_voice": "Herobrine speaks"
 }

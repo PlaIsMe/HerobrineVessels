@@ -361,7 +361,7 @@ public class HerobrineUtil {
                 if (extraParticle) {
                     serverLevel.playSound(
                                 null
-                            , x, y, z, ContentRegistry.sound("mob_supremacy:electrify"),
+                            , x, y, z, ContentRegistry.sound("creature_evolution:electrify"),
                             SoundSource.NEUTRAL,
                             new Random().nextFloat(0.05F, 0.4F),
                             new Random().nextFloat(0.5F, 1.2F));

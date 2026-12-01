@@ -1,5 +1,5 @@
 package com.pla.herobrine_vessels.clazz;
-import com.pla.annoyinglib.compat.MobSupremacy;
+import com.pla.annoyinglib.compat.CreatureEvolution;
 
 import com.pla.annoyinglib.clazz.AVNpc;
 import com.pla.herobrine_vessels.blockentity.CryingObsidianBlockEntity;
@@ -289,7 +289,7 @@ public class HerobrineObsidianBlock extends Block {
             }
         }
 
-        if (ModList.get().isLoaded("mob_supremacy")) MobSupremacy.extendObsidianStunCooldown(entity);
+        if (ModList.get().isLoaded("creature_evolution")) CreatureEvolution.extendObsidianStunCooldown(entity);
 
         customHurtLogic(entity, owner, serverLevel, blockPos);
     }

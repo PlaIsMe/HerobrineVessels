@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.spawnhandler;
 
+import com.pla.annoyinglib.util.CinematicCamera;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.world.PlayerPossession;
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
@@ -94,6 +96,7 @@ public final class HerobrineInvasion extends SavedData {
         HerobrineInvasion data = get(level);
         data.invasions.put(invasion.id, invasion);
         greg.getPersistentData().remove("InvasionRecallCast");
+        greg.getPersistentData().remove("RecallCinematic");
         greg.getPersistentData().remove("InvasionFarewellSpoken");
         attach(greg, invasion);
         data.bindTimer(level, invasion);
@@ -233,7 +236,13 @@ public final class HerobrineInvasion extends SavedData {
         if (entity instanceof HerobrineMob herobrine) herobrine.setRecallTicks((int) Math.max(0, remaining));
         if (entity instanceof HerobrineGregEntity greg) {
             // Match Greg's normal escape: cast at 60 ticks, portal/sink at 40, farewell at 1.
-            if (remaining > 0 && remaining <= 60) greg.playInvasionRecallAnimation();
+            if (remaining > 0 && remaining <= 60) {
+                if (!greg.getPersistentData().getBoolean("RecallCinematic")) {
+                    greg.getPersistentData().putBoolean("RecallCinematic", true);
+                    CinematicCamera.focusNearby(greg, greg.position().add(0, 1.1, 0), greg.getYRot(), 30, (int)remaining, 8);
+                }
+                greg.playInvasionRecallAnimation();
+            }
             if (remaining <= 1) greg.announceReturn();
         }
         if (remaining <= 0) {

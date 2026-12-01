@@ -1,7 +1,7 @@
 package com.pla.herobrine_vessels.entity;
 import com.pla.herobrine_vessels.world.RealmProgression;
 import com.pla.herobrine_vessels.util.HerobrineTransformation;
-import com.pla.annoyinglib.compat.MobSupremacy;
+import com.pla.annoyinglib.compat.CreatureEvolution;
 import net.minecraftforge.fml.ModList;
 
 import com.pla.annoyinglib.entity.EnchantedArrowEntity;
@@ -538,7 +538,7 @@ public class NullEntity extends HerobrineMob {
         if (damageSource.is(DamageTypes.IN_FIRE)) return false;
         if (!((damageSource.getDirectEntity() instanceof EnchantedArrowEntity))
                 && damageSource.getDirectEntity() instanceof AbstractArrow
-                && !((ModList.get().isLoaded("mob_supremacy") && MobSupremacy.isBlueDemonThrownTridentEntity(damageSource.getDirectEntity())))) return false;
+                && !((ModList.get().isLoaded("creature_evolution") && CreatureEvolution.isBlueDemonThrownTridentEntity(damageSource.getDirectEntity())))) return false;
         if (new Random().nextFloat() <= (this.getState() == 2 ? 0.5F : 0.25F)) {
             if (this.level() instanceof ServerLevel serverLevel) {
                 randomlyParryWithWeapon(serverLevel, damageSource.getEntity());

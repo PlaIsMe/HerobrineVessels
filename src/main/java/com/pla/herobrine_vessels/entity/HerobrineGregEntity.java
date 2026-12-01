@@ -7,7 +7,7 @@ import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasionArrival;
 import com.pla.herobrine_vessels.spawnhandler.InvasionCompanions;
 import com.pla.annoyinglib.compat.VillagerKingdom;
-import com.pla.annoyinglib.compat.MobSupremacy;
+import com.pla.annoyinglib.compat.CreatureEvolution;
 import com.pla.annoyinglib.compat.PlayerNpcFactions;
 
 import com.pla.herobrine_vessels.compat.HerobrineSmartNpcCompat;
@@ -60,6 +60,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import com.pla.herobrine_vessels.util.HerobrineSpeech;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -100,6 +101,10 @@ import org.jetbrains.annotations.NotNull;
 import java.util.*;
 
 public class HerobrineGregEntity extends Monster implements ForceTickEntity, RigStunnableEntity, DangerousReaction, HerobrinePortalSupportCaster {
+    @Override public void playSound(SoundEvent sound, float volume, float pitch) {
+        if (!HerobrineSpeech.vesselVoice(this, sound, volume, pitch)) super.playSound(sound, volume, pitch);
+    }
+
     private static final int MAX_COMBAT_LOW_CLONE_SUPPORT = 5;
     private static final float FISHING_HOOK_ESCAPE_CANCEL_CHANCE = 0.8F;
     private static final double SECOND_FORM_SUPPORT_SEARCH_RADIUS_SQR = 48.0D * 48.0D;
@@ -946,8 +951,8 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         { if (ModList.get().isLoaded("player_npc_factions")) PlayerNpcFactions.addGregAvoidAlexEntity(this); }
         { if (ModList.get().isLoaded("player_npc_factions")) PlayerNpcFactions.addGregAvoidJevEntity(this); }
         { if (ModList.get().isLoaded("player_npc_factions")) PlayerNpcFactions.addGregAvoidChrisEntity(this); }
-        { if (ModList.get().isLoaded("mob_supremacy")) MobSupremacy.addGregAvoidBlueDemonEntity(this); }
-        { if (ModList.get().isLoaded("mob_supremacy")) MobSupremacy.addGregAvoidBbqEntity(this); }
+        { if (ModList.get().isLoaded("creature_evolution")) CreatureEvolution.addGregAvoidBlueDemonEntity(this); }
+        { if (ModList.get().isLoaded("creature_evolution")) CreatureEvolution.addGregAvoidBbqEntity(this); }
 
         this.goalSelector.addGoal(3, new RandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));

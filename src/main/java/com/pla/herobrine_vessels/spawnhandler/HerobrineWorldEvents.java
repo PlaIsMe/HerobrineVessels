@@ -1,6 +1,7 @@
 package com.pla.herobrine_vessels.spawnhandler;
 
 import com.pla.annoyinglib.clazz.Difficulty;
+import com.pla.herobrine_vessels.util.HerobrineSpeech;
 import com.pla.annoyinglib.util.CinematicCamera;
 import com.pla.annoyinglib.util.ProgressionUtil;
 import com.pla.annoyinglib.world.WorldEventQueue;
@@ -190,13 +191,13 @@ public final class HerobrineWorldEvents {
             Vec3 center = site(data).center();
             boolean shrine = data.getBoolean("Shrine");
             if (remaining == data.getInt("WarningTicks")) {
-                if (shrine) focus(level, event, 200);
+                if (shrine) focus(level, event, data.getInt("WarningTicks") + HerobrineSpeech.INTRO_TICKS + 30);
                 else for (ServerPlayer player : level.players()) if (player.distanceToSqr(center) <= 48 * 48)
                     player.sendSystemMessage(Component.translatable("event.herobrine_vessels.god_warning", remaining / 20).withStyle(ChatFormatting.RED));
             }
             if (remaining <= 100) countdown(level, event, event.deadline());
             if (remaining == 100) level.playSound(null, BlockPos.containing(center), HerobrineVesselsModSounds.HEROBRINE_ARRIVE.get(), SoundSource.HOSTILE, 2, .8F);
-            if (remaining == 20 && !shrine) focus(level, event, 160);
+            if (remaining == 20 && !shrine) focus(level, event, 20 + HerobrineSpeech.INTRO_TICKS + 30);
             return true;
         }
 

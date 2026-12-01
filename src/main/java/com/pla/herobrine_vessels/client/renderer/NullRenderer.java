@@ -12,6 +12,7 @@ public class NullRenderer extends RigMobRenderer<NullEntity> {
 
     public NullRenderer(Context context) {
         super(context);
+        addLayer(new HerobrineEyesLayer<>(this));
     }
 
     @Override

@@ -400,5 +400,230 @@
         "stream": false
       }
     ]
+  },
+  "herobrine_arrival_voice": {
+    "subtitle": "subtitles.herobrine_vessels.herobrine_arrival_voice",
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine/arrival_voice",
+        "stream": true
+      }
+    ]
+  },
+  "speech/clone/are_you_talking_about_me": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/are_you_talking_about_me",
+        "stream": true
+      }
+    ]
+  },
+  "speech/clone/whoever_gets_in_my_way_shall_be_eliminated": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/whoever_gets_in_my_way_shall_be_eliminated",
+        "stream": true
+      }
+    ]
+  },
+  "speech/clone/resistance_is_futile": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/resistance_is_futile",
+        "stream": true
+      }
+    ]
+  },
+  "speech/clone/herobrine_hurt_1": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/herobrine_hurt_1",
+        "stream": true
+      }
+    ]
+  },
+  "speech/clone/herobrine_hurt_2": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/herobrine_hurt_2",
+        "stream": true
+      }
+    ]
+  },
+  "speech/clone/enough": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/enough",
+        "stream": true
+      }
+    ]
+  },
+  "speech/clone/herobrine_attack_1": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/herobrine_attack_1",
+        "stream": true
+      }
+    ]
+  },
+  "speech/clone/herobrine_attack_2": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/herobrine_attack_2",
+        "stream": true
+      }
+    ]
+  },
+  "speech/clone/herobrine_attack_3": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/herobrine_attack_3",
+        "stream": true
+      }
+    ]
+  },
+  "speech/clone/herobrine_breath": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/herobrine_breath",
+        "stream": true
+      }
+    ]
+  },
+  "speech/clone/how_foolish": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/how_foolish",
+        "stream": true
+      }
+    ]
+  },
+  "speech/clone/im_a_god": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/im_a_god",
+        "stream": true
+      }
+    ]
+  },
+  "speech/clone/herobrine_lets_begin": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/herobrine_clone/herobrine_lets_begin",
+        "stream": true
+      }
+    ]
+  },
+  "speech/vessel/armored_herobrine_when_fighting": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/armored_herobrine/armored_herobrine_when_fighting",
+        "stream": true
+      }
+    ]
+  },
+  "speech/vessel/armor_herobrine_say_lets_serve": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/armored_herobrine/armor_herobrine_say_lets_serve",
+        "stream": true
+      }
+    ]
+  },
+  "speech/vessel/obsidian_machine_gun": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/shadow_herobrine/obsidian_machine_gun",
+        "stream": true
+      }
+    ]
+  },
+  "speech/vessel/requesting_assistance": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/shadow_herobrine/requesting_assistance",
+        "stream": true
+      }
+    ]
+  },
+  "speech/vessel/silence_i_shall_not_waste_my_breath_in_scam_like_you": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/shadow_herobrine/silence_i_shall_not_waste_my_breath_in_scam_like_you",
+        "stream": true
+      }
+    ]
+  },
+  "speech/vessel/self_requesting_assistance": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:self_requesting_assistance",
+        "stream": true
+      }
+    ]
+  },
+  "speech/vessel/greg_requesting_assistance": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:greg_requesting_assistance",
+        "stream": true
+      }
+    ]
+  },
+  "speech/vessel/understood": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:understood",
+        "stream": true
+      }
+    ]
+  },
+  "speech/elite/many_worthy_vessels": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/elite_herobrine/many_worthy_vessels",
+        "stream": true
+      }
+    ]
+  },
+  "speech/elite/you_can_not_stop_me": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/elite_herobrine/you_can_not_stop_me",
+        "stream": true
+      }
+    ]
+  },
+  "speech/elite/you_know_i_am_a_creator": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/elite_herobrine/you_know_i_am_a_creator",
+        "stream": true
+      }
+    ]
+  },
+  "speech/elite/for_how_can": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/elite_herobrine/for_how_can",
+        "stream": true
+      }
+    ]
+  },
+  "speech/elite/so_you_know_i_can_nt_be_destroy": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/elite_herobrine/so_you_know_i_can_nt_be_destroy",
+        "stream": true
+      }
+    ]
+  },
+  "speech/elite/second_form_release": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:entity/elite_herobrine/second_form_release",
+        "stream": true
+      }
+    ]
   }
 }

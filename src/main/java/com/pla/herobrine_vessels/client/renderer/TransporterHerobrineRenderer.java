@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
 public class TransporterHerobrineRenderer extends RigMobRenderer<HerobrineMob> {
 
     public TransporterHerobrineRenderer(Context context) {
-        super(context);
+        super(context); addLayer(new HerobrineEyesLayer<>(this));
     }
 
     @Override

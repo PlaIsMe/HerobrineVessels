@@ -233,5 +233,15 @@
   "tooltip.herobrine_vessels.cape.meteorite": "Удерживайте %s: драконий метеорит (1 прочности за выстрел, перезарядка 1 с).",
   "tooltip.herobrine_vessels.cape.stomp": "Нажмите %s: удар гиганта (16 прочности).",
   "tooltip.herobrine_vessels.cape.black_hole": "Удерживайте %s: падающая чёрная дыра (20 прочности).",
-  "tooltip.herobrine_vessels.cape.exhausted": "Силы иссякли: почините плащ, чтобы вернуть способности."
+  "tooltip.herobrine_vessels.cape.exhausted": "Силы иссякли: почините плащ, чтобы вернуть способности.",
+  "speech.herobrine_vessels.arrival.1": "Справедливость?",
+  "speech.herobrine_vessels.arrival.2": "Я — справедливость.",
+  "speech.herobrine_vessels.arrival.3": "Я — бог!",
+  "speech.herobrine_vessels.arrival.9": "Я стану богом этого нового мира.",
+  "speech.herobrine_vessels.arrival.10": "Но прежде чем это случится…",
+  "speech.herobrine_vessels.arrival.11": "Старое должно уступить место новому.",
+  "speech.herobrine_vessels.arrival.12": "И все, кто противится мне…",
+  "speech.herobrine_vessels.arrival.13": "Они будут наказаны.",
+  "speech.herobrine_vessels.arrival.14": "Они будут уничтожены.",
+  "subtitles.herobrine_vessels.herobrine_arrival_voice": "Херобрин говорит"
 }

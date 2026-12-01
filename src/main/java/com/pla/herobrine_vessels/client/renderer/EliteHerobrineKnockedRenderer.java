@@ -12,6 +12,8 @@ public class EliteHerobrineKnockedRenderer extends RigMobRenderer<EliteHerobrine
 
     public EliteHerobrineKnockedRenderer(Context context) {
         super(context);
+        addLayer(new EliteHoodEdgeLayer<>(this));
+        addLayer(new HerobrineEyesLayer<>(this));
     }
 
     @Override

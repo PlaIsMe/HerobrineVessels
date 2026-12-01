@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.pla.annoyinglib.clazz.RigMobRenderer;
+import com.pla.annoyinglib.client.speech.TalkingMouthProfiles;
+import com.pla.annoyinglib.client.speech.RigTalkingMouthLayer;
 import com.pla.annoyinglib.client.model.ModelRig;
 import com.pla.herobrine_vessels.entity.HerobrineEntity;
 import net.minecraft.client.model.HumanoidModel;
@@ -18,11 +20,11 @@ import net.minecraft.util.Mth;
 /** Existing authored skin, emissive eyes and a gently articulated red cloth cape. */
 public final class HerobrineRenderer extends RigMobRenderer<HerobrineEntity> {
     private static final ResourceLocation SKIN = ResourceLocation.fromNamespaceAndPath("herobrine_vessels", "textures/entities/herobrine.png");
-    private static final ResourceLocation EYES = ResourceLocation.fromNamespaceAndPath("herobrine_vessels", "textures/entities/elite_herobrine_eye.png");
     private static final ResourceLocation CLOTH = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/block/white_concrete.png");
 
     public HerobrineRenderer(EntityRendererProvider.Context context) {
-        super(context);
+        super(context); addLayer(new HerobrineEyesLayer<>(this));
+        addLayer(new RigTalkingMouthLayer<>(this, TalkingMouthProfiles.DEFAULT_MOUTH));
         addLayer(new Regalia(this));
     }
 
@@ -51,8 +53,6 @@ public final class HerobrineRenderer extends RigMobRenderer<HerobrineEntity> {
         Regalia(HerobrineRenderer parent) { super(parent); }
         @Override public void render(PoseStack pose, MultiBufferSource buffers, int light, HerobrineEntity entity,
                                      float swing, float amount, float partial, float age, float yaw, float pitch) {
-            getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(EYES)), 15728880,
-                    OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
             pose.pushPose();
             // HumanoidModel and ModelRig refer to the same baked torso part.
             ((HumanoidModel<HerobrineEntity>) getParentModel()).body.translateAndRotate(pose);

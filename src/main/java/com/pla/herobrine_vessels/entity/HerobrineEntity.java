@@ -1,6 +1,8 @@
 package com.pla.herobrine_vessels.entity;
 
 import com.pla.annoyinglib.entity.EnchantedArrowEntity;
+import com.pla.annoyinglib.speech.MobSpeech;
+import com.pla.herobrine_vessels.util.HerobrineSpeech;
 import com.pla.annoyinglib.clazz.AvGod;
 import com.pla.annoyinglib.world.WorldEventQueue;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineWorldEvents;
@@ -309,6 +311,15 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
             if (eventAge == 80) {
                 noPhysics = false;
                 entityData.set(PHASE, 1);
+            }
+            return;
+        }
+        if (!realmBoss && eventAge <= HerobrineSpeech.INTRO_TICKS) {
+            setDeltaMovement(Vec3.ZERO);
+            if (eventAge == 81) {
+                RigAnimationController.stop(this, RigAnimationId.HEROBRINE_GOD_INIT);
+                RigAnimationController.play(this, RigAnimationId.HEROBRINE_GOD_TALKING);
+                HerobrineSpeech.arrival(this);
             }
             return;
         }
@@ -645,6 +656,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
     private void beginWithdrawal(boolean withObsidian) {
         if (!(level() instanceof ServerLevel level) || phase()>=2 || !initialized) return;
         if (realmBoss) return;
+        MobSpeech.stop(this);
         if (arrivalTimerBound) WorldEventQueue.get(level).cancel(level, getUUID());
         if (!withObsidian) RealmProgression.recallFollowers(this);
         GodExecution.release(this);

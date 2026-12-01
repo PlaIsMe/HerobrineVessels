@@ -1,7 +1,7 @@
 package com.pla.herobrine_vessels.entity;
 import com.pla.herobrine_vessels.world.RealmProgression;
 import com.pla.herobrine_vessels.util.HerobrineTransformation;
-import com.pla.annoyinglib.compat.MobSupremacy;
+import com.pla.annoyinglib.compat.CreatureEvolution;
 import net.minecraftforge.fml.ModList;
 
 import com.pla.annoyinglib.entity.EnchantedArrowEntity;
@@ -188,7 +188,7 @@ public class ShadowHerobrineEntity extends HerobrineMob implements RollItemUser 
         if (damageSource.is(DamageTypes.DRAGON_BREATH)) return false;
         if (!((damageSource.getDirectEntity() instanceof EnchantedArrowEntity))
                 && damageSource.getDirectEntity() instanceof AbstractArrow
-                && !((ModList.get().isLoaded("mob_supremacy") && MobSupremacy.isBlueDemonThrownTridentEntity(damageSource.getDirectEntity())))) return false;
+                && !((ModList.get().isLoaded("creature_evolution") && CreatureEvolution.isBlueDemonThrownTridentEntity(damageSource.getDirectEntity())))) return false;
         return super.hurt(damageSource, f);
     }
 

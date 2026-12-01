@@ -40,7 +40,7 @@ public final class RealmCinematic {
         if (active != null && !CinematicCameraController.active()) {
             if (mc.level != null && mc.level.dimension().location().equals(active.shot().dimension())
                     && now - started < active.shot().durationTicks() * 38L && active.kind() == 0) skipUntil = now + 15000;
-            active = null;
+            if (!CinematicCameraController.hasScene(active.shot().subjectUuid())) active = null;
         }
         if (pending == null) return;
         if (pending.kind() == ClientboundRealmCinematic.POSSESSION) {
@@ -58,6 +58,7 @@ public final class RealmCinematic {
                 || !mc.level.hasChunkAt(net.minecraft.core.BlockPos.containing(pending.shot().focus()))) return;
         var subject = mc.level.getEntity(pending.shot().subjectId());
         if (subject == null || !subject.getUUID().equals(pending.shot().subjectUuid())) return;
+        CinematicCameraController.cancelForSubject(pending.shot().subjectUuid());
         CinematicCameraController.cancel();
         CinematicCameraController.startIncludingSpectators(pending.shot());
         if (CinematicCameraController.active()) {
@@ -106,6 +107,7 @@ public final class RealmCinematic {
         float weight = smooth(elapsed/Math.max(1,request.approachTicks()));
         // The next shot crosses dimensions; hold above the portal instead of easing underground.
         if (active.kind() != 0) weight *= 1-smooth((elapsed-total*.82)/(total*.18));
+        weight *= CinematicCameraController.entryWeight();
         Vec3 position = fallback.position().lerp(desired,weight);
         Vec3 look = focus.subtract(position);
         float targetYaw = (float)Math.toDegrees(Math.atan2(-look.x,look.z));

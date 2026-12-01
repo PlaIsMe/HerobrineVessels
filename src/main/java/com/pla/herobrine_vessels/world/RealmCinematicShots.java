@@ -16,7 +16,7 @@ public final class RealmCinematicShots {
         int approach = kind == 0 || kind == ClientboundRealmCinematic.POSSESSION ? 8 : 20;
         HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player),
                 new ClientboundRealmCinematic(new ClientboundCinematicCamera(subject.level().dimension().location(),
-                        subject.getId(), subject.getUUID(), focus, subject.getYRot(), ticks, approach), kind));
+                        subject.getId(), subject.getUUID(), focus, subject.getYRot(), ticks, approach, kind == 2), kind));
     }
     public static void possession(ServerPlayer player, LivingEntity vessel) {
         send(player, vessel, vessel.position().add(0, 1.1, 0), ClientboundRealmCinematic.POSSESSION,

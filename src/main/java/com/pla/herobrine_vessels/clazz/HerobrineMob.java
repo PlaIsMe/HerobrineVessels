@@ -66,6 +66,7 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import com.pla.herobrine_vessels.util.HerobrineSpeech;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
@@ -109,6 +110,16 @@ import java.util.*;
 import static com.pla.herobrine_vessels.util.HerobrinePortalUtil.*;
 
 public class HerobrineMob extends Monster implements ForceTickEntity, BurstProtectEntity, CombatVoiceLineEntity, LockableRigAttackAnimation, RigStunEscapeEntity, DangerousReaction {
+    @Override public void playCombatVoice(Mob self, SoundEvent sound) {
+        if (!HerobrineSpeech.vesselVoice(this, sound, .5F, 1)) {
+            CombatVoiceLineEntity.super.playCombatVoice(self, sound);
+        }
+    }
+
+    @Override public void playSound(SoundEvent sound, float volume, float pitch) {
+        if (!HerobrineSpeech.vesselVoice(this, sound, volume, pitch)) super.playSound(sound, volume, pitch);
+    }
+
     private boolean renderPortal = false;
     private int recallTicks = 0;
     private String chatName;

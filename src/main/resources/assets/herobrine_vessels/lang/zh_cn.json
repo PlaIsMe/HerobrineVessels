@@ -233,5 +233,15 @@
   "tooltip.herobrine_vessels.cape.meteorite": "按住 %s：发射龙之陨石（每发消耗 1 点耐久，冷却 1 秒）。",
   "tooltip.herobrine_vessels.cape.stomp": "轻按 %s：巨人践踏（消耗 16 点耐久）。",
   "tooltip.herobrine_vessels.cape.black_hole": "按住 %s：坠落黑洞（消耗 20 点耐久）。",
-  "tooltip.herobrine_vessels.cape.exhausted": "力量耗尽：修复披风以恢复能力。"
+  "tooltip.herobrine_vessels.cape.exhausted": "力量耗尽：修复披风以恢复能力。",
+  "speech.herobrine_vessels.arrival.1": "正义？",
+  "speech.herobrine_vessels.arrival.2": "我就是正义。",
+  "speech.herobrine_vessels.arrival.3": "我就是神！",
+  "speech.herobrine_vessels.arrival.9": "我将成为这个新世界的神。",
+  "speech.herobrine_vessels.arrival.10": "但在那之前……",
+  "speech.herobrine_vessels.arrival.11": "旧时代必须为新时代让路。",
+  "speech.herobrine_vessels.arrival.12": "所有反抗我的人……",
+  "speech.herobrine_vessels.arrival.13": "他们将受到惩罚。",
+  "speech.herobrine_vessels.arrival.14": "他们将被消灭。",
+  "subtitles.herobrine_vessels.herobrine_arrival_voice": "Herobrine 说话"
 }
