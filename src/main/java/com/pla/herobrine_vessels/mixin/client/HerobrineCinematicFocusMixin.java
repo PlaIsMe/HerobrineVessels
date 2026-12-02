@@ -18,7 +18,7 @@ import com.pla.herobrine_vessels.client.RealmCinematic;
 @Mixin(targets = "com.pla.annoyinglib.client.camera.CinematicCameraController$CinematicScreen", remap = false)
 public abstract class HerobrineCinematicFocusMixin {
     @Shadow @Final private ClientboundCinematicCamera request;
-    @Shadow @Final private long duration;
+    @Shadow private long duration;
     @Shadow private net.minecraft.world.entity.Entity trackedSubject;
 
     @Inject(method = "elapsed", at = @At("RETURN"), cancellable = true, remap = false)

@@ -3,6 +3,7 @@ package com.pla.herobrine_vessels.entity;
 import com.pla.annoyinglib.entity.EnchantedArrowEntity;
 import com.pla.annoyinglib.speech.MobSpeech;
 import com.pla.herobrine_vessels.util.HerobrineSpeech;
+import com.pla.herobrine_vessels.util.ShrineIntro;
 import com.pla.annoyinglib.clazz.AvGod;
 import com.pla.annoyinglib.world.WorldEventQueue;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineWorldEvents;
@@ -169,11 +170,16 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
     public void discardEvent() { finalRemoval = true; if (level() instanceof ServerLevel level) GodAbilities.dismiss(level, this); remove(RemovalReason.DISCARDED); }
 
     public void beginArrival() {
+        beginArrival(false);
+    }
+
+    public void beginArrival(boolean shrine) {
         if (!(level() instanceof ServerLevel level)) return;
         TeamUtil.addOrJoinTeam(this, "herobrine");
         if (anchor == null) anchor = position();
-        noPhysics = true;
-        setPos(anchor.x, anchor.y - getBbHeight() - 0.25, anchor.z);
+        noPhysics = !shrine;
+        if (shrine) ShrineIntro.prepare(this);
+        else setPos(anchor.x, anchor.y - getBbHeight() - 0.25, anchor.z);
         setDeltaMovement(Vec3.ZERO);
         entityData.set(PHASE, 0);
         setInvisible(false);
@@ -281,9 +287,17 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
         }
         if (!realmBoss) super.setHealth(getMaxHealth());
         if (retreatCooldown > 0) retreatCooldown--;
-        if (realmBoss || eventAge == 0 || level.getGameTime() % 20 == 0) updateBar(level);
+        if (realmBoss || tickCount == 1 || level.getGameTime() % 20 == 0) updateBar(level);
         if (!realmBoss && !arrivalTimerBound) bindArrivalTimer(level);
         if (phase() >= 2) return;
+        if (ShrineIntro.pending(this)) {
+            if (ShrineIntro.tick(this)) {
+                ShrineIntro.faceCamera(this);
+                return;
+            }
+            entityData.set(PHASE, 1);
+            eventAge = HerobrineSpeech.ASCENT_TICKS;
+        }
         if (eliteSummonTicks > 0) { --eliteSummonTicks; setDeltaMovement(Vec3.ZERO); return; }
         tickMeteorRain(level);
         eventAge++;
@@ -297,32 +311,34 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
             // held playback does not run escape-pillar hooks or add a second rise.
             RigAnimationController.playHeldPose(this, RigAnimationId.HEROBRINE_GOD_INIT);
         }
-        if (eventAge <= 80) {
+        if (eventAge <= HerobrineSpeech.ASCENT_TICKS) {
             noPhysics = true;
             setDeltaMovement(Vec3.ZERO);
             yBodyRot = getYRot();
             yHeadRot = getYRot();
             if (eventAge > 20) {
-                double t = (eventAge - 20) / 60.0;
+                double t = (eventAge - 20.0) / (HerobrineSpeech.ASCENT_TICKS - 20);
                 double depth = getBbHeight() + 0.25;
                 double desiredY = anchor.y - depth + (depth + 9) * t * t * (3 - 2 * t);
                 move(MoverType.SELF, new Vec3(0, desiredY - getY(), 0));
             }
-            if (eventAge == 80) {
+            if (eventAge == HerobrineSpeech.ASCENT_TICKS) {
                 noPhysics = false;
                 entityData.set(PHASE, 1);
             }
             return;
         }
         if (!realmBoss && eventAge <= HerobrineSpeech.INTRO_TICKS) {
+            ShrineIntro.faceCamera(this);
             setDeltaMovement(Vec3.ZERO);
-            if (eventAge == 81) {
+            if (eventAge == HerobrineSpeech.ASCENT_TICKS + 1) {
                 RigAnimationController.stop(this, RigAnimationId.HEROBRINE_GOD_INIT);
                 RigAnimationController.play(this, RigAnimationId.HEROBRINE_GOD_TALKING);
                 HerobrineSpeech.arrival(this);
             }
             return;
         }
+        if (eventAge == HerobrineSpeech.INTRO_TICKS + 1) ShrineIntro.releaseFacing(this);
         if (eventAge % 20 == 0 && castTicks == 0 && groundAttackTicks == 0) selectVictim(level);
         LivingEntity victim = victimId == null ? null : level.getEntity(victimId) instanceof LivingEntity living ? living : null;
         if (victim != null && !validVictim(victim)) victim = null;

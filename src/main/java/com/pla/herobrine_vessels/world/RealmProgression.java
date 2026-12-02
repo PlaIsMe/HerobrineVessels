@@ -1,9 +1,6 @@
 package com.pla.herobrine_vessels.world;
 
 import com.pla.annoyinglib.init.AnnoyingLibModItems;
-import com.pla.annoyinglib.clazz.Difficulty;
-import com.pla.annoyinglib.util.ProgressionUtil;
-import com.pla.annoyinglib.network.ClientboundCinematicCamera;
 import com.pla.annoyinglib.rig.RigAnimationController;
 import com.pla.annoyinglib.rig.RigAnimationId;
 import com.pla.annoyinglib.rig.RigAnimationSpecs;
@@ -13,13 +10,15 @@ import com.pla.herobrine_vessels.clazz.NullWeapon;
 import com.pla.herobrine_vessels.config.HerobrineVesselsConfig;
 import com.pla.herobrine_vessels.entity.*;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
-import com.pla.herobrine_vessels.network.ClientboundShrineCinematic;
+import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasionArrival;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
+import com.pla.herobrine_vessels.util.ShrineIntro;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.core.registries.Registries;
@@ -36,14 +35,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -68,7 +68,6 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.server.ServerLifecycleHooks;
 
 import java.util.*;
@@ -84,7 +83,7 @@ public final class RealmProgression extends SavedData {
             "reaper_herobrine", "sledgehammer_herobrine", "shadow_herobrine", "null"};
     private long vulnerableUntil, nextArrivalAt, ritualCooldown, emptySince;
     private boolean defeated, battle, guardianKilled, godKilled, pendingBattle;
-    private UUID godId, guardianId, encounterId;
+    private UUID godId, guardianId, encounterId, shrineRitualId;
     private ResourceLocation manualBattleDimension;
     private int stage, waveTicks = 1200, summonTicks, missingGodTicks;
     private final Map<UUID, Integer> trials = new LinkedHashMap<>();
@@ -127,6 +126,7 @@ public final class RealmProgression extends SavedData {
         if (tag.hasUUID("God")) data.godId = tag.getUUID("God");
         if (tag.hasUUID("Guardian")) data.guardianId = tag.getUUID("Guardian");
         if (tag.hasUUID("Encounter")) data.encounterId = tag.getUUID("Encounter");
+        if (tag.hasUUID("ShrineRitual")) data.shrineRitualId = tag.getUUID("ShrineRitual");
         if (tag.contains("ManualBattleDimension")) {
             data.manualBattleDimension = ResourceLocation.tryParse(tag.getString("ManualBattleDimension"));
         }
@@ -144,6 +144,7 @@ public final class RealmProgression extends SavedData {
         tag.putInt("Stage", stage); tag.putInt("WaveTicks", waveTicks); tag.putBoolean("GuardianKilled", guardianKilled); tag.putBoolean("GodKilled", godKilled);
         if (godId != null) tag.putUUID("God", godId); if (guardianId != null) tag.putUUID("Guardian", guardianId); if (encounterId != null) tag.putUUID("Encounter", encounterId);
         if (manualBattleDimension != null) tag.putString("ManualBattleDimension", manualBattleDimension.toString());
+        if (shrineRitualId != null) tag.putUUID("ShrineRitual", shrineRitualId);
         ListTag list = new ListTag();
         trials.forEach((id, ticks) -> { CompoundTag t = new CompoundTag(); t.putUUID("Player", id); t.putInt("Remaining", ticks); list.add(t); });
         tag.put("Trials", list); ListTag roster = new ListTag();
@@ -611,69 +612,136 @@ public final class RealmProgression extends SavedData {
     }
 
     @SubscribeEvent public static void shrine(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getHand() != InteractionHand.MAIN_HAND || event.getFace() != Direction.UP || inRealm(event.getEntity())
-                || !event.getItemStack().is(AnnoyingLibModItems.ENCHANTED_TOTEM_OF_UNDYING.get()) || !validShrine(event.getLevel(), event.getPos())) return;
+        Player user = event.getEntity();
+        ItemStack tool = event.getItemStack();
+        if (inRealm(user) || user.isSpectator() || !tool.is(HerobrineVesselsModItems.RITUAL_FLINT_AND_STEEL.get())) return;
+        Level world = event.getLevel();
+        BlockPos clicked = event.getPos();
+        boolean clickedFire = world.getBlockState(clicked).is(Blocks.FIRE);
+        if (!clickedFire && event.getFace() != Direction.UP) return;
+        // The flame's outline can intercept the player's click on an already lit shrine.
+        BlockPos top = clickedFire ? clicked.below() : clicked;
+        BlockPos flame = top.above();
+        if (!user.mayUseItemAt(flame, Direction.UP, tool) || !validShrine(world, top)) return;
         event.setCanceled(true); event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        ServerLevel level = player.serverLevel();
+        if (!level.mayInteract(player, top) || !level.mayInteract(player, flame)) return;
         RealmProgression data = get(player.server); long now = System.currentTimeMillis();
-        if (!ProgressionUtil.isDifficulty(player.server, Difficulty.HARD)) {
-            player.displayClientMessage(text("ritual_hard_only"), true);
+        if (isPeaceful(level)) {
+            player.displayClientMessage(text("ritual_peaceful"), true);
             return;
         }
         if (data.battleActive()) { player.displayClientMessage(text("ritual_busy"), true); return; }
+        if (data.shrineRitualId != null) {
+            player.displayClientMessage(text("ritual_in_progress"), true);
+            return;
+        }
         if (now < data.ritualCooldown) {
             player.displayClientMessage(text("ritual_cooldown", (data.ritualCooldown - now + 999) / 1000), true);
             return;
         }
-        boolean standing = Math.abs(player.getX() - event.getPos().getX() - .5) <= .7 && Math.abs(player.getZ() - event.getPos().getZ() - .5) <= .7
-                && Math.abs(player.getY() - event.getPos().getY() - 1) <= .3;
-        // Charge every successful offering, including Creative mode. Pay before possession snapshots cargo.
-        ItemStack offering = event.getItemStack().copyWithCount(1);
-        event.getItemStack().shrink(1);
-        Entity cinematicSubject = player;
-        boolean shrineArrival = data.defeated;
-        boolean success;
-        if (data.defeated) {
-            data.defeated = false; data.godId = null;
-            success = data.spawnArrival(player.serverLevel(), Vec3.atBottomCenterOf(event.getPos().above()), player.getYRot(), 100, false);
-            if (success) {
-                VesselsRealmPopulation.reset(player.server.getLevel(VesselsRealm.KEY));
-                data.openWindow(player.server, false);
-                announce(player.server, "resurrected");
-                award(player, "return_of_the_fallen_god");
-            } else data.defeated = true;
-        } else if (standing) {
-            success = HerobrineEntity.possessTarget(data.god(player.server), player);
+        Vec3 center = Vec3.atBottomCenterOf(flame);
+        ItemEntity offering = level.getEntitiesOfClass(ItemEntity.class, new AABB(flame).expandTowards(0, 1, 0),
+                        item -> isShrineOffering(item) && item.blockPosition().atY(top.getY()).equals(top))
+                .stream().min(Comparator.comparingDouble(item -> item.distanceToSqr(center))).orElse(null);
+        if (data.defeated && offering == null) {
+            player.displayClientMessage(text("ritual_needs_totem"), true);
+            return;
+        }
+        if (!data.defeated && offering == null && Math.abs(player.getX() - center.x) <= .7
+                && Math.abs(player.getZ() - center.z) <= .7 && Math.abs(player.getY() - center.y) <= .3) {
+            // Remove the tool before possession snapshots the player's cargo.
+            player.setItemInHand(event.getHand(), ItemStack.EMPTY);
+            if (!HerobrineEntity.possessTarget(data.god(player.server), player)) {
+                player.setItemInHand(event.getHand(), tool);
+                return;
+            }
+            data.finishShrine(player, event.getHand(), tool, flame);
+            return;
+        }
+        UUID id = UUID.randomUUID();
+        data.shrineRitualId = id;
+        data.setDirty();
+        if (!ShrineRitual.queue(player, id, top, event.getHand(), data.defeated ? offering : null)) data.releaseShrine(id);
+    }
+
+    boolean canRevealShrine(UUID id, ServerLevel level, boolean resurrection) {
+        return id.equals(shrineRitualId) && defeated == resurrection && !battleActive() && !isPeaceful(level);
+    }
+
+    void releaseShrine(UUID id) {
+        if (!id.equals(shrineRitualId)) return;
+        shrineRitualId = null;
+        setDirty();
+    }
+
+    boolean revealShrine(UUID id, ServerPlayer player, InteractionHand hand, BlockPos flame, float cameraYaw, ItemEntity offering) {
+        ServerLevel level = player.serverLevel();
+        Vec3 center = Vec3.atBottomCenterOf(flame);
+        ItemStack tool = player.getItemInHand(hand);
+        if (offering != null) {
+            defeated = false;
+            godId = null;
+            if (!HerobrineWorldEvents.spawnShrineGod(level, id, center, cameraYaw)) {
+                defeated = true;
+                godId = null;
+                setDirty();
+                return false;
+            }
+            ItemStack remaining = offering.getItem().copyWithCount(offering.getItem().getCount() - 1);
+            if (remaining.isEmpty()) offering.discard();
+            else offering.setItem(remaining);
+            level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, offering.getX(), offering.getY() + .25, offering.getZ(),
+                    40, .22, .25, .22, .25);
+            level.playSound(null, flame, SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1.0F, 1.0F);
+            VesselsRealmPopulation.reset(player.server.getLevel(VesselsRealm.KEY));
+            openWindow(player.server, false);
+            announce(player.server, "resurrected");
+            award(player, "return_of_the_fallen_god");
         } else {
             EntityType<?> type = switch (player.getRandom().nextInt(3)) {
                 case 0 -> HerobrineVesselsModEntities.HEROBRINE_CLONE.get();
                 case 1 -> HerobrineVesselsModEntities.SHADOW_HEROBRINE_CLONE.get();
                 default -> HerobrineVesselsModEntities.HEROBRINE_7.get();
             };
-            Entity clone = type.create(player.serverLevel());
-            if (clone instanceof Mob mob) {
-                mob.moveTo(event.getPos().getX() + .5, event.getPos().getY() + 1, event.getPos().getZ() + .5);
-                mob.finalizeSpawn(player.serverLevel(), player.serverLevel().getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
-                success = player.serverLevel().addFreshEntity(mob);
-                if (success) cinematicSubject = mob;
-            } else success = false;
+            if (!(type.create(level) instanceof HerobrineMob mob)) return false;
+            mob.setUUID(id);
+            mob.moveTo(center.x, center.y, center.z, cameraYaw, 0);
+            mob.setInitialSpawn(false);
+            ShrineIntro.prepare(mob);
+            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+            ShrineIntro.faceCamera(mob);
+            if (!level.addFreshEntity(mob)) return false;
         }
-        if (success) {
-            event.getLevel().setBlockAndUpdate(event.getPos().above(), Blocks.FIRE.defaultBlockState());
-            player.serverLevel().playSound(null, event.getPos().above(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1.0F, 1.0F);
-            if (!shrineArrival && !PlayerPossession.isPossessed(player)) {
-                Vec3 focus = Vec3.atBottomCenterOf(event.getPos().above()).add(0, 1, 0);
-                float yaw = (float)Math.toDegrees(Math.atan2(-(player.getX() - focus.x), player.getZ() - focus.z));
-                ClientboundCinematicCamera shot = new ClientboundCinematicCamera(player.level().dimension().location(),
-                        cinematicSubject.getId(), cinematicSubject.getUUID(), focus, yaw, 80, 16);
-                HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player), new ClientboundShrineCinematic(shot));
-            }
-            data.ritualCooldown = now + 60_000; data.setDirty();
-        } else if (!player.getInventory().add(offering)) {
-            player.drop(offering, false);
-        }
+        finishShrine(player, hand, tool, flame);
+        return true;
+    }
+
+    private void finishShrine(ServerPlayer player, InteractionHand hand, ItemStack tool, BlockPos flame) {
+        ServerLevel level = player.serverLevel();
+        player.broadcastBreakEvent(hand);
+        tool.shrink(1);
+        level.setBlockAndUpdate(flame, Blocks.FIRE.defaultBlockState());
+        ritualCooldown = System.currentTimeMillis() + 60_000;
+        setDirty();
         player.getInventory().setChanged(); player.containerMenu.broadcastChanges();
     }
+
+    private static boolean isShrineOffering(ItemEntity item) {
+        return item.isAlive() && item.getItem().is(AnnoyingLibModItems.ENCHANTED_TOTEM_OF_UNDYING.get());
+    }
+
+    static boolean isShrineOffering(ItemEntity item, BlockPos top) {
+        return isShrineOffering(item) && item.blockPosition().atY(top.getY()).equals(top)
+                && new AABB(top.above()).expandTowards(0, 1, 0).intersects(item.getBoundingBox());
+    }
+
+    public static boolean protectsShrineOffering(ItemEntity item) {
+        return item.level().dimension() != VesselsRealm.KEY && isShrineOffering(item)
+                && validShrine(item.level(), item.blockPosition().below());
+    }
+
     public static boolean validShrine(Level level, BlockPos top) {
         if (!level.getBlockState(top).is(Blocks.NETHERRACK)) return false;
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (!level.getBlockState(top.offset(x, -1, z)).is(Blocks.GOLD_BLOCK)) return false;

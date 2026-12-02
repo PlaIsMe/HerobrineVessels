@@ -36,6 +36,7 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModParticleTypes;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 import com.pla.herobrine_vessels.util.HerobrinePortalUtil;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
+import com.pla.herobrine_vessels.util.ShrineIntro;
 import javax.annotation.Nullable;
 import com.pla.herobrine_vessels.blockentity.CryingObsidianBlockEntity;
 import com.pla.herobrine_vessels.blockentity.ObsidianBlockEntity;
@@ -1147,7 +1148,12 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
 
     @Override
     public void tick() {
+        boolean shrineIntro = ShrineIntro.tick(this);
         super.tick();
+        if (shrineIntro) {
+            ShrineIntro.faceCamera(this);
+            return;
+        }
         if (this.escapeHoleGoal != null) this.escapeHoleGoal.recoverAfterLoad();
         if (this.escapeHoleGoal != null && this.escapeHoleGoal.shouldForceCancel()) {
             this.escapeHoleGoal.forceCancel();

@@ -12,6 +12,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.PacketDistributor;
 
 public final class RealmCinematicShots {
+    private static final int POSSESSION_CAMERA_TICKS = HerobrineTransformation.DURATION_TICKS + 68;
+
     public static void send(ServerPlayer player, Entity subject, Vec3 focus, int kind, int ticks) {
         int approach = kind == 0 || kind == ClientboundRealmCinematic.POSSESSION ? 8 : 20;
         HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player),
@@ -20,7 +22,7 @@ public final class RealmCinematicShots {
     }
     public static void possession(ServerPlayer player, LivingEntity vessel) {
         send(player, vessel, vessel.position().add(0, 1.1, 0), ClientboundRealmCinematic.POSSESSION,
-                HerobrineTransformation.DURATION_TICKS + 8);
+                POSSESSION_CAMERA_TICKS);
     }
     public static void sinking(LivingEntity vessel) {
         if (!(vessel.level() instanceof ServerLevel level) || !vessel.getPersistentData().hasUUID(PlayerPossession.OWNER)) return;

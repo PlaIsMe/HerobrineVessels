@@ -4,6 +4,7 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 
 import com.pla.herobrine_vessels.event.HerobrineVesselsModelPredicateProvider;
+import com.pla.herobrine_vessels.loot.RitualFlintAndSteelLootModifier;
 import net.minecraft.client.renderer.item.ItemProperties;
 import com.pla.herobrine_vessels.network.*;
 import com.pla.herobrine_vessels.init.*;
@@ -53,6 +54,7 @@ public class HerobrineVessels
         });
         HerobrineVesselsModEntities.REGISTRY.register(modEventBus);
         HerobrineVesselsModItems.REGISTRY.register(modEventBus);
+        RitualFlintAndSteelLootModifier.REGISTRY.register(modEventBus);
         HerobrineVesselsModBlocks.REGISTRY.register(modEventBus);
         HerobrineVesselsModBlockEntities.REGISTRY.register(modEventBus);
         HerobrineVesselsModMobEffects.REGISTRY.register(modEventBus);

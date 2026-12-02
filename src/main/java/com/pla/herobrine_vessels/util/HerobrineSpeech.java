@@ -12,7 +12,8 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 
 public final class HerobrineSpeech {
     public static final int ARRIVAL_TICKS = RigAnimationSpecs.HEROBRINE_GOD_SPEECH_TICKS;
-    public static final int INTRO_TICKS = 80 + ARRIVAL_TICKS + RigAnimationSpecs.HEROBRINE_GOD_SPEECH_RECOVERY_TICKS;
+    public static final int ASCENT_TICKS = 80;
+    public static final int INTRO_TICKS = ASCENT_TICKS + ARRIVAL_TICKS + RigAnimationSpecs.HEROBRINE_GOD_SPEECH_RECOVERY_TICKS;
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath("herobrine_vessels", path); }
     public static void arrival(LivingEntity entity) {
         if (AnnoyingLibConfig.TURN_ON_NPC_VOICE.get()) MobSpeech.play(entity, id("herobrine_arrival"), id("herobrine_arrival_voice"), ARRIVAL_TICKS, 1, 1);

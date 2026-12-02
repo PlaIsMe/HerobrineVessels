@@ -319,7 +319,7 @@ public class HerobrineUtil {
                                 if (mobSpawnType.equals(MobSpawnType.SPAWN_EGG) || mobSpawnType.equals(MobSpawnType.COMMAND)) {
                                     herobrineMob.setRenderPortal(true);
                                 }
-                                HerobrinePortalUtil.spawnHerobrine(herobrineMob);
+                                if (!ShrineIntro.pending(herobrineMob)) HerobrinePortalUtil.spawnHerobrine(herobrineMob);
                                 levelaccessor.getServer().getPlayerList().broadcastSystemMessage(
                                         Component.literal(herobrineMob.getChatName() + " ")
                                                 .append(Component.translatable("subtitles.herobrine_vessels.herobrine_arrive")), false);
@@ -333,6 +333,7 @@ public class HerobrineUtil {
             }
 
             if (entity.level() instanceof ServerLevel
+                    && !(entity instanceof HerobrineMob vessel && ShrineIntro.pending(vessel))
                     && (entity instanceof HerobrineCloneEntity
                     || entity instanceof ShadowHerobrineCloneEntity
                     || entity instanceof Herobrine7Entity

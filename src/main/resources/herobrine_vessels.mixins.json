@@ -10,11 +10,13 @@
     "RealmResidentPersistenceMixin",
     "EndFireEntityMixin",
     "AbstractArrowMixin",
+    "ItemEntityShrineOfferingMixin",
     "ServerPlayerPossessionMixin"
   ],
   "client": [
     "client.HerobrineCapeLayerMixin",
     "client.HerobrineCinematicFocusMixin",
+    "client.ShrineRigModelMixin",
     "client.PossessionMountHintMixin",
     "client.EndFireEntityRenderDispatcherMixin",
     "client.EndFireScreenEffectRendererMixin",

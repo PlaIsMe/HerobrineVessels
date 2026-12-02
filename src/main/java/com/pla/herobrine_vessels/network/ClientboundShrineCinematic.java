@@ -1,14 +1,14 @@
 package com.pla.herobrine_vessels.network;
 
-import com.pla.annoyinglib.client.camera.CinematicCameraController;
 import com.pla.annoyinglib.network.ClientboundCinematicCamera;
+import com.pla.herobrine_vessels.client.ShrineCinematic;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
-/** Statue framing also survives the activator becoming a possessed spectator. */
+/** Opens or cancels the shrine shot associated with a ritual's subject UUID. */
 public record ClientboundShrineCinematic(ClientboundCinematicCamera shot) {
     public static void encode(ClientboundShrineCinematic message, FriendlyByteBuf buffer) {
         ClientboundCinematicCamera.encode(message.shot, buffer);
@@ -18,7 +18,7 @@ public record ClientboundShrineCinematic(ClientboundCinematicCamera shot) {
     }
     public static void handle(ClientboundShrineCinematic message, Supplier<NetworkEvent.Context> context) {
         context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> CinematicCameraController.startIncludingSpectators(message.shot)));
+                () -> () -> ShrineCinematic.handle(message.shot)));
         context.get().setPacketHandled(true);
     }
 }

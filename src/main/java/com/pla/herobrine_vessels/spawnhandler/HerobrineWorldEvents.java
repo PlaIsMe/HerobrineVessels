@@ -2,6 +2,7 @@ package com.pla.herobrine_vessels.spawnhandler;
 
 import com.pla.annoyinglib.clazz.Difficulty;
 import com.pla.herobrine_vessels.util.HerobrineSpeech;
+import com.pla.herobrine_vessels.util.ShrineIntro;
 import com.pla.annoyinglib.util.CinematicCamera;
 import com.pla.annoyinglib.util.ProgressionUtil;
 import com.pla.annoyinglib.world.WorldEventQueue;
@@ -12,6 +13,7 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 import com.pla.herobrine_vessels.network.ClientboundInvasionCountdown;
 import com.pla.herobrine_vessels.world.RealmProgression;
+import com.pla.herobrine_vessels.world.ShrineRitual;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -40,6 +42,7 @@ public final class HerobrineWorldEvents {
     public static void register() {
         WorldEventQueue.register(INVASION, new Invasion());
         WorldEventQueue.register(ARRIVE, new Arrive());
+        ShrineRitual.register();
     }
 
     public static boolean pending(ServerLevel level, UUID id, ResourceLocation type) {
@@ -72,6 +75,27 @@ public final class HerobrineWorldEvents {
         data.putBoolean("Shrine", shrine);
         data.putInt("WarningTicks", ticks);
         return WorldEventQueue.get(level).schedule(level, ARRIVE, id, ticks, data);
+    }
+
+    public static boolean spawnShrineGod(ServerLevel level, UUID id, Vec3 center, float yaw) {
+        return RealmProgression.get(level.getServer()).canSpawnGod()
+                && spawnGod(level, id, new HerobrineInvasionArrival.Landing(center, yaw), true) != null;
+    }
+
+    private static int shrineCameraTicks() {
+        return ShrineIntro.duration() + HerobrineSpeech.INTRO_TICKS - HerobrineSpeech.ASCENT_TICKS + 30;
+    }
+
+    private static HerobrineEntity spawnGod(ServerLevel level, UUID id, HerobrineInvasionArrival.Landing site, boolean shrine) {
+        if (!level.hasChunkAt(BlockPos.containing(site.center())) || RealmProgression.get(level.getServer()).isDefeated()) return null;
+        HerobrineEntity god = HerobrineVesselsModEntities.HEROBRINE.get().create(level);
+        if (god == null) return null;
+        god.setUUID(id);
+        god.moveTo(site.center().x, site.center().y, site.center().z, site.yaw(), 0);
+        god.beginArrival(shrine);
+        if (!level.addFreshEntity(god)) return null;
+        god.bindArrivalTimer(level);
+        return god;
     }
 
     private static void writeSite(CompoundTag data, HerobrineInvasionArrival.Landing site) {
@@ -191,7 +215,7 @@ public final class HerobrineWorldEvents {
             Vec3 center = site(data).center();
             boolean shrine = data.getBoolean("Shrine");
             if (remaining == data.getInt("WarningTicks")) {
-                if (shrine) focus(level, event, data.getInt("WarningTicks") + HerobrineSpeech.INTRO_TICKS + 30);
+                if (shrine) focus(level, event, data.getInt("WarningTicks") + shrineCameraTicks());
                 else for (ServerPlayer player : level.players()) if (player.distanceToSqr(center) <= 48 * 48)
                     player.sendSystemMessage(Component.translatable("event.herobrine_vessels.god_warning", remaining / 20).withStyle(ChatFormatting.RED));
             }
@@ -202,22 +226,8 @@ public final class HerobrineWorldEvents {
         }
 
         @Override public void start(ServerLevel level, WorldEventQueue.Entry event) {
-            var site = site(event.data());
-            if (!level.hasChunkAt(BlockPos.containing(site.center())) || RealmProgression.get(level.getServer()).isDefeated()) {
-                cancelled(level, event); return;
-            }
-            HerobrineEntity god = HerobrineVesselsModEntities.HEROBRINE.get().create(level);
-            if (god != null) {
-                god.setUUID(event.id());
-                god.moveTo(site.center().x, site.center().y, site.center().z, site.yaw(), 0);
-                god.beginArrival();
-                if (level.addFreshEntity(god)) {
-                    god.bindArrivalTimer(level);
-                    countdown(level, event, 0);
-                    return;
-                }
-            }
-            cancelled(level, event);
+            if (spawnGod(level, event.id(), site(event.data()), event.data().getBoolean("Shrine")) == null) cancelled(level, event);
+            else countdown(level, event, 0);
         }
 
         @Override public void active(ServerLevel level, WorldEventQueue.Entry event, long remaining) {

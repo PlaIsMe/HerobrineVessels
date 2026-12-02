@@ -30,6 +30,7 @@ import com.pla.herobrine_vessels.item.NullSwordItem;
 import com.pla.herobrine_vessels.item.NullWeaponItem;
 import com.pla.herobrine_vessels.item.ObsidianSledgehammerItem;
 import com.pla.herobrine_vessels.item.ObsidianWeaponItem;
+import com.pla.herobrine_vessels.item.RitualFlintAndSteelItem;
 import com.pla.herobrine_vessels.item.ShadowObsidianBurstItem;
 import com.pla.herobrine_vessels.item.ShadowObsidianPillarItem;
 import com.pla.herobrine_vessels.item.ShadowObsidianStraightItem;
@@ -56,6 +57,7 @@ import java.util.function.Supplier;
 public class HerobrineVesselsModItems {
     public static final DeferredRegister<Item> REGISTRY = DeferredRegister.create(ForgeRegistries.ITEMS, HerobrineVessels.MOD_ID);
     public static final RegistryObject<Item> HEROBRINE_CAPE = REGISTRY.register("herobrine_cape", HerobrineCapeItem::new);
+    public static final RegistryObject<Item> RITUAL_FLINT_AND_STEEL = REGISTRY.register("ritual_flint_and_steel", RitualFlintAndSteelItem::new);
     public static final RegistryObject<Item> HEROBRINE_7_SPAWN_EGG = registerSpawnEgg("herobrine_7_spawn_egg", HerobrineVesselsModEntities.HEROBRINE_7);
 
     private static RegistryObject<Item> registerSpawnEgg(String name, Supplier<? extends EntityType<? extends Mob>> entityType) {
