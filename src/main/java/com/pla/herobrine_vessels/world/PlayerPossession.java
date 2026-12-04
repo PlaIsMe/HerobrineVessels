@@ -2,8 +2,13 @@ package com.pla.herobrine_vessels.world;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.annoyinglib.init.AnnoyingLibModItems;
+import com.pla.herobrine_vessels.clazz.HerobrineMob;
+import com.pla.herobrine_vessels.clazz.NullWeapon;
+import com.pla.herobrine_vessels.config.HerobrineVesselsConfig;
+import com.pla.herobrine_vessels.entity.HerobrineGregEntity;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.herobrine_vessels.util.HerobrinePortalUtil;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.ITeleporter;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -21,6 +26,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -124,16 +130,35 @@ public final class PlayerPossession extends SavedData {
         return session==null || session.finished || target!=null && session.vessel.equals(target.getUUID());
     }
 
-    public static boolean begin(HerobrineEntity owner, ServerPlayer player) {
-        if (!player.isAlive() || player.isCreative() || player.isSpectator() || isPossessed(player)) return false;
+    /** Called only after Forge has dispatched the player's death event and allowed death to proceed. */
+    public static boolean tryReplaceDeath(ServerPlayer player, DamageSource source) {
+        if (player instanceof FakePlayer || player.isRemoved() || player.getHealth() > 0 || player.isCreative()
+                || player.isSpectator() || RealmProgression.inRealm(player) || isPossessed(player)) return false;
+
+        Entity attacker = source.getEntity();
+        if (attacker instanceof NullWeapon weapon) attacker = weapon.getGodSummoner();
+        return attacker instanceof Mob owner && owner.isAlive() && owner.level() == player.level()
+                && canPossessPlayers(owner)
+                && owner.getRandom().nextDouble() < HerobrineVesselsConfig.HEROBRINE_POSSESS_RATE.get()
+                && begin(owner, player);
+    }
+
+    private static boolean canPossessPlayers(Mob owner) {
+        if (owner instanceof HerobrineEntity god) return god.phase() == 1;
+        if (owner instanceof HerobrineGregEntity greg) {
+            return !greg.isHooked() && (greg.isUseHerobrineTexture() || greg.isSupportingHerobrine());
+        }
+        return owner instanceof HerobrineMob;
+    }
+
+    private static boolean begin(Mob owner, ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         Mob clone = level.random.nextBoolean() ? HerobrineVesselsModEntities.LOW_HEROBRINE_CLONE.get().create(level)
                 : HerobrineVesselsModEntities.LOW_SHADOW_HEROBRINE_CLONE.get().create(level);
         if (clone == null) return false;
-        player.closeContainer();
         clone.moveTo(player.getX(),player.getY(),player.getZ(),player.getYRot(),player.getXRot());
         clone.getPersistentData().putUUID(OWNER, player.getUUID());
-        if (owner != null) clone.getPersistentData().putUUID("TrueHerobrineMaster", owner.getUUID());
+        clone.getPersistentData().putUUID("TrueHerobrineMaster", owner.getUUID());
         CompoundTag identity = new CompoundTag();
         identity.putString("Username",player.getGameProfile().getName());
         identity.put("Profile",NbtUtils.writeGameProfile(new CompoundTag(),player.getGameProfile()));
@@ -142,6 +167,8 @@ public final class PlayerPossession extends SavedData {
         clone.setPersistenceRequired(); clone.setCanPickUpLoot(false);
         // Adding must succeed before the player loses any items.
         if (!level.addFreshEntity(clone)) return false;
+        player.setHealth(1);
+        player.closeContainer();
         Session session = new Session();
         session.player=player.getUUID(); session.vessel=clone.getUUID(); session.dimension=level.dimension();
         session.position=clone.position(); session.originalMode=player.gameMode.getGameModeForPlayer();

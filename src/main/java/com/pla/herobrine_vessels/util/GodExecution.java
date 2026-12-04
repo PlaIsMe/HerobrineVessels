@@ -53,26 +53,24 @@ public final class GodExecution {
         });
     }
 
-    /** Possession replaces an actual lethal outcome, after vanilla totem protection has run. */
+    /** Handles the original Herobrine's Smart NPC possession before NPC death bookkeeping. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onKilledTarget(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
         if (event.isCanceled() || victim.level().isClientSide || victim.isRemoved() || victim.getHealth() > 0) return;
-        if (!(victim instanceof ServerPlayer)
-                && !(ModList.get().isLoaded("smart_npc") && SmartNpc.isSmartNpc(victim))) return;
-        if (victim instanceof Player player && (player.isCreative() || player.isSpectator())) return;
+        if (victim instanceof Player || !ModList.get().isLoaded("smart_npc") || !SmartNpc.isSmartNpc(victim)) return;
         var attacker = event.getSource().getEntity();
         HerobrineEntity god = attacker instanceof HerobrineEntity owner ? owner
                 : attacker instanceof NullWeapon weapon ? weapon.getGodSummoner() : null;
         if (god == null || !god.isAlive() || god.phase() != 1 || RealmProgression.inRealm(god)
                 || god.getRandom().nextDouble() >= HerobrineVesselsConfig.HEROBRINE_POSSESS_RATE.get()) return;
         // The death callback precedes vanilla death/loot. Temporarily revive only to let the
-        // existing possession path transfer the living player's inventory and session safely.
+        // existing NPC transformation path process a living victim.
         float health = victim.getHealth();
         boolean possessed = false;
         victim.setHealth(1);
         try {
-            possessed = HerobrineEntity.possessTarget(god, victim);
+            possessed = god.possessNpc(victim);
             if (possessed) event.setCanceled(true);
         } finally {
             if (!possessed) victim.setHealth(health);

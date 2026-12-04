@@ -1,31 +1,26 @@
 package com.pla.herobrine_vessels.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.pla.annoyinglib.clazz.RigMobRenderer;
+import com.pla.annoyinglib.client.cape.PhysicsCapeLayer;
 import com.pla.annoyinglib.client.speech.TalkingMouthProfiles;
 import com.pla.annoyinglib.client.speech.RigTalkingMouthLayer;
-import com.pla.annoyinglib.client.model.ModelRig;
 import com.pla.herobrine_vessels.entity.HerobrineEntity;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** Existing authored skin, emissive eyes and a gently articulated red cloth cape. */
+/** Existing authored skin and emissive eyes, with independently simulated red cloth. */
 public final class HerobrineRenderer extends RigMobRenderer<HerobrineEntity> {
     private static final ResourceLocation SKIN = ResourceLocation.fromNamespaceAndPath("herobrine_vessels", "textures/entities/herobrine.png");
-    private static final ResourceLocation CLOTH = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/block/white_concrete.png");
 
     public HerobrineRenderer(EntityRendererProvider.Context context) {
         super(context); addLayer(new HerobrineEyesLayer<>(this));
         addLayer(new RigTalkingMouthLayer<>(this, TalkingMouthProfiles.DEFAULT_MOUTH));
-        addLayer(new Regalia(this));
+        addLayer(new PhysicsCapeLayer<>(this, HerobrineCapeCloth.TYPE, HerobrineCapeCloth.TEXTURE,
+                entity -> true, HerobrineCapeCloth.ATTACHMENT));
     }
 
     @Override public ResourceLocation getTextureLocation(HerobrineEntity entity) { return SKIN; }
@@ -49,15 +44,4 @@ public final class HerobrineRenderer extends RigMobRenderer<HerobrineEntity> {
         } else super.render(entity, yaw, partial, pose, buffers, light);
     }
 
-    private static final class Regalia extends RenderLayer<HerobrineEntity, ModelRig<HerobrineEntity>> {
-        Regalia(HerobrineRenderer parent) { super(parent); }
-        @Override public void render(PoseStack pose, MultiBufferSource buffers, int light, HerobrineEntity entity,
-                                     float swing, float amount, float partial, float age, float yaw, float pitch) {
-            pose.pushPose();
-            // HumanoidModel and ModelRig refer to the same baked torso part.
-            ((HumanoidModel<HerobrineEntity>) getParentModel()).body.translateAndRotate(pose);
-            HerobrineCapeCloth.render(pose, buffers, light, entity, age);
-            pose.popPose();
-        }
-    }
 }

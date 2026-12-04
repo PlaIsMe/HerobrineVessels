@@ -191,8 +191,6 @@
   "key.herobrine_vessels.release_possession": "Release possession",
   "key.categories.herobrine_vessels": "Herobrine Vessels",
   "gui.herobrine_vessels.possession_hint": "You are possessed. Press %s to release.",
-  "commands.herobrine_vessels.possess.no_targets": "No eligible targets. Select survival/adventure players or Smart NPC player entities that are not already possessed.",
-  "commands.herobrine_vessels.possess.success": "Possessed %1$s target(s); skipped %2$s.",
   "event.herobrine_vessels.god": "Herobrine — %s",
   "event.herobrine_vessels.god.title": "Herobrine",
   "event.herobrine_vessels.god.remaining": "Time remaining: %s",

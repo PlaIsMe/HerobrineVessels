@@ -14,7 +14,6 @@
     "ServerPlayerPossessionMixin"
   ],
   "client": [
-    "client.HerobrineCapeLayerMixin",
     "client.HerobrineCinematicFocusMixin",
     "client.ShrineRigModelMixin",
     "client.PossessionMountHintMixin",

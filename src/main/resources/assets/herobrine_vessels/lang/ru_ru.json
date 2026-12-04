@@ -191,8 +191,6 @@
   "key.herobrine_vessels.release_possession": "Прервать одержимость",
   "key.categories.herobrine_vessels": "Herobrine Vessels",
   "gui.herobrine_vessels.possession_hint": "Вы одержимы. Нажмите %s, чтобы освободиться.",
-  "commands.herobrine_vessels.possess.no_targets": "Нет подходящих целей. Выберите ещё не одержимых игроков в режиме выживания или приключения либо сущностей игроков Smart NPC.",
-  "commands.herobrine_vessels.possess.success": "Одержимость: %1$s целей. Пропущено: %2$s.",
   "event.herobrine_vessels.god": "Херобрин — %s",
   "event.herobrine_vessels.god.title": "Херобрин",
   "event.herobrine_vessels.god.remaining": "Осталось времени: %s",

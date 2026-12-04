@@ -21,7 +21,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.Level;
@@ -38,8 +37,6 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.Collection;
 
 /** Datapack-defined flat realm; commands provide a safe entry and a return to the previous dimension. */
 @Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
@@ -65,23 +62,8 @@ public final class VesselsRealm {
                 .then(Commands.literal("stop_arrive").executes(context -> stopGod(context.getSource())))
                 .then(Commands.literal("stalk").then(Commands.argument("targets", EntityArgument.entities())
                         .executes(context -> GodStalking.trigger(context.getSource(), EntityArgument.getEntities(context, "targets")))))
-                .then(Commands.literal("possess").then(Commands.argument("targets", EntityArgument.entities())
-                        .executes(context -> possess(context.getSource(), EntityArgument.getEntities(context, "targets")))))
                 .then(Commands.literal("join_dimension").executes(context -> enter(context.getSource())))
                 .then(Commands.literal("leave_dimension").executes(context -> leave(context.getSource()))));
-    }
-
-    private static int possess(CommandSourceStack source, Collection<? extends Entity> targets) {
-        int count = 0;
-        for (Entity target : targets)
-            if (target instanceof LivingEntity living && HerobrineEntity.possessTarget(null, living)) count++;
-        if (count == 0) {
-            source.sendFailure(Component.translatable("commands.herobrine_vessels.possess.no_targets"));
-            return 0;
-        }
-        final int possessed = count;
-        source.sendSuccess(() -> Component.translatable("commands.herobrine_vessels.possess.success", possessed, targets.size() - possessed), true);
-        return count;
     }
 
     private static int arrive(CommandSourceStack source) {

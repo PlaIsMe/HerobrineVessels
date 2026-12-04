@@ -190,8 +190,9 @@ public class HerobrineUtil {
         return new Basis(forward, right, up);
     }
 
+    /** Handles legacy Smart NPC conversion. Players have a separate server-side death path. */
     public static void transformHerobrine(LevelAccessor world, double x, double y, double z, Entity entity, Entity herobrineEntity) {
-        if (entity == null) return;
+        if (entity == null || entity instanceof Player) return;
         Random random = new Random();
         if (random.nextFloat() >= HerobrineVesselsConfig.HEROBRINE_POSSESS_RATE.get().floatValue()) {
             return;

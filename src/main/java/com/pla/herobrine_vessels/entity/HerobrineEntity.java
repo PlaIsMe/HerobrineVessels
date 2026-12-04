@@ -29,7 +29,6 @@ import com.pla.annoyinglib.rig.RigAnimationId;
 import com.pla.annoyinglib.util.TeamUtil;
 import com.pla.herobrine_vessels.compat.HerobrineSmartNpcCompat;
 import com.pla.herobrine_vessels.config.HerobrineVesselsConfig;
-import com.pla.herobrine_vessels.world.PlayerPossession;
 import com.pla.herobrine_vessels.world.RealmProgression;
 import net.minecraft.server.level.ServerPlayer;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
@@ -590,10 +589,10 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
                 .min(Comparator.comparingDouble(this::distanceToSqr)).map(LivingEntity::getUUID).orElse(null);
     }
 
-    /** Shared conversion for the possession command, shrine and God's lethal-hit possession. */
-    public static boolean possessTarget(HerobrineEntity owner, LivingEntity victim) {
-        if (!(victim.level() instanceof ServerLevel level) || !victim.isAlive() || HerobrineUtil.isHerobrineFaction(victim)) return false;
-        if (victim instanceof ServerPlayer player) return PlayerPossession.begin(owner, player);
+    /** Converts a Smart NPC victim of Herobrine's lethal hit into a low clone. */
+    public boolean possessNpc(LivingEntity victim) {
+        if (!(this.level() instanceof ServerLevel level) || victim.level() != level || !this.isAlive()
+                || !victim.isAlive() || HerobrineUtil.isHerobrineFaction(victim)) return false;
         if (ModList.get().isLoaded("smart_npc") && SmartNpc.isSmartNpc(victim)) {
             Mob clone = level.random.nextBoolean() ? HerobrineVesselsModEntities.LOW_HEROBRINE_CLONE.get().create(level)
                     : HerobrineVesselsModEntities.LOW_SHADOW_HEROBRINE_CLONE.get().create(level);
@@ -602,7 +601,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
             clone.finalizeSpawn(level, level.getCurrentDifficultyAt(clone.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
             for (EquipmentSlot slot : EquipmentSlot.values()) clone.setItemSlot(slot, victim.getItemBySlot(slot).copy());
             HerobrineSmartNpcCompat.copyPlayerNpcIdentity(victim, clone);
-            if (owner != null) clone.getPersistentData().putUUID("TrueHerobrineMaster", owner.getUUID());
+            clone.getPersistentData().putUUID("TrueHerobrineMaster", this.getUUID());
             if (!level.addFreshEntity(clone)) return false;
             HerobrineTransformation.begin(victim, clone);
             victim.getPersistentData().putBoolean("die_by_possess", true);

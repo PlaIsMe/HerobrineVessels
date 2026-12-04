@@ -616,18 +616,28 @@ public final class RealmProgression extends SavedData {
         ItemStack tool = event.getItemStack();
         if (inRealm(user) || user.isSpectator() || !tool.is(HerobrineVesselsModItems.RITUAL_FLINT_AND_STEEL.get())) return;
         Level world = event.getLevel();
-        BlockPos clicked = event.getPos();
-        boolean clickedFire = world.getBlockState(clicked).is(Blocks.FIRE);
-        if (!clickedFire && event.getFace() != Direction.UP) return;
-        // The flame's outline can intercept the player's click on an already lit shrine.
-        BlockPos top = clickedFire ? clicked.below() : clicked;
+        BlockPos top = clickedShrine(world, event.getPos(), event.getFace());
+        if (top == null) return;
         BlockPos flame = top.above();
-        if (!user.mayUseItemAt(flame, Direction.UP, tool) || !validShrine(world, top)) return;
-        event.setCanceled(true); event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!user.mayUseItemAt(flame, Direction.UP, tool)) return;
+        if (!(user instanceof ServerPlayer player)) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
         ServerLevel level = player.serverLevel();
-        if (!level.mayInteract(player, top) || !level.mayInteract(player, flame)) return;
         RealmProgression data = get(player.server); long now = System.currentTimeMillis();
+        Vec3 center = Vec3.atBottomCenterOf(flame);
+        ItemEntity offering = level.getEntitiesOfClass(ItemEntity.class, new AABB(flame).expandTowards(0, 1, 0),
+                        item -> isShrineOffering(item) && item.blockPosition().atY(top.getY()).equals(top))
+                .stream().min(Comparator.comparingDouble(item -> item.distanceToSqr(center))).orElse(null);
+        if (data.defeated && offering == null) {
+            player.displayClientMessage(text("ritual_needs_totem"), true);
+            return;
+        }
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.CONSUME);
+        if (!level.mayInteract(player, top) || !level.mayInteract(player, flame)) return;
         if (isPeaceful(level)) {
             player.displayClientMessage(text("ritual_peaceful"), true);
             return;
@@ -639,25 +649,6 @@ public final class RealmProgression extends SavedData {
         }
         if (now < data.ritualCooldown) {
             player.displayClientMessage(text("ritual_cooldown", (data.ritualCooldown - now + 999) / 1000), true);
-            return;
-        }
-        Vec3 center = Vec3.atBottomCenterOf(flame);
-        ItemEntity offering = level.getEntitiesOfClass(ItemEntity.class, new AABB(flame).expandTowards(0, 1, 0),
-                        item -> isShrineOffering(item) && item.blockPosition().atY(top.getY()).equals(top))
-                .stream().min(Comparator.comparingDouble(item -> item.distanceToSqr(center))).orElse(null);
-        if (data.defeated && offering == null) {
-            player.displayClientMessage(text("ritual_needs_totem"), true);
-            return;
-        }
-        if (!data.defeated && offering == null && Math.abs(player.getX() - center.x) <= .7
-                && Math.abs(player.getZ() - center.z) <= .7 && Math.abs(player.getY() - center.y) <= .3) {
-            // Remove the tool before possession snapshots the player's cargo.
-            player.setItemInHand(event.getHand(), ItemStack.EMPTY);
-            if (!HerobrineEntity.possessTarget(data.god(player.server), player)) {
-                player.setItemInHand(event.getHand(), tool);
-                return;
-            }
-            data.finishShrine(player, event.getHand(), tool, flame);
             return;
         }
         UUID id = UUID.randomUUID();
@@ -740,6 +731,14 @@ public final class RealmProgression extends SavedData {
     public static boolean protectsShrineOffering(ItemEntity item) {
         return item.level().dimension() != VesselsRealm.KEY && isShrineOffering(item)
                 && validShrine(item.level(), item.blockPosition().below());
+    }
+
+    public static BlockPos clickedShrine(Level level, BlockPos clicked, Direction face) {
+        // The flame's outline can intercept the player's click on an already lit shrine.
+        boolean clickedFire = level.getBlockState(clicked).is(Blocks.FIRE);
+        if (!clickedFire && face != Direction.UP) return null;
+        BlockPos top = clickedFire ? clicked.below() : clicked;
+        return validShrine(level, top) ? top : null;
     }
 
     public static boolean validShrine(Level level, BlockPos top) {
