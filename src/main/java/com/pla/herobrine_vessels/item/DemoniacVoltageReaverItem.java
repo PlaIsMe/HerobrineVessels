@@ -19,11 +19,13 @@ import com.pla.annoyinglib.rig.LockableRigAttackAnimation;
 import com.pla.annoyinglib.rig.RigCombatProfileProvider;
 import com.pla.annoyinglib.rig.RigCombatStyle;
 import com.pla.annoyinglib.util.CommonUtil;
+import com.pla.annoyinglib.util.ResettableWeaponCooldown;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
 import com.pla.annoyinglib.util.RigPoseUtil;
 import com.pla.annoyinglib.util.VanillaWeaponAbilityUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -43,7 +45,22 @@ import net.minecraftforge.fml.ModList;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class DemoniacVoltageReaverItem extends SwordItem implements RigCombatProfileProvider {
+public class DemoniacVoltageReaverItem extends SwordItem implements RigCombatProfileProvider, ResettableWeaponCooldown {
+    @Override
+    public void resetWeaponCooldown(ServerPlayer player, ItemStack stack) {
+        List<SnakeBladeEntity> owned = new java.util.ArrayList<>();
+        for (Entity entity : player.serverLevel().getAllEntities()) {
+            if (entity instanceof SnakeBladeEntity blade && blade.getCreatorEntity() == player) owned.add(blade);
+        }
+        for (SnakeBladeEntity blade : owned) blade.discard();
+        setLastFragment(player, null);
+        releaseSnakeProfileAttackLock(player);
+        clearSnakeAnimation(stack);
+        stack.removeTagKey("SecondForm");
+        stack.removeTagKey(VANILLA_AWAKEN_EXPIRES_TAG);
+        stack.removeTagKey(VANILLA_RECOVERY_UNTIL_TAG);
+    }
+
     private static final String TAG_PREFERRED_PORTAL_GROUP = "PreferredPortalGroup";
     private static final String TAG_PREFERRED_PORTAL_OWNER = "PreferredPortalOwner";
     private static final String TAG_SNAKE_PROFILE_ATTACK_LOCK = "SnakeBladeProfileAttackLock";

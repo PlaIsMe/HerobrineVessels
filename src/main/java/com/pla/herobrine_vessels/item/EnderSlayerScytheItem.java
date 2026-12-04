@@ -1,5 +1,8 @@
 package com.pla.herobrine_vessels.item;
 
+import com.pla.annoyinglib.util.ResettableWeaponCooldown;
+import net.minecraft.server.level.ServerPlayer;
+
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 
@@ -34,7 +37,14 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.UUID;
 
-public class EnderSlayerScytheItem extends SwordItem implements RigCombatProfileProvider {
+public class EnderSlayerScytheItem extends SwordItem implements RigCombatProfileProvider, ResettableWeaponCooldown {
+    @Override public void resetWeaponCooldown(ServerPlayer player,ItemStack stack) {
+        discardTrackedDragon(player,false);
+        player.getPersistentData().remove(RECOVERY_EXPIRES_TAG);
+        stack.getOrCreateTag().remove(RECOVERY_EXPIRES_TAG);
+        stack.getOrCreateTag().remove(ACTIVE_SCYTHE_TAG);
+    }
+
     public static final String DRAGON_UUID_TAG = "DragonUUID";
     private static final String ACTIVE_SCYTHE_TAG = "AVEnderSlayerActiveScythe";
     private static final String DRAGON_EXPIRES_TAG = "AVEnderSlayerDragonExpires";

@@ -1,5 +1,8 @@
 package com.pla.herobrine_vessels.item;
 
+import com.pla.annoyinglib.util.ResettableWeaponCooldown;
+import net.minecraft.server.level.ServerPlayer;
+
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 
 import com.pla.herobrine_vessels.clazz.NullWeapon;
@@ -26,7 +29,14 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-public class NullWeaponItem extends SwordItem implements RigCombatProfileProvider {
+public class NullWeaponItem extends SwordItem implements RigCombatProfileProvider, ResettableWeaponCooldown {
+    @Override public void resetWeaponCooldown(ServerPlayer player,ItemStack stack) {
+        if(player.level() instanceof ServerLevel level)
+            for(NullWeapon weapon:getOwnedWeapons(level,player))weapon.stopRelease();
+        stack.getOrCreateTag().remove(RELEASE_UNTIL_TAG);
+        stack.getOrCreateTag().remove(RECOVERY_UNTIL_TAG);
+    }
+
     private static final String CHARGE_TAG = "AVNullWeaponCharge";
     private static final String RELEASE_UNTIL_TAG = "AVNullWeaponReleaseUntil";
     private static final String RECOVERY_UNTIL_TAG = "AVNullWeaponRecoveryUntil";
@@ -91,9 +101,10 @@ public class NullWeaponItem extends SwordItem implements RigCombatProfileProvide
         VanillaWeaponAbilityUtil.swingOffHand(player);
         VanillaWeaponAbilityUtil.damageHeldItem(player, InteractionHand.OFF_HAND, 1);
         player.getCooldowns().addCooldown(item, RELEASE_DURATION_TICKS);
+        long releaseDeadline=stack.getOrCreateTag().getLong(RELEASE_UNTIL_TAG);
         new DelayedTask(RELEASE_DURATION_TICKS) {
             @Override public void run() {
-                if (!player.isAlive() || player.isRemoved()) return;
+                if (!player.isAlive() || player.isRemoved() || stack.getOrCreateTag().getLong(RELEASE_UNTIL_TAG)!=releaseDeadline) return;
                 if (player.level() instanceof ServerLevel level) {
                     for (NullWeapon weapon : getOwnedWeapons(level, player)) weapon.stopRelease();
                     setCharge(stack, 0);

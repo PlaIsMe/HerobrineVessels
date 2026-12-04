@@ -1,5 +1,8 @@
 package com.pla.herobrine_vessels.item;
 
+import com.pla.annoyinglib.util.ResettableWeaponCooldown;
+import net.minecraft.server.level.ServerPlayer;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.google.common.collect.ImmutableMultimap;
@@ -32,7 +35,16 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 import java.util.function.Consumer;
 
-public class EnderAegisItem extends ShieldItem implements RigCombatProfileProvider {
+public class EnderAegisItem extends ShieldItem implements RigCombatProfileProvider, ResettableWeaponCooldown {
+    @Override public void resetWeaponCooldown(ServerPlayer player,ItemStack stack) {
+        player.getPersistentData().remove(SPECIAL_COOLDOWN_TAG);
+        if(isSecondForm(stack)) {
+            setSecondForm(stack,false);
+            stack.getOrCreateTag().remove(SECOND_FORM_UNTIL_TAG);
+            stack.getOrCreateTag().putFloat(CHARGE_TAG,0);
+        }
+    }
+
     private static final double ATTACK_DAMAGE_MODIFIER = 7.0D;
     private static final double ATTACK_SPEED_MODIFIER = -2.8D;
     public static final String SECOND_FORM_TAG = "SecondForm";
