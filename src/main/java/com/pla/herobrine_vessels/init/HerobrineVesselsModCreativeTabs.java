@@ -50,7 +50,7 @@ public class HerobrineVesselsModCreativeTabs {
                         pOutput.accept(HerobrineVesselsModItems.OBSIDIAN_SLEDGEHAMMER.get());
                         pOutput.accept(HerobrineVesselsModItems.ENDER_AEGIS.get());
                         pOutput.accept(HerobrineVesselsModItems.NULL_WEAPON.get());
-                        pOutput.accept(HerobrineVesselsModItems.WARDEN_AXE.get());
+//                        pOutput.accept(HerobrineVesselsModItems.WARDEN_AXE.get());
                         pOutput.accept(HerobrineVesselsModItems.NULL_SWORD.get());
                         pOutput.accept(HerobrineVesselsModItems.NULL_AXE.get());
                         pOutput.accept(HerobrineVesselsModItems.NULL_PICKAXE.get());

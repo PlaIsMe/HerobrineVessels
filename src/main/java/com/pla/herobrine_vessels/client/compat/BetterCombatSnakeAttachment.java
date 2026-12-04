@@ -26,7 +26,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -40,7 +39,6 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
 public final class BetterCombatSnakeAttachment {
     private static final Map<LivingEntity, Vec3> SOCKETS = new HashMap<>();
-    private static final boolean BETTER_COMBAT = ModList.get().isLoaded("bettercombat");
     private static final List<PendingSnake> PENDING = new ArrayList<>();
     private static final Matrix4f INVERSE_VIEW = new Matrix4f();
     private static final Matrix4f WORLD_PROJECTION = new Matrix4f();
@@ -65,7 +63,7 @@ public final class BetterCombatSnakeAttachment {
     }
 
     public static void capture(ItemStack stack, ItemDisplayContext context, PoseStack pose) {
-        if (!(itemOwner instanceof SwordsmanHerobrineEntity || BETTER_COMBAT && itemOwner instanceof Player)
+        if (!(itemOwner instanceof SwordsmanHerobrineEntity || itemOwner instanceof Player)
                 || !(stack.getItem() instanceof DemoniacVoltageReaverItem)
                 || !ItemStack.isSameItemSameTags(stack, itemOwner.getMainHandItem())
                 || !DemoniacVoltageReaverItem.hasSnakeAnimation(stack)) return;
@@ -116,7 +114,7 @@ public final class BetterCombatSnakeAttachment {
                                 float partialTick, int light) {
         if (drawingSnakes) return false;
         var source = snake.getRenderFromEntity();
-        if (!(source instanceof SwordsmanHerobrineEntity || BETTER_COMBAT && source instanceof Player)) return false;
+        if (!(source instanceof SwordsmanHerobrineEntity || source instanceof Player)) return false;
         PENDING.add(new PendingSnake(renderer, snake, yaw, partialTick, light));
         return true;
     }
@@ -127,7 +125,7 @@ public final class BetterCombatSnakeAttachment {
         Minecraft mc = Minecraft.getInstance();
         // Better Combat's punch supplies a third-person-model socket even in first person.
         // After the animation fades, sample the normal hand transforms without drawing them.
-        if (BETTER_COMBAT && mc.player != null && mc.options.getCameraType().isFirstPerson()
+        if (mc.player != null && mc.options.getCameraType().isFirstPerson()
                 && !SOCKETS.containsKey(mc.player) && !mc.options.hideGui
                 && !mc.player.isSpectator() && !mc.player.isSleeping()
                 && PENDING.stream().anyMatch(p -> p.snake.getRenderFromEntity() == mc.player)) {
@@ -174,7 +172,7 @@ public final class BetterCombatSnakeAttachment {
     /** Transform-only sampling must never flush the world's buffers or submit duplicate geometry. */
     private static final class SamplingBuffer extends MultiBufferSource.BufferSource {
         private static final SamplingBuffer INSTANCE = new SamplingBuffer();
-        private static final VertexConsumer DISCARD = new VertexConsumer() {
+        private static final class DiscardConsumer implements VertexConsumer {
             public VertexConsumer vertex(double x, double y, double z) { return this; }
             public VertexConsumer color(int r, int g, int b, int a) { return this; }
             public VertexConsumer uv(float u, float v) { return this; }
@@ -184,10 +182,11 @@ public final class BetterCombatSnakeAttachment {
             public void endVertex() {}
             public void defaultColor(int r, int g, int b, int a) {}
             public void unsetDefaultColor() {}
-        };
+        }
 
         private SamplingBuffer() { super(new BufferBuilder(256), Map.of()); }
-        @Override public VertexConsumer getBuffer(RenderType type) { return DISCARD; }
+        // Foil rendering combines two layers and requires distinct consumers.
+        @Override public VertexConsumer getBuffer(RenderType type) { return new DiscardConsumer(); }
         @Override public void endBatch() {}
         @Override public void endBatch(RenderType type) {}
         @Override public void endLastBatch() {}

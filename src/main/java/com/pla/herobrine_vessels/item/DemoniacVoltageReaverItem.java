@@ -41,7 +41,6 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.fml.ModList;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -547,7 +546,7 @@ public class DemoniacVoltageReaverItem extends SwordItem implements RigCombatPro
     public static Vec3 getToolTipPos(Entity ent, float partialTicks, float handToTip) {
 
         if (ent instanceof Player player) {
-            if (ModList.get().isLoaded("bettercombat") && player.level().isClientSide()) {
+            if (player.level().isClientSide()) {
                 Vec3 animatedTip = BetterCombatSnakeAttachment.getToolTipPos(player);
                 if (animatedTip != null) return animatedTip;
             }
