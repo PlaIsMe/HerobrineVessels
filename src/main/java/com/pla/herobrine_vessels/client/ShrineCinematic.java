@@ -2,6 +2,7 @@ package com.pla.herobrine_vessels.client;
 
 import com.pla.annoyinglib.client.camera.CinematicCameraController;
 import com.pla.annoyinglib.network.ClientboundCinematicCamera;
+import com.pla.herobrine_vessels.config.HerobrineVesselsClientConfig;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -16,7 +17,7 @@ public final class ShrineCinematic implements CinematicCameraController.ShotPath
 
     public static void handle(ClientboundCinematicCamera shot) {
         if (shot.durationTicks() == 0) CinematicCameraController.cancelForSubject(shot.subjectUuid());
-        else CinematicCameraController.startIncludingSpectators(shot, PATH);
+        else CinematicCameraController.offer(shot, true, PATH, HerobrineVesselsClientConfig.HEROBRINE_RITUAL.get());
     }
 
     public static boolean isViewing(UUID subject) {

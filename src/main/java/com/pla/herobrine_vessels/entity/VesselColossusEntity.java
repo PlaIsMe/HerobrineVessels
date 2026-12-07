@@ -1,6 +1,7 @@
 package com.pla.herobrine_vessels.entity;
 
 import com.pla.herobrine_vessels.util.CapeCombat;
+import com.pla.annoyinglib.util.CommonUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -51,6 +52,7 @@ public class VesselColossusEntity extends Entity {
         if (!(caster instanceof LivingEntity god) || !CapeCombat.active(god) || age(0) >= LIFETIME) { discard(); return; }
         if (!struck && age(0) >= IMPACT_TICK) {
             struck = true;
+            CommonUtil.spawnGroundSlamFracture(god, level, position(), 5.5, 60, .8, 6);
             level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3, .65F);
             for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(6, 3, 6),
                     e -> CapeCombat.canHit(god, e))) {

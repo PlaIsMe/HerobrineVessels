@@ -12,7 +12,8 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 import com.pla.herobrine_vessels.entity.goal.EliteHerobrineSecondFormGoal;
 import com.pla.herobrine_vessels.item.EnderGlaiveItem;
 import com.pla.annoyinglib.rig.RigAnimationId;
-import com.pla.herobrine_vessels.clazz.HerobrineMob;
+import com.pla.herobrine_vessels.clazz.VesselBossMob;
+import com.pla.herobrine_vessels.util.HerobrineBossBars;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
@@ -31,13 +32,13 @@ import net.minecraftforge.network.PlayMessages.SpawnEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class GlaiveHerobrineEntity extends HerobrineMob {
+public class GlaiveHerobrineEntity extends VesselBossMob {
     public GlaiveHerobrineEntity(SpawnEntity spawnEntity, Level level) {
         this(HerobrineVesselsModEntities.GLAIVE_HEROBRINE.get(), level);
     }
 
     public GlaiveHerobrineEntity(EntityType<GlaiveHerobrineEntity> entitytype, Level level) {
-        super(entitytype, level);
+        super(entitytype, level, HerobrineBossBars.GLAIVE);
         this.setMaxUpStep(2.0F);
         this.xpReward = 300;
         this.setNoAi(false);

@@ -1,15 +1,10 @@
 package com.pla.herobrine_vessels.client.renderer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
-import java.util.Random;
 
-/** Bounded, deterministic fragments and full-bright rays; no destructive lightning entities. */
+/** Full-bright skin fragments during the death burst. */
 final class GodDissolution implements VertexConsumer {
     private final VertexConsumer out;
     private final float progress;
@@ -42,29 +37,9 @@ final class GodDissolution implements VertexConsumer {
         for(Vertex point:quad) {
             float glow=Mth.clamp((progress-.3F)*1.1F,0,.7F);
             out.vertex(point.x+dx,point.y+dy,point.z+dz)
-                    .color((int)Mth.lerp(glow,point.r,255),(int)Mth.lerp(glow,point.g,210),(int)Mth.lerp(glow,point.b,255),point.a)
+                    .color((int)Mth.lerp(glow,point.r,255),(int)Mth.lerp(glow,point.g,20),(int)Mth.lerp(glow,point.b,45),point.a)
                     .uv(point.u,point.v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(240,240).normal(point.nx,point.ny,point.nz).endVertex();
             point.r=defaultR;point.g=defaultG;point.b=defaultB;point.a=defaultA;
         }
-    }
-    static void rays(PoseStack pose, MultiBufferSource buffers, float progress, float age) {
-        if(progress<=.1F || progress>=1) return;
-        VertexConsumer out=buffers.getBuffer(RenderType.lightning());
-        Random random=new Random(432);
-        float strength=Mth.sin(progress*(float)Math.PI);
-        pose.pushPose(); pose.translate(0,1,0);
-        for(int i=0;i<16;i++) {
-            pose.pushPose();
-            pose.mulPose(Axis.XP.rotationDegrees(random.nextFloat()*360+age*.6F));
-            pose.mulPose(Axis.YP.rotationDegrees(random.nextFloat()*360+age*.8F));
-            pose.mulPose(Axis.ZP.rotationDegrees(random.nextFloat()*360));
-            float length=(1+random.nextFloat()*4)*strength, width=.05F+.18F*strength;
-            out.vertex(pose.last().pose(),0,0,0).color(255,245,255,(int)(220*strength)).endVertex();
-            out.vertex(pose.last().pose(),-width,length,0).color(190,60,255,0).endVertex();
-            out.vertex(pose.last().pose(),width,length,0).color(255,80,110,0).endVertex();
-            out.vertex(pose.last().pose(),0,0,0).color(255,245,255,(int)(220*strength)).endVertex();
-            pose.popPose();
-        }
-        pose.popPose();
     }
 }

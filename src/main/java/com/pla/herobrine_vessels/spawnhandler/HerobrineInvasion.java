@@ -1,6 +1,7 @@
 package com.pla.herobrine_vessels.spawnhandler;
 
-import com.pla.annoyinglib.util.CinematicCamera;
+import com.pla.herobrine_vessels.world.RealmCinematicShots;
+import com.pla.herobrine_vessels.network.ClientboundRealmCinematic;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.world.PlayerPossession;
@@ -239,7 +240,8 @@ public final class HerobrineInvasion extends SavedData {
             if (remaining > 0 && remaining <= 60) {
                 if (!greg.getPersistentData().getBoolean("RecallCinematic")) {
                     greg.getPersistentData().putBoolean("RecallCinematic", true);
-                    CinematicCamera.focusNearby(greg, greg.position().add(0, 1.1, 0), greg.getYRot(), 30, (int)remaining, 8);
+                    RealmCinematicShots.focusNearby(level, greg.getId(), greg.getUUID(), greg.position().add(0, 1.1, 0),
+                            greg.getYRot(), 30, (int)remaining, 8, ClientboundRealmCinematic.INVASION_LEAVE);
                 }
                 greg.playInvasionRecallAnimation();
             }

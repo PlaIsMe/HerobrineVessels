@@ -12,7 +12,8 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 import com.pla.herobrine_vessels.entity.goal.EliteHerobrineSecondFormGoal;
 import com.pla.herobrine_vessels.item.DemoniacVoltageReaverItem;
 import com.pla.annoyinglib.rig.RigAnimationId;
-import com.pla.herobrine_vessels.clazz.HerobrineMob;
+import com.pla.herobrine_vessels.clazz.VesselBossMob;
+import com.pla.herobrine_vessels.util.HerobrineBossBars;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -32,7 +33,7 @@ import net.minecraftforge.network.PlayMessages.SpawnEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class SwordsmanHerobrineEntity extends HerobrineMob {
+public class SwordsmanHerobrineEntity extends VesselBossMob {
     private boolean snakeStateSanitizedAfterLoad;
 
     public SwordsmanHerobrineEntity(SpawnEntity spawnEntity, Level level) {
@@ -40,7 +41,7 @@ public class SwordsmanHerobrineEntity extends HerobrineMob {
     }
 
     public SwordsmanHerobrineEntity(EntityType<SwordsmanHerobrineEntity> entitytype, Level level) {
-        super(entitytype, level);
+        super(entitytype, level, HerobrineBossBars.SWORDSMAN);
         this.setMaxUpStep(2.0F);
         this.xpReward = 80;
         this.setNoAi(false);

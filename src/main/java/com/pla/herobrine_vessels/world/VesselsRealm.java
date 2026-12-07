@@ -21,6 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.Level;
@@ -37,6 +38,8 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+
+import java.util.Collection;
 
 /** Datapack-defined flat realm; commands provide a safe entry and a return to the previous dimension. */
 @Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
@@ -57,13 +60,38 @@ public final class VesselsRealm {
     }
 
     @SubscribeEvent public static void commands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("herobrine_vessels").requires(source -> source.hasPermission(2))
-                .then(Commands.literal("start_arrive").executes(context -> arrive(context.getSource())))
-                .then(Commands.literal("stop_arrive").executes(context -> stopGod(context.getSource())))
-                .then(Commands.literal("stalk").then(Commands.argument("targets", EntityArgument.entities())
+        event.getDispatcher().register(Commands.literal("herobrine_vessels")
+                .then(Commands.literal("status").executes(context -> {
+                    var source = context.getSource();
+                    source.sendSuccess(() -> RealmProgression.get(source.getServer()).status(source.getServer()), false);
+                    return 1;
+                }))
+                .then(Commands.literal("start_arrive").requires(source -> source.hasPermission(2)).executes(context -> arrive(context.getSource())))
+                .then(Commands.literal("stop_arrive").requires(source -> source.hasPermission(2)).executes(context -> stopGod(context.getSource())))
+                .then(Commands.literal("stalk").requires(source -> source.hasPermission(2)).then(Commands.argument("targets", EntityArgument.entities())
                         .executes(context -> GodStalking.trigger(context.getSource(), EntityArgument.getEntities(context, "targets")))))
-                .then(Commands.literal("join_dimension").executes(context -> enter(context.getSource())))
-                .then(Commands.literal("leave_dimension").executes(context -> leave(context.getSource()))));
+                .then(Commands.literal("possess").requires(source -> source.hasPermission(2)).then(Commands.argument("targets", EntityArgument.entities())
+                        .executes(context -> possess(context.getSource(), EntityArgument.getEntities(context, "targets")))))
+                .then(Commands.literal("join_dimension").requires(source -> source.hasPermission(2)).executes(context -> enter(context.getSource())))
+                .then(Commands.literal("leave_dimension").requires(source -> source.hasPermission(2)).executes(context -> leave(context.getSource()))));
+    }
+
+    private static int possess(CommandSourceStack source, Collection<? extends Entity> targets) {
+        int count = 0;
+        for (Entity target : targets) {
+            if (target instanceof ServerPlayer player) {
+                if (PlayerPossession.possessByCommand(player)) count++;
+            } else if (target instanceof LivingEntity living && HerobrineEntity.possessNpc(null, living)) {
+                count++;
+            }
+        }
+        if (count == 0) {
+            source.sendFailure(Component.translatable("commands.herobrine_vessels.possess.no_targets"));
+        } else {
+            int possessed = count;
+            source.sendSuccess(() -> Component.translatable("commands.herobrine_vessels.possess.success", possessed, targets.size() - possessed), true);
+        }
+        return count;
     }
 
     private static int arrive(CommandSourceStack source) {
@@ -127,7 +155,7 @@ public final class VesselsRealm {
         }
         prepareEntry(realm);
         player.teleportTo(realm,0.5,FLOOR_Y,0.5,0,0);
-        populate(realm);
+
 
         return 1;
     }
@@ -158,21 +186,6 @@ public final class VesselsRealm {
         player.teleportTo(destination,x,y,z,back.getFloat("Yaw"),back.getFloat("Pitch"));
         player.getPersistentData().remove("VesselsReturn");
         return 1;
-    }
-
-    private static void populate(ServerLevel level) {
-        // The crowd is populated per nearby loaded chunk by VesselsRealmPopulation.
-        for(int i=0;i<12;i++) {
-            double a=i*Math.PI/6;
-            BlockPos foot=BlockPos.containing(Math.cos(a)*36,FLOOR_Y,Math.sin(a)*36);
-            level.getChunkAt(foot);
-            for(int y=0;y<4+(i%3);y++) if(level.isEmptyBlock(foot.above(y))) level.setBlockAndUpdate(foot.above(y),Blocks.OBSIDIAN.defaultBlockState());
-            BlockPos top=foot.above(4+i%3);
-            if(level.isEmptyBlock(top)) {
-                level.setBlockAndUpdate(top.below(),Blocks.NETHERRACK.defaultBlockState());
-                level.setBlockAndUpdate(top,Blocks.FIRE.defaultBlockState());
-            }
-        }
     }
 
     @SubscribeEvent public static void naturalSpawn(MobSpawnEvent.PositionCheck event) {

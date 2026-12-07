@@ -14,7 +14,8 @@ import java.util.*;
 
 import com.pla.herobrine_vessels.clazz.FakePlayer;
 import com.pla.herobrine_vessels.clazz.NullWeapon;
-import com.pla.herobrine_vessels.clazz.HerobrineMob;
+import com.pla.herobrine_vessels.clazz.VesselBossMob;
+import com.pla.herobrine_vessels.util.HerobrineBossBars;
 import com.pla.herobrine_vessels.entity.goal.NullSummonSkeletonGoal;
 import com.pla.annoyinglib.util.CommonUtil;
 import net.minecraft.core.BlockPos;
@@ -41,7 +42,7 @@ import net.minecraftforge.network.PlayMessages.SpawnEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class NullEntity extends HerobrineMob {
+public class NullEntity extends VesselBossMob {
     private NullWeapon nullSwordEntity;
     private UUID nullSwordUUID;
 
@@ -170,7 +171,7 @@ public class NullEntity extends HerobrineMob {
     }
 
     public NullEntity(EntityType<NullEntity> entitytype, Level level) {
-        super(entitytype, level);
+        super(entitytype, level, HerobrineBossBars.NULL);
         this.setMaxUpStep(3.0F);
         this.xpReward = 80;
         this.setNoAi(false);

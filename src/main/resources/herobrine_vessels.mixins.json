@@ -6,6 +6,8 @@
   "refmap": "herobrine_vessels.mixins.refmap.json",
   "plugin": "com.pla.herobrine_vessels.mixin.plugin.CompatMixinPlugin",
   "mixins": [
+    "ServerLevelEntitiesAccessor",
+    "EntitySectionsAccessor",
     "RealmResidentForceTickMixin",
     "RealmResidentPersistenceMixin",
     "EndFireEntityMixin",

@@ -11,6 +11,8 @@ import com.pla.herobrine_vessels.config.HerobrineVesselsConfig;
 import com.pla.herobrine_vessels.entity.*;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
+import com.pla.herobrine_vessels.mixin.EntitySectionsAccessor;
+import com.pla.herobrine_vessels.mixin.ServerLevelEntitiesAccessor;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasionArrival;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
@@ -43,6 +45,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -105,6 +108,15 @@ public final class RealmProgression extends SavedData {
     public static boolean normalRealmDeath(Entity entity) { return (realmMob(entity) || entity.getPersistentData().hasUUID(ENCOUNTER))
                 && !PlayerPossession.isVessel(entity) && !(entity instanceof HerobrineEntity); }
     public boolean isDefeated() { return defeated; }
+    public Component status(MinecraftServer server) {
+        if (battle) return text("status_battle", stage(), ELITES.length);
+        if (defeated) return text("status_peace").withStyle(ChatFormatting.GREEN);
+        if (pendingBattle) return text("status_pending");
+        if (godId != null) return text(god(server) == null ? "status_approaching" : "status_present");
+        if (windowOpen()) return text("status_vulnerable", (vulnerableUntil - System.currentTimeMillis() + 59999) / 60000);
+        return text("status_false_peace");
+    }
+
     public boolean windowOpen() { return !defeated && vulnerableUntil > System.currentTimeMillis(); }
     public boolean battleActive() { return battle || pendingBattle; }
     public int stage() { return stage + 1; }
@@ -351,6 +363,10 @@ public final class RealmProgression extends SavedData {
     public float healthFloor(HerobrineEntity boss) { return stage == 6 ? guardianKilled ? 0 : 1 : boss.getMaxHealth() * (6 - stage) / 7F; }
 
     private void tickBattle(MinecraftServer server, HerobrineEntity boss) {
+        if (godKilled) { // Older saves waited for surviving reinforcements after the cape dropped.
+            victory(server);
+            return;
+        }
         boolean manual = manualBattleDimension != null;
         ServerLevel realm = manual ? server.getLevel(ResourceKey.create(Registries.DIMENSION, manualBattleDimension))
                 : server.getLevel(VesselsRealm.KEY);
@@ -369,20 +385,12 @@ public final class RealmProgression extends SavedData {
             return;
         }
         emptySince = 0; fighters.forEach(p -> participants.add(p.getUUID()));
-        if (boss == null && !godKilled) return;
+        if (boss == null) return;
         List<ServerPlayer> viewers = manual ? fighters : realm.players();
         for (ServerPlayer player : viewers) waves.addPlayer(player);
         for (ServerPlayer player : new ArrayList<>(waves.getPlayers())) if (!viewers.contains(player)) waves.removePlayer(player);
         waves.setName(text("reinforcements", Math.max(0, (waveTicks + 19) / 20))); waves.updateTimer(waveTicks, 1200);
-        if (godKilled) {
-            if (com.google.common.collect.Streams.stream(realm.getAllEntities())
-                    .noneMatch(entity -> entity instanceof Mob && owned(entity) && entity.isAlive())) {
-                if (manual) finishManualBattle(server);
-                else victory(server);
-            }
-            return;
-        }
-        if (boss == null || !boss.isAlive()) { waves.setVisible(false); return; }
+        if (!boss.isAlive()) { waves.setVisible(false); return; }
         settleGuardian(realm);
         if (guardianKilled && stage < 6 && boss.getHealth() <= healthFloor(boss) + .01F) {
             stage++; guardianKilled = false; guardianId = null; summonTicks = 0; setDirty();
@@ -432,7 +440,12 @@ public final class RealmProgression extends SavedData {
             clone.setTarget(target); clone.setPersistenceRequired(); realm.addFreshEntity(clone);
         }
     }
-    public void godDied(HerobrineEntity god) { if (battle && !godKilled && owned(god)) { godKilled = true; waves.setVisible(false); setDirty(); } }
+    public void onGodDefeated(HerobrineEntity god) {
+        if (!battle || !owned(god)) return;
+        // The body completes its dissolution and cape drop independently of the encounter.
+        god.getPersistentData().remove(ENCOUNTER);
+        victory(god.getServer());
+    }
     private void finishManualBattle(MinecraftServer server) {
         clearEncounter(server);
         battle = false;
@@ -464,16 +477,51 @@ public final class RealmProgression extends SavedData {
         defeated = true; vulnerableUntil = 0; nextArrivalAt = 0; battle = false; pendingBattle = false;
         ServerLevel realm = server.getLevel(VesselsRealm.KEY);
         if (realm != null) for (ServerPlayer p : new ArrayList<>(realm.players())) {
-            award(p, "herobrine_godslayer"); PlayerPossession.restoreAfterVictory(p);
+            award(p, "herobrine_godslayer");
         }
-        clearEncounter(server); guardianId = godId = encounterId = null; participants.clear(); setDirty();
+        for (UUID id : participants) {
+            ServerPlayer fighter = server.getPlayerList().getPlayer(id);
+            if (fighter != null && !inRealm(fighter)) award(fighter, "herobrine_godslayer");
+        }
+        // getAllEntities() only visits tracked sections. An inactive loaded chunk can
+        // become visible again without firing EntityJoinLevelEvent a second time.
+        List<Entity> followers = new ArrayList<>();
+        Map<UUID, Mob> vessels = new HashMap<>();
+        for (ServerLevel level : server.getAllLevels()) {
+            var manager = ((ServerLevelEntitiesAccessor) level).herobrineVessels$entityManager();
+            var sections = ((EntitySectionsAccessor) manager).herobrineVessels$sections();
+            for (long chunk : sections.getAllChunksWithExistingSections()) {
+                sections.getExistingSectionsInChunk(chunk).flatMap(section -> section.getEntities()).forEach(entity -> {
+                    if (entity instanceof Mob vessel && PlayerPossession.isVessel(vessel)) vessels.put(vessel.getUUID(), vessel);
+                    if (owned(entity) || isDefeatedFollower(entity)) followers.add(entity);
+                });
+            }
+            HerobrineInvasion.finishWithin(level, 1);
+        }
+        PlayerPossession.freeAllAfterVictory(server, vessels);
+        for (UUID id : List.copyOf(trialBars.keySet())) removeTrialBar(id);
+        trials.clear();
+        manualBattleDimension = null;
+        waves.removeAllPlayers(); waves.setVisible(true);
+        setDirty();
         announce(server, "victory");
         ensureExitPortal(server);
-        for (ServerLevel level : server.getAllLevels()) {
-            HerobrineInvasion.finishWithin(level, 1);
-            for (Entity e : com.google.common.collect.ImmutableList.copyOf(level.getAllEntities()))
-                if (e instanceof Mob && HerobrineUtil.isHerobrineFaction(e) && !PlayerPossession.isVessel(e)) retire(e);
+        for (Entity e : followers) {
+            if (e.isRemoved() || e instanceof HerobrineEntity god && god.isVictoryRemnant()) continue;
+            if (e instanceof NullWeapon weapon && weapon.isCapeSummon()) continue;
+            ((ServerLevel)e.level()).sendParticles(ParticleTypes.POOF, e.getX(), e.getY(.5), e.getZ(), 14, .35, .6, .35, .02);
+            if (e instanceof HerobrineDragonEntity && e.getFirstPassenger() instanceof EndCrystal crystal)
+                crystal.discard();
+            if (e instanceof HerobrineEntity god) god.discardEvent();
+            else e.remove(Entity.RemovalReason.KILLED);
         }
+        guardianId = godId = encounterId = null;
+        participants.clear();
+    }
+
+    private static boolean isDefeatedFollower(Entity entity) {
+        return entity instanceof Mob && (HerobrineUtil.isHerobrineFaction(entity) || entity instanceof HerobrineWatcherEntity
+                || entity instanceof HerobrineDragonEntity dragon && !dragon.isTame());
     }
     private static void ensureExitPortal(MinecraftServer server) {
         ServerLevel realm = server.getLevel(VesselsRealm.KEY);
@@ -513,7 +561,8 @@ public final class RealmProgression extends SavedData {
     @SubscribeEvent(priority = EventPriority.HIGHEST) public static void join(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         RealmProgression data = get(level.getServer()); Entity entity = event.getEntity();
-        if (data.defeated && entity instanceof Mob && HerobrineUtil.isHerobrineFaction(entity) && !PlayerPossession.isVessel(entity)
+        if (entity instanceof HerobrineEntity remnant && remnant.isVictoryRemnant()) return;
+        if (data.defeated && isDefeatedFollower(entity) && !PlayerPossession.isVessel(entity)
                 && !data.owned(entity) && !(entity instanceof HerobrineEntity god && god.requestsFightMode())
                 && !(entity instanceof NullWeapon weapon && weapon.isCapeSummon())) { event.setCanceled(true); return; }
         if (data.battle && inRealm(entity) && (entity instanceof LowHerobrineCloneEntity || entity instanceof LowShadowHerobrineCloneEntity)

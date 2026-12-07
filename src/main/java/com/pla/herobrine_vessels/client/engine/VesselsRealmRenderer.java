@@ -34,7 +34,9 @@ public final class VesselsRealmRenderer {
         if(mc.level==null || mc.level.dimension()!=VesselsRealm.KEY) return;
         if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_SKY) {
             sky(event.getPoseStack());
+            RealmAtmosphereRenderer.sky(event.getPoseStack(), event.getPartialTick());
         }
+        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_PARTICLES) RealmAtmosphereRenderer.fire(event);
         if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS
                 && event.getCamera().getPosition().y >= VesselsRealm.FLOOR_Y)
             mirrorBacking(event.getPoseStack(),event.getCamera().getPosition());

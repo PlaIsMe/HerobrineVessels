@@ -40,7 +40,7 @@ public class HerobrineVessels
     public static final String MOD_ID = "herobrine_vessels";
     public static final Logger LOGGER = LogUtils.getLogger();
     public static final SimpleChannel PACKET_HANDLER = NetworkRegistry
-            .newSimpleChannel(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "main"), () -> "20", "20"::equals, "20"::equals);
+            .newSimpleChannel(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "main"), () -> "21", "21"::equals, "21"::equals);
     private static int messageID = 0;
 
     public HerobrineVessels(FMLJavaModLoadingContext context) {
@@ -66,6 +66,7 @@ public class HerobrineVessels
         modEventBus.addListener(HerobrineVesselsModCapabilities::registerCapabilities);
         context.registerConfig(ModConfig.Type.COMMON, HerobrineVesselsConfig.SPEC, "herobrine_vessels-common.toml");
         context.registerConfig(ModConfig.Type.COMMON, HerobrineVesselsSpawnConfig.SPEC, "herobrine_vessels-spawns.toml");
+        context.registerConfig(ModConfig.Type.CLIENT, HerobrineVesselsClientConfig.SPEC, "herobrine_vessels-client.toml");
         if (FMLEnvironment.dist.isClient()) {
             modEventBus.addListener(this::clientSetup);
         }

@@ -36,12 +36,11 @@ public final class HerobrineInvasionCommand {
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("herobrine_vessels")
-                .requires(source -> source.hasPermission(2))
-                .then(Commands.literal("start_invasion")
+                .then(Commands.literal("start_invasion").requires(source -> source.hasPermission(2))
                         .executes(context -> start(context.getSource(), HerobrineInvasionArrival.Target.PLAYER, InvasionCompanions.RANDOM))
                         .then(target("nearby_player", HerobrineInvasionArrival.Target.PLAYER))
                         .then(target("nearby_village", HerobrineInvasionArrival.Target.VILLAGE)))
-                .then(Commands.literal("stop_invasion").executes(context -> stop(context.getSource()))));
+                .then(Commands.literal("stop_invasion").requires(source -> source.hasPermission(2)).executes(context -> stop(context.getSource()))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> target(String literal, HerobrineInvasionArrival.Target target) {

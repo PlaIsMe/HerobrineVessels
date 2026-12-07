@@ -1,4 +1,15 @@
 {
+  "advancements.herobrine_vessels.root.title": "Herobrine Vessels",
+  "advancements.herobrine_vessels.root.description": "Discover the vessels of Herobrine.",
+  "advancements.herobrine_vessels.gods_bleed.title": "Tell me... do gods bleed?",
+  "advancements.herobrine_vessels.gods_bleed.description": "Make a God bleed",
+  "progression.herobrine_vessels.status_peace": "Herobrine God has fallen. The world is at peace.",
+  "progression.herobrine_vessels.status_false_peace": "The world lives under Herobrine’s false peace. He still rules the Vessels Realm.",
+  "progression.herobrine_vessels.status_vulnerable": "Herobrine is vulnerable. The window closes in %s minute(s).",
+  "progression.herobrine_vessels.status_approaching": "Herobrine’s arrival is pending.",
+  "progression.herobrine_vessels.status_present": "Herobrine is present in the world.",
+  "progression.herobrine_vessels.status_pending": "The battle against Herobrine is about to begin.",
+  "progression.herobrine_vessels.status_battle": "The battle against Herobrine is at stage %1$s of %2$s.",
   "block.herobrine_vessels.shadow_obsidian_short_pillar": "Shadow Obsidian Short Pillar",
   "block.herobrine_vessels.shadow_obsidian_middle_pillar": "Shadow Obsidian Middle Pillar",
   "block.herobrine_vessels.shadow_obsidian_long_pillar": "Shadow Obsidian Long Pillar",
@@ -162,6 +173,8 @@
   "event.herobrine_vessels.invasion": "Herobrine Invasion ? %s remaining",
   "event.herobrine_vessels.invasion.title": "Herobrine Invasion",
   "event.herobrine_vessels.invasion.remaining": "%s remaining",
+  "commands.herobrine_vessels.possess.no_targets": "No eligible targets. Select survival/adventure players or Smart NPC player entities that are not already possessed.",
+  "commands.herobrine_vessels.possess.success": "Possessed %1$s target(s); skipped %2$s.",
   "commands.herobrine_vessels.invasion.requires_hard": "Requires AnnoyingLib difficulty Hard. Run /annoyinglib difficulty set hard first.",
   "commands.herobrine_vessels.invasion.no_player": "No nearby player was found within 128 blocks.",
   "commands.herobrine_vessels.invasion.no_village": "No loaded village was found within 128 blocks.",
@@ -215,8 +228,8 @@
   "progression.herobrine_vessels.fragment_blocked": "The Transporter Fragment cannot reach beyond the Vessels Realm.",
   "advancements.herobrine_vessels.beyond_false_peace.title": "Beyond False Peace",
   "advancements.herobrine_vessels.beyond_false_peace.description": "Escape Herobrine's perfect world with your will intact.",
-  "advancements.herobrine_vessels.herobrine_godslayer.title": "Herobrine Godslayer",
-  "advancements.herobrine_vessels.herobrine_godslayer.description": "Defeat Herobrine and all seven guardians in the Vessels Realm.",
+  "advancements.herobrine_vessels.herobrine_godslayer.title": "Conquer The God",
+  "advancements.herobrine_vessels.herobrine_godslayer.description": "Overcome the seven guardians and defeat Herobrine to break his hold on the world.",
   "progression.herobrine_vessels.trial_started": "Survive the purge for 60 seconds. Death here destroys your carried items.",
   "advancements.herobrine_vessels.return_of_the_fallen_god.title": "Return of the Fallen God",
   "advancements.herobrine_vessels.return_of_the_fallen_god.description": "Awaken Herobrine from death through the shrine ritual.",
@@ -245,5 +258,6 @@
   "speech.herobrine_vessels.arrival.12": "And all that oppose me...",
   "speech.herobrine_vessels.arrival.13": "They shall be punished.",
   "speech.herobrine_vessels.arrival.14": "They shall be eliminated.",
-  "subtitles.herobrine_vessels.herobrine_arrival_voice": "Herobrine speaks"
+  "subtitles.herobrine_vessels.herobrine_arrival_voice": "Herobrine speaks",
+  "block.herobrine_vessels.realm_fire": "Realm Flame"
 }

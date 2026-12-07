@@ -2,6 +2,7 @@ package com.pla.herobrine_vessels.network;
 
 import com.pla.annoyinglib.client.camera.CinematicCameraController;
 import com.pla.annoyinglib.network.ClientboundCinematicCamera;
+import com.pla.herobrine_vessels.config.HerobrineVesselsClientConfig;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
@@ -22,7 +23,11 @@ public record ClientboundTransporterCinematic(ClientboundCinematicCamera shot, b
 
     public static void handle(ClientboundTransporterCinematic message, Supplier<NetworkEvent.Context> context) {
         context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> CinematicCameraController.startTeleport(message.shot, message.arrival)));
+                () -> () -> {
+                    if (HerobrineVesselsClientConfig.TRANSPORTER_TELEPORT.get())
+                        CinematicCameraController.startTeleport(message.shot, message.arrival);
+                    else CinematicCameraController.cancelForSubject(message.shot.subjectUuid());
+                }));
         context.get().setPacketHandled(true);
     }
 }

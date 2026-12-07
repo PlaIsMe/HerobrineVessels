@@ -18,7 +18,8 @@ import com.pla.herobrine_vessels.entity.goal.ShadowHerobrineSummonDarkObGoal;
 import com.pla.herobrine_vessels.util.ShadowPillarFormation;
 import com.pla.annoyinglib.init.AnnoyingLibModSounds;
 import com.pla.herobrine_vessels.clazz.FakePlayer;
-import com.pla.herobrine_vessels.clazz.HerobrineMob;
+import com.pla.herobrine_vessels.clazz.VesselBossMob;
+import com.pla.herobrine_vessels.util.HerobrineBossBars;
 import com.pla.herobrine_vessels.item.ShadowObsidianPillarItem;
 import com.pla.herobrine_vessels.item.ShadowObsidianSwordItem;
 import com.pla.herobrine_vessels.item.ShadowObsidianWeaponItem;
@@ -48,7 +49,7 @@ import java.util.Random;
 import java.util.UUID;
 
 
-public class ShadowHerobrineEntity extends HerobrineMob implements RollItemUser {
+public class ShadowHerobrineEntity extends VesselBossMob implements RollItemUser {
     private BlockProjectileEntity darkObUp;
     private UUID darkObUpUUID;
 
@@ -127,7 +128,7 @@ public class ShadowHerobrineEntity extends HerobrineMob implements RollItemUser 
     }
 
     public ShadowHerobrineEntity(EntityType<ShadowHerobrineEntity> entitytype, Level level) {
-        super(entitytype, level);
+        super(entitytype, level, HerobrineBossBars.SHADOW);
         this.setMaxUpStep(2.0F);
         this.xpReward = 60;
         this.setNoAi(false);

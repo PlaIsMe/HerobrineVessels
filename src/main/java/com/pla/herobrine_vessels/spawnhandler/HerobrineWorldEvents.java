@@ -3,7 +3,8 @@ package com.pla.herobrine_vessels.spawnhandler;
 import com.pla.annoyinglib.clazz.Difficulty;
 import com.pla.herobrine_vessels.util.HerobrineSpeech;
 import com.pla.herobrine_vessels.util.ShrineIntro;
-import com.pla.annoyinglib.util.CinematicCamera;
+import com.pla.herobrine_vessels.world.RealmCinematicShots;
+import com.pla.herobrine_vessels.network.ClientboundRealmCinematic;
 import com.pla.annoyinglib.util.ProgressionUtil;
 import com.pla.annoyinglib.world.WorldEventQueue;
 import com.pla.herobrine_vessels.HerobrineVessels;
@@ -127,8 +128,9 @@ public final class HerobrineWorldEvents {
     private static void focus(ServerLevel level, WorldEventQueue.Entry event, int ticks) {
         var site = site(event.data());
         Entity existing = level.getEntity(event.id());
-        CinematicCamera.focusNearby(level, existing == null ? -1 : existing.getId(), event.id(),
-                site.center().add(0, 1.1, 0), site.yaw(), 30, ticks, 20);
+        RealmCinematicShots.focusNearby(level, existing == null ? -1 : existing.getId(), event.id(),
+                site.center().add(0, 1.1, 0), site.yaw(), 30, ticks, 20,
+                event.type().equals(ARRIVE) ? ClientboundRealmCinematic.GOD_ARRIVE : ClientboundRealmCinematic.INVASION);
     }
 
     private static final class Invasion implements WorldEventQueue.Handler {

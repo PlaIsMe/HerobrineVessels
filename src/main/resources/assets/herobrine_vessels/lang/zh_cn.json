@@ -1,4 +1,15 @@
 {
+  "advancements.herobrine_vessels.root.title": "Herobrine 的容器",
+  "advancements.herobrine_vessels.root.description": "探索 Herobrine 的容器。",
+  "advancements.herobrine_vessels.gods_bleed.title": "告诉我，神会流血吗？",
+  "advancements.herobrine_vessels.gods_bleed.description": "你让神流血了",
+  "progression.herobrine_vessels.status_peace": "神·Him 已陨落。世界重归安宁。",
+  "progression.herobrine_vessels.status_false_peace": "世界笼罩在 Him 的虚假和平之下。他仍统治着容器领域。",
+  "progression.herobrine_vessels.status_vulnerable": "Him 正处于虚弱期，剩余 %s 分钟。",
+  "progression.herobrine_vessels.status_approaching": "Him 即将降临。",
+  "progression.herobrine_vessels.status_present": "Him 已现身于世。",
+  "progression.herobrine_vessels.status_pending": "与 Him 的决战即将开始。",
+  "progression.herobrine_vessels.status_battle": "与 Him 的决战已进入第 %1$s 阶段，共 %2$s 个阶段。",
   "block.herobrine_vessels.shadow_obsidian_short_pillar": "暗影黑曜石短柱",
   "block.herobrine_vessels.shadow_obsidian_middle_pillar": "阴影黑曜石中柱",
   "block.herobrine_vessels.shadow_obsidian_long_pillar": "暗影黑曜石长柱",
@@ -162,6 +173,8 @@
   "event.herobrine_vessels.invasion": "Herobrine ?? ? ?? %s",
   "event.herobrine_vessels.invasion.title": "Herobrine ??",
   "event.herobrine_vessels.invasion.remaining": "?? %s",
+  "commands.herobrine_vessels.possess.no_targets": "没有符合条件的目标。请选择未被附身的生存或冒险模式玩家，或 Smart NPC 玩家实体。",
+  "commands.herobrine_vessels.possess.success": "已附身 %1$s 个目标；跳过 %2$s 个。",
   "commands.herobrine_vessels.invasion.requires_hard": "??? AnnoyingLib ??????????? /annoyinglib difficulty set hard?",
   "commands.herobrine_vessels.invasion.no_player": "128 ????????",
   "commands.herobrine_vessels.invasion.no_village": "128 ????????????",
@@ -215,8 +228,8 @@
   "progression.herobrine_vessels.fragment_blocked": "传送者碎片无法在容器领域中使用。",
   "advancements.herobrine_vessels.beyond_false_peace.title": "逃离虚假的和平",
   "advancements.herobrine_vessels.beyond_false_peace.description": "夺回自己的灵魂，并在容器领域的清除中生存下来。",
-  "advancements.herobrine_vessels.herobrine_godslayer.title": "Herobrine 弑神者",
-  "advancements.herobrine_vessels.herobrine_godslayer.description": "在容器领域中击败 Herobrine 和七位守护者。",
+  "advancements.herobrine_vessels.herobrine_godslayer.title": "征服神明",
+  "advancements.herobrine_vessels.herobrine_godslayer.description": "战胜七位守护者，击败 Herobrine，让世界摆脱他的掌控。",
   "progression.herobrine_vessels.trial_started": "在清除程序中生存60秒。在此死亡会失去携带的所有物品。",
   "advancements.herobrine_vessels.return_of_the_fallen_god.title": "陨神归来",
   "advancements.herobrine_vessels.return_of_the_fallen_god.description": "通过祭坛仪式，让 Herobrine 从死亡中苏醒。",
@@ -245,5 +258,6 @@
   "speech.herobrine_vessels.arrival.12": "所有反抗我的人……",
   "speech.herobrine_vessels.arrival.13": "他们将受到惩罚。",
   "speech.herobrine_vessels.arrival.14": "他们将被消灭。",
-  "subtitles.herobrine_vessels.herobrine_arrival_voice": "Herobrine 说话"
+  "subtitles.herobrine_vessels.herobrine_arrival_voice": "Herobrine 说话",
+  "block.herobrine_vessels.realm_fire": "领域之焰"
 }

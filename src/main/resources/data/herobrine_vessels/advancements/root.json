@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "herobrine_vessels:herobrine_ender_eye"
+    },
+    "title": {
+      "translate": "advancements.herobrine_vessels.root.title"
+    },
+    "description": {
+      "translate": "advancements.herobrine_vessels.root.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "background": "minecraft:textures/block/obsidian.png"
+  },
+  "criteria": {
+    "auto": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

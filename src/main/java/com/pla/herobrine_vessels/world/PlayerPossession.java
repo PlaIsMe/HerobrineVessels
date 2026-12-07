@@ -1,5 +1,6 @@
 package com.pla.herobrine_vessels.world;
 
+import org.jetbrains.annotations.Nullable;
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.annoyinglib.init.AnnoyingLibModItems;
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
@@ -65,7 +66,7 @@ public final class PlayerPossession extends SavedData {
         float xpProgress;
         boolean xpStored;
         long mountAt;
-        boolean finished, releaseRequested;
+        boolean finished, releaseRequested, freedByVictory;
         final List<ItemStack> inventory = new ArrayList<>();
 
         CompoundTag save() {
@@ -75,7 +76,7 @@ public final class PlayerPossession extends SavedData {
             tag.putDouble("X", position.x); tag.putDouble("Y", position.y); tag.putDouble("Z", position.z);
             tag.putInt("Mode", originalMode.getId()); tag.putInt("Selected", selected);
             tag.putLong("MountAt", mountAt); tag.putBoolean("Finished", finished);
-            tag.putBoolean("ReleaseRequested", releaseRequested);
+            tag.putBoolean("ReleaseRequested", releaseRequested); tag.putBoolean("FreedByVictory", freedByVictory);
             tag.putBoolean("XpStored", xpStored); tag.putInt("XpLevel", xpLevel);
             tag.putInt("XpTotal", xpTotal); tag.putFloat("XpProgress", xpProgress);
             ListTag items = new ListTag();
@@ -92,7 +93,7 @@ public final class PlayerPossession extends SavedData {
             session.originalMode = GameType.byId(tag.getInt("Mode"));
             session.selected = Math.max(0, Math.min(8, tag.getInt("Selected")));
             session.mountAt = tag.getLong("MountAt"); session.finished = tag.getBoolean("Finished");
-            session.releaseRequested = tag.getBoolean("ReleaseRequested");
+            session.releaseRequested = tag.getBoolean("ReleaseRequested"); session.freedByVictory = tag.getBoolean("FreedByVictory");
             session.xpStored = tag.getBoolean("XpStored"); session.xpLevel = tag.getInt("XpLevel");
             session.xpTotal = tag.getInt("XpTotal"); session.xpProgress = tag.getFloat("XpProgress");
             ListTag items = tag.getList("Inventory", Tag.TAG_COMPOUND);
@@ -151,14 +152,19 @@ public final class PlayerPossession extends SavedData {
         return owner instanceof HerobrineMob;
     }
 
-    private static boolean begin(Mob owner, ServerPlayer player) {
+    static boolean possessByCommand(ServerPlayer player) {
+        return !(player instanceof FakePlayer) && player.isAlive() && !player.isCreative()
+                && !player.isSpectator() && !isPossessed(player) && begin(null, player);
+    }
+
+    private static boolean begin(@Nullable Mob owner, ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         Mob clone = level.random.nextBoolean() ? HerobrineVesselsModEntities.LOW_HEROBRINE_CLONE.get().create(level)
                 : HerobrineVesselsModEntities.LOW_SHADOW_HEROBRINE_CLONE.get().create(level);
         if (clone == null) return false;
         clone.moveTo(player.getX(),player.getY(),player.getZ(),player.getYRot(),player.getXRot());
         clone.getPersistentData().putUUID(OWNER, player.getUUID());
-        clone.getPersistentData().putUUID("TrueHerobrineMaster", owner.getUUID());
+        if (owner != null) clone.getPersistentData().putUUID("TrueHerobrineMaster", owner.getUUID());
         CompoundTag identity = new CompoundTag();
         identity.putString("Username",player.getGameProfile().getName());
         identity.put("Profile",NbtUtils.writeGameProfile(new CompoundTag(),player.getGameProfile()));
@@ -167,7 +173,7 @@ public final class PlayerPossession extends SavedData {
         clone.setPersistenceRequired(); clone.setCanPickUpLoot(false);
         // Adding must succeed before the player loses any items.
         if (!level.addFreshEntity(clone)) return false;
-        player.setHealth(1);
+        if (player.getHealth() <= 0) player.setHealth(1);
         player.closeContainer();
         Session session = new Session();
         session.player=player.getUUID(); session.vessel=clone.getUUID(); session.dimension=level.dimension();
@@ -288,7 +294,28 @@ public final class PlayerPossession extends SavedData {
         } else { session.releaseRequested=true; data.setDirty(); }
     }
 
-    /** This item is checked only for a voluntary release, never for ordinary death. */
+    /** Keep offline owners' saved cargo for login while removing their vessels immediately. */
+    static void freeAllAfterVictory(MinecraftServer server, Map<UUID, Mob> vessels) {
+        PlayerPossession data = get(server);
+        for (Session session : new ArrayList<>(data.sessions.values())) {
+            if (session.finished) continue;
+            session.freedByVictory = true;
+            ServerPlayer player = server.getPlayerList().getPlayer(session.player);
+            Mob clone = vessels.get(session.vessel);
+            if (clone != null) {
+                if (player != null) {
+                    data.restore(player, session, clone, false);
+                    continue;
+                }
+                snapshot(session, clone);
+                clone.getPersistentData().remove(OWNER);
+                clone.discard();
+            }
+            if (player != null) data.restoreSavedCargo(player, session);
+        }
+        data.setDirty();
+    }
+
     public static void restoreAfterVictory(ServerPlayer player) {
         PlayerPossession data = get(player.server);
         Session session = data.sessions.get(player.getUUID());
@@ -317,6 +344,17 @@ public final class PlayerPossession extends SavedData {
             if (clone.level().noCollision(clone, clone.getBoundingBox().move(session.position.subtract(clone.position())))) break;
             session.position = session.position.add(0, .5, 0);
         }
+        restoreSavedCargo(player, session);
+        HerobrineTransformation.begin(clone, player);
+        player.connection.send(new ClientboundEntityEventPacket(player, (byte)35));
+        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1, 1);
+        boolean bossEntry = clone.getPersistentData().getBoolean(RealmProgression.BOSS_ENTRY);
+        clone.discard();
+        if (consumeTotem) RealmProgression.restored(player, bossEntry);
+        return true;
+    }
+
+    private void restoreSavedCargo(ServerPlayer player, Session session) {
         releasePlayer(player, session, false);
         for (int i = 0; i < 41; i++) player.getInventory().setItem(i, session.inventory.get(i).copy());
         player.getInventory().selected = session.selected;
@@ -327,13 +365,6 @@ public final class PlayerPossession extends SavedData {
         }
         player.setHealth(player.getMaxHealth()); player.clearFire(); player.fallDistance = 0;
         player.getInventory().setChanged(); player.inventoryMenu.broadcastChanges();
-        HerobrineTransformation.begin(clone, player);
-        player.connection.send(new ClientboundEntityEventPacket(player, (byte)35));
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1, 1);
-        boolean bossEntry = clone.getPersistentData().getBoolean(RealmProgression.BOSS_ENTRY);
-        clone.discard();
-        if (consumeTotem) RealmProgression.restored(player, bossEntry);
-        return true;
     }
 
     /** Greg recalls the vessel, its passenger and its saved cargo as one possession session. */
@@ -389,6 +420,10 @@ public final class PlayerPossession extends SavedData {
         PlayerPossession data=get(server);
         for (Session session : new ArrayList<>(data.sessions.values())) {
             ServerPlayer player=server.getPlayerList().getPlayer(session.player);
+            if (session.freedByVictory) {
+                if (player != null) data.restoreSavedCargo(player, session);
+                continue;
+            }
             if (session.finished) {
                 if (player != null) data.releasePlayer(player,session,!player.isCreative());
                 continue;
@@ -439,6 +474,10 @@ public final class PlayerPossession extends SavedData {
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         Session session=get(player.server).sessions.get(player.getUUID());
+        if (session != null && session.freedByVictory) {
+            get(player.server).restoreSavedCargo(player, session);
+            return;
+        }
         if (session != null) {
             session.missingTicks=0; session.mountAt=0;
             if (!session.finished && !player.isCreative()) {
@@ -464,7 +503,7 @@ public final class PlayerPossession extends SavedData {
     @SubscribeEvent public static void loaded(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof Mob clone) || !isVessel(clone)) return;
         Session session=get(level.getServer()).sessions.get(clone.getPersistentData().getUUID(OWNER));
-        if (session==null || session.finished || !session.vessel.equals(clone.getUUID())) {
+        if (session==null || session.finished || session.freedByVictory || !session.vessel.equals(clone.getUUID())) {
             // A stale vessel loaded after release must never drop a second copy of the cargo.
             // New vessels are added before the session is committed, and do not have cargo yet.
             if (!clone.getPersistentData().contains(CARGO)) return;

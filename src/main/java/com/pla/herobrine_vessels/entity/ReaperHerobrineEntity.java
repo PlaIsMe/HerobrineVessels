@@ -1,5 +1,6 @@
 package com.pla.herobrine_vessels.entity;
 import com.pla.herobrine_vessels.world.RealmProgression;
+import com.pla.herobrine_vessels.world.VesselsRealm;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.annoyinglib.compat.CreatureEvolution;
 import net.minecraftforge.fml.ModList;
@@ -14,7 +15,8 @@ import com.pla.herobrine_vessels.entity.goal.MountOrDismountDragonGoal;
 import com.pla.annoyinglib.rig.RigAnimationController;
 import com.pla.annoyinglib.rig.RigAnimationId;
 import com.pla.annoyinglib.rig.RigAnimationSpecs;
-import com.pla.herobrine_vessels.clazz.HerobrineMob;
+import com.pla.herobrine_vessels.clazz.VesselBossMob;
+import com.pla.herobrine_vessels.util.HerobrineBossBars;
 import com.pla.annoyinglib.util.TeamUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -48,7 +50,7 @@ import java.util.Random;
 import java.util.UUID;
 
 
-public class ReaperHerobrineEntity extends HerobrineMob {
+public class ReaperHerobrineEntity extends VesselBossMob {
     private HerobrineDragonEntity thunderHerobrineDragon;
     private UUID thunderHerobrineDragonUUID;
     private HerobrineDragonEntity meteoriteHerobrineDragon;
@@ -69,7 +71,7 @@ public class ReaperHerobrineEntity extends HerobrineMob {
     }
 
     public ReaperHerobrineEntity(EntityType<ReaperHerobrineEntity> entitytype, Level level) {
-        super(entitytype, level);
+        super(entitytype, level, HerobrineBossBars.REAPER);
         this.setMaxUpStep(2.0F);
         this.xpReward = 300;
         this.setNoAi(false);
@@ -216,7 +218,10 @@ public class ReaperHerobrineEntity extends HerobrineMob {
         int type = this.pendingDragonSummonType;
         this.pendingDragonSummonType = -1;
         HerobrineDragonEntity dragon = spawnSummonedDragon(serverLevel);
-        if (dragon == null) return;
+        if (dragon == null) {
+            dragonSummonCooldown = 200;
+            return;
+        }
 
         if (type == 0) {
             this.thunderHerobrineDragonUUID = dragon.getUUID();
@@ -253,15 +258,21 @@ public class ReaperHerobrineEntity extends HerobrineMob {
         dragon.setSummonerUUID(this.getUUID());
         dragon.startSummonRise(findSummonRiseTarget(serverLevel, dragon), SUMMON_RISE_DURATION_TICKS, this.getY());
 
+        if (getPersistentData().hasUUID(RealmProgression.ENCOUNTER)) {
+            dragon.getPersistentData().putUUID(RealmProgression.ENCOUNTER, getPersistentData().getUUID(RealmProgression.ENCOUNTER));
+        }
         if (!serverLevel.addFreshEntity(dragon)) return null;
         TeamUtil.addOrJoinTeam(dragon, "herobrine");
         return dragon;
     }
 
     private Vec3 findSummonSpawnPos(ServerLevel serverLevel) {
+        // The dream removes mobs beneath the mirror. Start the rise at its surface.
+        double minY = serverLevel.dimension() == VesselsRealm.KEY
+                ? VesselsRealm.FLOOR_Y : serverLevel.getMinBuildHeight() + 2.0D;
         double y = Mth.clamp(
                 this.getY() - SUMMON_UNDERGROUND_DISTANCE,
-                serverLevel.getMinBuildHeight() + 2.0D,
+                minY,
                 serverLevel.getMaxBuildHeight() - 8.0D
         );
         return new Vec3(this.getX(), y, this.getZ());

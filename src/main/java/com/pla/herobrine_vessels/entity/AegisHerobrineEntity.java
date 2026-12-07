@@ -9,7 +9,8 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 
-import com.pla.herobrine_vessels.clazz.HerobrineMob;
+import com.pla.herobrine_vessels.clazz.VesselBossMob;
+import com.pla.herobrine_vessels.util.HerobrineBossBars;
 import com.pla.herobrine_vessels.item.EnderAegisItem;
 import com.pla.herobrine_vessels.entity.goal.EliteHerobrineSecondFormGoal;
 import com.pla.annoyinglib.rig.RigAnimationId;
@@ -27,13 +28,13 @@ import net.minecraftforge.network.PlayMessages.SpawnEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class AegisHerobrineEntity extends HerobrineMob {
+public class AegisHerobrineEntity extends VesselBossMob {
     public AegisHerobrineEntity(SpawnEntity spawnEntity, Level level) {
         this(HerobrineVesselsModEntities.AEGIS_HEROBRINE.get(), level);
     }
 
     public AegisHerobrineEntity(EntityType<AegisHerobrineEntity> entitytype, Level level) {
-        super(entitytype, level);
+        super(entitytype, level, HerobrineBossBars.AEGIS);
         this.setMaxUpStep(2.0F);
         this.xpReward = 80;
         this.setNoAi(false);

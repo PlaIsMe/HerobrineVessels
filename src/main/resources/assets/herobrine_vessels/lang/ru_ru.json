@@ -1,4 +1,15 @@
 {
+  "advancements.herobrine_vessels.root.title": "Сосуды Херобрина",
+  "advancements.herobrine_vessels.root.description": "Откройте для себя сосуды Херобрина.",
+  "advancements.herobrine_vessels.gods_bleed.title": "Скажи мне... боги истекают кровью?",
+  "advancements.herobrine_vessels.gods_bleed.description": "Заставьте бога истекать кровью",
+  "progression.herobrine_vessels.status_peace": "Херобрин пал. В мире воцарился покой.",
+  "progression.herobrine_vessels.status_false_peace": "В мире царит ложный покой. Херобрин по-прежнему правит Царством сосудов.",
+  "progression.herobrine_vessels.status_vulnerable": "Херобрин уязвим. Осталось минут: %s.",
+  "progression.herobrine_vessels.status_approaching": "Ожидается прибытие Херобрина.",
+  "progression.herobrine_vessels.status_present": "Херобрин находится в мире.",
+  "progression.herobrine_vessels.status_pending": "Битва с Херобрином вот-вот начнётся.",
+  "progression.herobrine_vessels.status_battle": "Битва с Херобрином: этап %1$s из %2$s.",
   "block.herobrine_vessels.shadow_obsidian_short_pillar": "Короткий Обсидиановый Шип",
   "block.herobrine_vessels.shadow_obsidian_middle_pillar": "Обсидиановый Кол",
   "block.herobrine_vessels.shadow_obsidian_long_pillar": "Обсидиановый Сталактит",
@@ -162,6 +173,8 @@
   "event.herobrine_vessels.invasion": "????????? ????????? ? ????????: %s",
   "event.herobrine_vessels.invasion.title": "????????? ?????????",
   "event.herobrine_vessels.invasion.remaining": "????????: %s",
+  "commands.herobrine_vessels.possess.no_targets": "Нет подходящих целей. Выберите ещё не одержимых игроков в режиме выживания или приключения либо сущностей игроков Smart NPC.",
+  "commands.herobrine_vessels.possess.success": "Одержимость: %1$s целей. Пропущено: %2$s.",
   "commands.herobrine_vessels.invasion.requires_hard": "????????? ????????? Hard ? AnnoyingLib. ??????? ????????? /annoyinglib difficulty set hard.",
   "commands.herobrine_vessels.invasion.no_player": "? ??????? 128 ?????? ??? ???????.",
   "commands.herobrine_vessels.invasion.no_village": "? ??????? 128 ?????? ??? ??????????? ???????.",
@@ -215,8 +228,8 @@
   "progression.herobrine_vessels.fragment_blocked": "Осколок переносчика не работает в царстве сосудов.",
   "advancements.herobrine_vessels.beyond_false_peace.title": "За пределами ложного мира",
   "advancements.herobrine_vessels.beyond_false_peace.description": "Верните свою душу и переживите очистку царства сосудов.",
-  "advancements.herobrine_vessels.herobrine_godslayer.title": "Богоубийца Херобрина",
-  "advancements.herobrine_vessels.herobrine_godslayer.description": "Победите Херобрина и семь стражей в царстве сосудов.",
+  "advancements.herobrine_vessels.herobrine_godslayer.title": "Одолеть бога",
+  "advancements.herobrine_vessels.herobrine_godslayer.description": "Одолейте семерых стражей и победите Херобрина, чтобы освободить мир от его власти.",
   "progression.herobrine_vessels.trial_started": "Переживите 60 секунд очистки. Смерть здесь уничтожит все вещи при вас.",
   "advancements.herobrine_vessels.return_of_the_fallen_god.title": "Возвращение павшего бога",
   "advancements.herobrine_vessels.return_of_the_fallen_god.description": "Пробудите Херобрина от смерти с помощью ритуала у алтаря.",
@@ -245,5 +258,6 @@
   "speech.herobrine_vessels.arrival.12": "И все, кто противится мне…",
   "speech.herobrine_vessels.arrival.13": "Они будут наказаны.",
   "speech.herobrine_vessels.arrival.14": "Они будут уничтожены.",
-  "subtitles.herobrine_vessels.herobrine_arrival_voice": "Херобрин говорит"
+  "subtitles.herobrine_vessels.herobrine_arrival_voice": "Херобрин говорит",
+  "block.herobrine_vessels.realm_fire": "Пламя измерения"
 }

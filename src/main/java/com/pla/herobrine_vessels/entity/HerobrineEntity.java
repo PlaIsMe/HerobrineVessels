@@ -1,5 +1,6 @@
 package com.pla.herobrine_vessels.entity;
 
+import org.jetbrains.annotations.Nullable;
 import com.pla.annoyinglib.entity.EnchantedArrowEntity;
 import com.pla.annoyinglib.speech.MobSpeech;
 import com.pla.herobrine_vessels.util.HerobrineSpeech;
@@ -10,6 +11,7 @@ import com.pla.herobrine_vessels.spawnhandler.HerobrineWorldEvents;
 import com.pla.annoyinglib.clazz.ForceTickEntity;
 import com.pla.annoyinglib.rig.RigAbilityItemProvider;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
+import com.pla.herobrine_vessels.item.HerobrineCapeItem;
 import net.minecraft.world.item.Item;
 import com.pla.annoyinglib.clazz.AVNpc;
 import com.pla.annoyinglib.rig.RigAnimationSpecs;
@@ -40,7 +42,6 @@ import com.pla.herobrine_vessels.util.GodDeparture;
 import com.pla.herobrine_vessels.world.RealmCinematicShots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -55,6 +56,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
@@ -78,12 +80,17 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
     private static final EntityDataAccessor<Boolean> REALM_BOSS = SynchedEntityData.defineId(HerobrineEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(HerobrineEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DISSOLVE = SynchedEntityData.defineId(HerobrineEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> REWARD_ENTITY = SynchedEntityData.defineId(HerobrineEntity.class, EntityDataSerializers.INT);
     private static final int DEPARTURE_CUBE_START = 26;
     private static final int DEPARTURE_LAYER_INTERVAL = 5;
     private static final int DEPARTURE_HIDE_TICK = DEPARTURE_CUBE_START + 3 * DEPARTURE_LAYER_INTERVAL;
     public static final int DEATH_DURATION = 200;
-    private boolean capeDropped;
+    public static final int DEATH_SCENE_TICKS = DEATH_DURATION + HerobrineCapeItem.REVEAL_TICKS + 60;
+    private boolean capeDropped, victoryTriggered;
+    private UUID rewardUuid;
+    public boolean isVictoryRemnant() { return victoryTriggered && isRealmBoss() && isDeadOrDying(); }
     public int dissolutionTicks() { return entityData.get(DISSOLVE); }
+    public int rewardEntityId() { return entityData.get(REWARD_ENTITY); }
     private int eventAge;
     private int departureTicks;
     private boolean obsidianDeparture;
@@ -132,7 +139,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
     }
 
     @Override protected void registerGoals() { /* Event choreography owns flight and targeting. */ }
-    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(PHASE, -1); entityData.define(REALM_BOSS, false); entityData.define(DISSOLVE, 0); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(PHASE, -1); entityData.define(REALM_BOSS, false); entityData.define(DISSOLVE, 0); entityData.define(REWARD_ENTITY, -1); }
     public int phase() { return entityData.get(PHASE); }
     // Only the synchronized closed-cube phase hides the departing God.
     @Override public boolean isInvisible() {
@@ -221,9 +228,8 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
     private void updateBar(ServerLevel level) {
         if (realmBoss) {
             eventBar.setStyle(HerobrineBossBars.BATTLE);
-            eventBar.setPhase(RealmProgression.get(level.getServer()).stage());
             eventBar.updateHealth(getHealth(), getMaxHealth());
-            eventBar.setSubtitle(Component.translatable("progression.herobrine_vessels.boss", RealmProgression.get(level.getServer()).stage(), (int)Math.ceil(getHealth()), (int)getMaxHealth()));
+            eventBar.setSubtitle(Component.empty());
             for (ServerPlayer player : level.players()) eventBar.addPlayer(player);
             for (ServerPlayer player : java.util.List.copyOf(eventBar.getPlayers())) if (player.serverLevel() != level) eventBar.removePlayer(player);
             return;
@@ -591,7 +597,11 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
 
     /** Converts a Smart NPC victim of Herobrine's lethal hit into a low clone. */
     public boolean possessNpc(LivingEntity victim) {
-        if (!(this.level() instanceof ServerLevel level) || victim.level() != level || !this.isAlive()
+        return possessNpc(this, victim);
+    }
+
+    public static boolean possessNpc(@Nullable HerobrineEntity owner, LivingEntity victim) {
+        if (!(victim.level() instanceof ServerLevel level) || owner != null && (owner.level() != level || !owner.isAlive())
                 || !victim.isAlive() || HerobrineUtil.isHerobrineFaction(victim)) return false;
         if (ModList.get().isLoaded("smart_npc") && SmartNpc.isSmartNpc(victim)) {
             Mob clone = level.random.nextBoolean() ? HerobrineVesselsModEntities.LOW_HEROBRINE_CLONE.get().create(level)
@@ -601,7 +611,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
             clone.finalizeSpawn(level, level.getCurrentDifficultyAt(clone.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
             for (EquipmentSlot slot : EquipmentSlot.values()) clone.setItemSlot(slot, victim.getItemBySlot(slot).copy());
             HerobrineSmartNpcCompat.copyPlayerNpcIdentity(victim, clone);
-            clone.getPersistentData().putUUID("TrueHerobrineMaster", this.getUUID());
+            if (owner != null) clone.getPersistentData().putUUID("TrueHerobrineMaster", owner.getUUID());
             if (!level.addFreshEntity(clone)) return false;
             HerobrineTransformation.begin(victim, clone);
             victim.getPersistentData().putBoolean("die_by_possess", true);
@@ -730,38 +740,56 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
         return !realmBoss || !acceptsFightDamage(source) || super.isInvulnerableTo(source);
     }
     @Override public void knockback(double strength, double x, double z) {}
+    @Override protected void dropAllDeathLoot(DamageSource source) {
+        // The scripted cape reward is emitted after dissolution.
+    }
     @Override public void die(DamageSource source) {
         if (realmBoss) {
-            if (level() instanceof ServerLevel level) { GodAbilities.dismiss(level, this);
+            if (dead) return;
+            super.die(source);
+            if (!dead) return;
+            GodExecution.release(this);
+            eventBar.removeAllPlayers();
+            if (level() instanceof ServerLevel level) {
+                GodAbilities.dismiss(level, this);
                 level.playSound(null, blockPosition(), SoundEvents.ENDER_DRAGON_DEATH, SoundSource.HOSTILE, 2, .8F);
                 entityData.set(DISSOLVE, Math.max(1, dissolutionTicks()));
-                RigAnimationController.playHeldPose(this, RigAnimationId.HEROBRINE_GOD_INIT);
+                startVictory(level);
             }
-            GodExecution.release(this); eventBar.removeAllPlayers(); super.die(source);
         } else beginWithdrawal();
+    }
+    private void startVictory(ServerLevel level) {
+        if (victoryTriggered) return;
+        victoryTriggered = true;
+        RealmProgression.get(level.getServer()).onGodDefeated(this);
+        RealmCinematicShots.death(this, Math.max(1, DEATH_SCENE_TICKS - dissolutionTicks()));
     }
     @Override protected void tickDeath() {
         if (!isRealmBoss()) { super.tickDeath(); return; }
         deathTime = Math.min(DEATH_DURATION, deathTime + 1);
         setDeltaMovement(Vec3.ZERO); setNoGravity(true);
         if (!(level() instanceof ServerLevel level)) return;
-        int age = Math.min(DEATH_DURATION, dissolutionTicks() + 1);
+        if (!dead && dissolutionTicks() == 0) return;
+        startVictory(level);
+        int age = Math.min(DEATH_SCENE_TICKS, dissolutionTicks() + 1);
         entityData.set(DISSOLVE, age);
         if (age < DEATH_DURATION) {
             setPos(getX(), getY() + .008, getZ());
             if (age % 40 == 0) level.playSound(null, blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1, 1.5F);
-            if (age > 80 && age % 4 == 0) level.sendParticles(ParticleTypes.END_ROD,
-                    getX(), getY()+1, getZ(), 3, .5, .8, .5, .04);
             return;
         }
         if (!capeDropped) {
             capeDropped = true;
-            var reward = spawnAtLocation(HerobrineVesselsModItems.HEROBRINE_CAPE.get());
-            if (reward != null) { reward.setExtendedLifetime(); reward.setInvulnerable(true); reward.setDeltaMovement(0, -.05, 0); }
+            var reward = spawnAtLocation(HerobrineVesselsModItems.HEROBRINE_CAPE.get().getDefaultInstance(), 1.15F);
+            if (reward != null) {
+                HerobrineCapeItem.beginReveal(reward);
+                rewardUuid = reward.getUUID();
+                entityData.set(REWARD_ENTITY, reward.getId());
+            }
+        } else if (rewardUuid != null && rewardEntityId() < 0 && level.getEntity(rewardUuid) instanceof ItemEntity reward) {
+            entityData.set(REWARD_ENTITY, reward.getId());
         }
-        RealmProgression.get(level.getServer()).godDied(this);
-        // Remain as an invisible, saved completion marker until progression finishes surviving reinforcements.
-        setInvisible(true);
+        if (age >= DEATH_SCENE_TICKS) discardEvent();
     }
     @Override public void kill() { if (realmBoss) hurt(damageSources().genericKill(), getMaxHealth()); else beginWithdrawal(); }
     @Override public void setHealth(float health) {
@@ -781,6 +809,8 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("GodDissolve", dissolutionTicks()); tag.putBoolean("GodCapeDropped", capeDropped);
+        tag.putBoolean("GodVictoryTriggered", victoryTriggered);
+        if (rewardUuid != null) tag.putUUID("GodCapeReward", rewardUuid);
         if (fightModeRequested) tag.putBoolean("FightMode", true);
         tag.putBoolean("RealmBoss", realmBoss); tag.putInt("EliteSummonTicks", eliteSummonTicks);
         tag.putBoolean("GodQuietArrival", quietArrival);
@@ -794,6 +824,8 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
         fightModeRequested = tag.getBoolean("FightMode");
         realmBoss = tag.getBoolean("RealmBoss"); entityData.set(REALM_BOSS, realmBoss); eliteSummonTicks = tag.getInt("EliteSummonTicks");
         entityData.set(DISSOLVE, tag.getInt("GodDissolve")); capeDropped = tag.getBoolean("GodCapeDropped");
+        victoryTriggered = tag.getBoolean("GodVictoryTriggered");
+        rewardUuid = tag.hasUUID("GodCapeReward") ? tag.getUUID("GodCapeReward") : null;
         quietArrival = tag.getBoolean("GodQuietArrival");
         obsidianDeparture = tag.getBoolean("GodPortalDeparture");
         super.readAdditionalSaveData(tag);

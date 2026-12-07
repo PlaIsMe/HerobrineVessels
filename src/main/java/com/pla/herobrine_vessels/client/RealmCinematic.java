@@ -6,6 +6,7 @@ import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.client.engine.HerobrineTransformationClient;
 import com.pla.herobrine_vessels.client.engine.PlayerPossessionClient;
 import com.pla.herobrine_vessels.network.ClientboundRealmCinematic;
+import com.pla.herobrine_vessels.config.HerobrineVesselsClientConfig;
 import com.pla.herobrine_vessels.util.HerobrineTransformation;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -13,25 +14,57 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import com.pla.herobrine_vessels.entity.HerobrineEntity;
+import org.jetbrains.annotations.Nullable;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 
 /** Uses the shared ESC-only screen, adding a rising/retreating camera path for realm transitions. */
 @Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
 public final class RealmCinematic {
+    private static final Set<UUID> seenDeaths = new HashSet<>();
     private static ClientboundRealmCinematic pending, active;
     private static long queued, started, skipUntil;
     private static long possessionResumeAt;
+
+    @Nullable
+    public static ItemEntity featuredCape(ItemStack stack) {
+        if (active == null || active.kind() != ClientboundRealmCinematic.GOD_DEATH || !CinematicCameraController.active()) return null;
+        var level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(active.shot().subjectId()) instanceof HerobrineEntity god
+                && level.getEntity(god.rewardEntityId()) instanceof ItemEntity reward && reward.getItem() == stack) return reward;
+        return null;
+    }
     public static void queue(ClientboundRealmCinematic message) {
-        if (message.kind() < 0 || message.kind() > ClientboundRealmCinematic.POSSESSION) return;
+        if (message.kind() < 0 || message.kind() > ClientboundRealmCinematic.INVASION_LEAVE) return;
+        // A delayed/duplicate packet must not reopen a scene the viewer skipped.
+        if (message.kind() == ClientboundRealmCinematic.GOD_DEATH && seenDeaths.contains(message.shot().subjectUuid())) return;
         pending = message; queued = Util.getMillis();
     }
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance(); long now = Util.getMillis();
+        // Synced death state also covers late tracking, restored deaths and a missed camera packet.
+        if (mc.level != null && mc.player != null && pending == null && mc.player.tickCount % 10 == 0) {
+            for (var entity : mc.level.entitiesForRendering()) {
+                if (entity instanceof HerobrineEntity god && god.isRealmBoss() && god.dissolutionTicks() > 0
+                        && god.dissolutionTicks() < HerobrineEntity.DEATH_SCENE_TICKS
+                        && !seenDeaths.contains(god.getUUID()) && mc.player.distanceToSqr(god) < 64 * 64) {
+                    queue(new ClientboundRealmCinematic(new ClientboundCinematicCamera(mc.level.dimension().location(),
+                            god.getId(), god.getUUID(), god.getEyePosition(), god.getYRot(),
+                            HerobrineEntity.DEATH_SCENE_TICKS - god.dissolutionTicks(), 20, true), ClientboundRealmCinematic.GOD_DEATH));
+                    break;
+                }
+            }
+        }
         if (active != null && active.kind() == ClientboundRealmCinematic.POSSESSION
                 && !PlayerPossessionClient.watching(active.shot().subjectId())) {
             CinematicCameraController.cancelForSubject(active.shot().subjectUuid());
@@ -43,6 +76,12 @@ public final class RealmCinematic {
             if (!CinematicCameraController.hasScene(active.shot().subjectUuid())) active = null;
         }
         if (pending == null) return;
+        boolean automatic = automatic(pending.kind());
+        if (pending.kind() >= ClientboundRealmCinematic.GOD_ARRIVE) {
+            // Scheduled arrivals can precede their subject's spawn. The shared UUID path handles that.
+            if (now - queued > 8000 || CinematicCameraController.offer(pending.shot(), false, null, automatic)) pending = null;
+            return;
+        }
         if (pending.kind() == ClientboundRealmCinematic.POSSESSION) {
             if (now - queued >= HerobrineTransformation.DURATION_TICKS * 50L
                     || !PlayerPossessionClient.watching(pending.shot().subjectId())) {
@@ -50,23 +89,41 @@ public final class RealmCinematic {
                 return;
             }
             // A combat possession can arrive just before the client's last hurt animation ends.
-            if (mc.player == null || !mc.player.isAlive() || mc.player.hurtTime > 0) return;
+            if (mc.player == null || !mc.player.isAlive() || automatic && mc.player.hurtTime > 0) return;
         }
         if (now - queued > 8000 || pending.kind() == 1 && now < skipUntil) { pending = null; return; }
-        if (mc.player == null || mc.level == null || mc.screen != null && !CinematicCameraController.active()
+        if (mc.player == null || mc.level == null || !mc.player.isAlive()
+                || automatic && (mc.player.hurtTime > 0 || mc.screen != null && !CinematicCameraController.active())
                 || !mc.level.dimension().location().equals(pending.shot().dimension())
                 || !mc.level.hasChunkAt(net.minecraft.core.BlockPos.containing(pending.shot().focus()))) return;
         var subject = mc.level.getEntity(pending.shot().subjectId());
         if (subject == null || !subject.getUUID().equals(pending.shot().subjectUuid())) return;
-        CinematicCameraController.cancelForSubject(pending.shot().subjectUuid());
-        CinematicCameraController.cancel();
-        CinematicCameraController.startIncludingSpectators(pending.shot());
-        if (CinematicCameraController.active()) {
-            active = pending;
+        if (automatic) {
+            CinematicCameraController.cancelForSubject(pending.shot().subjectUuid());
+            CinematicCameraController.cancel();
+        }
+        if (CinematicCameraController.offer(pending.shot(), true,
+                pending.kind() == ClientboundRealmCinematic.GOD_DEATH ? new GodDeathShot() : null, automatic)) {
+            if (pending.kind() == ClientboundRealmCinematic.GOD_DEATH) seenDeaths.add(pending.shot().subjectUuid());
+            active = CinematicCameraController.hasScene(pending.shot().subjectUuid()) ? pending : null;
             started = now;
             possessionResumeAt = -1;
             pending = null;
         }
+    }
+
+    private static boolean automatic(int kind) {
+        return switch (kind) {
+            case 0 -> HerobrineVesselsClientConfig.VESSEL_RETURN.get();
+            case 1 -> HerobrineVesselsClientConfig.VESSELS_REALM_ARRIVE.get();
+            case 2 -> HerobrineVesselsClientConfig.HEROBRINE_GOD_LEAVE.get();
+            case ClientboundRealmCinematic.POSSESSION -> HerobrineVesselsClientConfig.PLAYER_BEING_POSSESSED.get();
+            case ClientboundRealmCinematic.GOD_DEATH -> HerobrineVesselsClientConfig.HEROBRINE_GOD_DEATH.get();
+            case ClientboundRealmCinematic.GOD_ARRIVE -> HerobrineVesselsClientConfig.HEROBRINE_GOD_ARRIVE.get();
+            case ClientboundRealmCinematic.INVASION -> HerobrineVesselsClientConfig.HEROBRINE_INVASION.get();
+            case ClientboundRealmCinematic.INVASION_LEAVE -> HerobrineVesselsClientConfig.HEROBRINE_INVASION_LEAVE.get();
+            default -> true;
+        };
     }
 
     public static long elapsed(ClientboundCinematicCamera request, long elapsed, long duration) {
@@ -86,7 +143,8 @@ public final class RealmCinematic {
     }
     private static float smooth(double t) { float v = (float)Mth.clamp(t,0,1); return v*v*(3-2*v); }
     public static CinematicCameraController.CameraPose camera(ClientboundCinematicCamera request, CinematicCameraController.CameraPose fallback) {
-        if (active == null || request != active.shot() || active.kind() == ClientboundRealmCinematic.POSSESSION) return fallback;
+        if (active == null || request != active.shot() || active.kind() == ClientboundRealmCinematic.POSSESSION
+                || active.kind() == ClientboundRealmCinematic.GOD_DEATH) return fallback;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return fallback;
         double elapsed = (Util.getMillis()-started)/50D, total = request.durationTicks();
@@ -115,5 +173,5 @@ public final class RealmCinematic {
         return new CinematicCameraController.CameraPose(position, fallback.yaw()+Mth.wrapDegrees(targetYaw-fallback.yaw())*weight,
                 Mth.lerp(weight,fallback.pitch(),pitch));
     }
-    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { pending=active=null; skipUntil=0; }
+    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { pending=active=null; skipUntil=0; seenDeaths.clear(); }
 }
