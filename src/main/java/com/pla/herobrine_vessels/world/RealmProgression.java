@@ -407,16 +407,19 @@ public final class RealmProgression extends SavedData {
         if (type == null || !(type.create(realm) instanceof HerobrineMob elite)) return;
         elite.moveTo(boss.getX(), Math.min(realm.getMaxBuildHeight() - 4, boss.getY() + 1.5), boss.getZ(), boss.getYRot(), 0);
         elite.getPersistentData().putUUID(ENCOUNTER, encounterId);
+        elite.getPersistentData().putInt("RealmGuardianDescent", 120);
         elite.finalizeSpawn(realm, realm.getCurrentDifficultyAt(elite.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
         elite.moveTo(boss.getX(), Math.min(realm.getMaxBuildHeight() - 4, boss.getY() + 1.5), boss.getZ(), boss.getYRot(), 0);
+        elite.setYBodyRot(boss.getYRot()); elite.setYHeadRot(boss.getYRot());
         elite.setRenderPortal(false); elite.enterRealmSecondForm();
         elite.setNeverRecall(true); elite.setInitialSpawn(false); elite.setNoAi(true); elite.setNoGravity(false);
-        elite.getPersistentData().putInt("RealmGuardianDescent", 120);
         elite.setPersistenceRequired(); elite.setTarget(realm.players().stream().filter(p -> !p.isSpectator() && fighter(p)).findFirst().orElse(null));
+        elite.beginRealmActivation();
         if (realm.addFreshEntity(elite)) { guardianId = elite.getUUID(); announce(realm.getServer(), "stage", stage + 1, elite.getDisplayName()); setDirty(); }
     }
     private void settleGuardian(ServerLevel realm) {
         if (guardianId == null || !(realm.getEntity(guardianId) instanceof HerobrineMob elite)) return;
+        if (elite.isRealmActivation()) return;
         int remaining = elite.getPersistentData().getInt("RealmGuardianDescent");
         if (remaining <= 0 || !elite.isAlive()) return;
         double before = elite.getY();

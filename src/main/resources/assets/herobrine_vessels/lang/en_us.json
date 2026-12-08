@@ -259,5 +259,8 @@
   "speech.herobrine_vessels.arrival.13": "They shall be punished.",
   "speech.herobrine_vessels.arrival.14": "They shall be eliminated.",
   "subtitles.herobrine_vessels.herobrine_arrival_voice": "Herobrine speaks",
-  "block.herobrine_vessels.realm_fire": "Realm Flame"
+  "block.herobrine_vessels.realm_fire": "Realm Flame",
+  "speech.herobrine_vessels.elite_phase.request": "Requesting assistance.",
+  "speech.herobrine_vessels.elite_phase.channel": "Channeling all available energy reserves from all proximate vessels.",
+  "speech.herobrine_vessels.elite_phase.understood": "Understood."
 }

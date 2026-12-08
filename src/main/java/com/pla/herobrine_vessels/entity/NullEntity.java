@@ -388,6 +388,7 @@ public class NullEntity extends VesselBossMob {
     public void tick() {
         this.freezeDuringSecondFormTransformation();
         super.tick();
+        if (isRealmActivation()) return;
         this.freezeDuringSecondFormTransformation();
 
         if (!this.level().isClientSide()) {

@@ -12,32 +12,34 @@ uniform float Glow;
 uniform float ViewFade;
 in vec3 localPosition;
 in vec2 texCoord;
+in vec3 flameNormal;
 out vec4 fragColor;
-
 vec4 frame(vec2 uv,float index) {
-    vec2 tile=vec2(mod(index,8.0),floor(index/8.0));
-    vec2 inset=vec2(.5/128.0,.5/256.0);
-    return texture(Sampler0,(tile+clamp(uv,inset,vec2(1.0)-inset))/vec2(8.0,4.0));
+    vec2 tile=vec2(mod(index,8),floor(index/8));
+    vec2 inset=vec2(.5/256,.5/512);
+    return textureLod(Sampler0,(tile+clamp(uv,inset,vec2(1)-inset))/vec2(8,8),0);
 }
 void main() {
-    float sheet=floor(texCoord.x/2.0);
-    vec2 uv=vec2(texCoord.x-sheet*2.0,texCoord.y);
-    float animation=(SceneTime+FirePhase)*16.0+sheet*5.0;
-    float index=floor(animation), blend=fract(animation);
-    vec4 a=frame(uv,mod(index,32.0)), b=frame(uv,mod(index+1.0,32.0));
-    // Interpolate premultiplied samples, preserving dark gaps between reference tongues.
+    float ribbon=floor(texCoord.x/2);
+    vec2 uv=vec2(texCoord.x-ribbon*2,texCoord.y);
+    float animation=(SceneTime+FirePhase)*32+ribbon*11;
+    float index=floor(animation),blend=fract(animation);
+    vec4 a=frame(uv,mod(index,64)),b=frame(uv,mod(index+1,64));
     float alpha=mix(a.a,b.a,blend);
-    vec3 color=mix(a.rgb*a.a,b.rgb*b.a,blend)/max(alpha,.0001);
+    vec3 emission=mix(a.rgb*a.a,b.rgb*b.a,blend);
     if(alpha<.004) discard;
     if(Mirror>.5) {
-        vec3 world=FireOrigin+localPosition*vec3(1.0,-FireHeight,1.0);
+        vec3 world=FireOrigin+localPosition*vec3(1,-FireHeight,1);
         world*=((FireOrigin.y+.008)/min(-.0001,world.y));
-        vec4 clip=ProjMat*ModelViewMat*ViewRotation*vec4(world,1.0);
+        vec4 clip=ProjMat*ModelViewMat*ViewRotation*vec4(world,1);
         gl_FragDepth=clip.z/clip.w*.5+.5;
     } else gl_FragDepth=gl_FragCoord.z;
-    float fade=ViewFade*(Mirror>.5?.56*(1.0-localPosition.y*.45):1.0);
-    // Keep the brightest reference emission at overlaps, without opaque triangle cuts
-    // or additive accumulation washing every tongue to white. MAX blending ignores factors.
-    if(Glow>.5) fragColor=vec4(mix(color,vec3(1.0,.30,.025),.3),alpha*fade*.035);
-    else fragColor=vec4(color*alpha*fade,alpha*fade);
+    // Fade grazing ribbons so their compressed texture cannot form hard luminous knife edges.
+    vec3 scale=vec3(1,FireHeight*(Mirror>.5?-1:1),1);
+    vec3 normal=normalize(flameNormal);
+    vec3 eye=normalize(-(FireOrigin+localPosition*scale));
+    float facing=smoothstep(.08,.45,abs(dot(normal,eye)));
+    float fade=ViewFade*facing*(Mirror>.5?.58*(1-localPosition.y*.18):1);
+    if(Glow>.5) fragColor=vec4(emission*fade*.075,alpha*fade*.075);
+    else fragColor=vec4(emission*fade,alpha*fade);
 }

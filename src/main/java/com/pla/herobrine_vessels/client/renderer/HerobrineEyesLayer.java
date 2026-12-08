@@ -1,6 +1,11 @@
 package com.pla.herobrine_vessels.client.renderer;
 
 import com.pla.annoyinglib.client.eyes.HerobrineEyeAnimation;
+import com.pla.herobrine_vessels.clazz.HerobrineMob;
+import com.pla.herobrine_vessels.client.engine.EliteSpiritStage;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import com.pla.annoyinglib.client.eyes.RigAnimatedEyesLayer;
 import com.pla.annoyinglib.client.model.ModelRig;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -20,6 +25,24 @@ public final class HerobrineEyesLayer<T extends Mob> extends RigAnimatedEyesLaye
     public HerobrineEyesLayer(RenderLayerParent<T, ModelRig<T>> parent, Predicate<T> enabled) {
         super(parent, entity -> enabled.test(entity) ? forSkin(parent.getTextureLocation(entity)) : null,
                 HerobrineEyeAnimation::sample);
+    }
+
+    @Override protected int eyeOverlay(T entity, int skinOverlay) {
+        return OverlayTexture.NO_OVERLAY;
+    }
+
+    @Override public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity,
+                                 float swing, float amount, float partial, float age, float yaw, float pitch) {
+        super.render(pose,buffers,light,entity,swing,amount,partial,age,yaw,pitch);
+        if (!(entity instanceof HerobrineMob elite) || entity.isInvisible()) return;
+        float time = EliteSpiritStage.rendering() ? EliteSpiritStage.sceneSeconds()
+                : elite.isRealmActivation() ? (elite.realmActivationElapsed()+partial)/20F+10.3F
+                : elite.isElitePhaseTransition() ? (elite.elitePhaseElapsed()+partial)/20F-3 : -1;
+        if (EliteEyeFlare.strength(time)<=0) return;
+        pose.pushPose();
+        getParentModel().getHead().translateAndRotate(pose);
+        EliteEyeFlare.draw(pose,buffers,time);
+        pose.popPose();
     }
 
     public static Profile forSkin(ResourceLocation skin) {

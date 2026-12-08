@@ -44,6 +44,10 @@ public final class RealmCinematic {
         return null;
     }
     public static void queue(ClientboundRealmCinematic message) {
+        if (message.kind() == ClientboundRealmCinematic.ELITE_SECOND_FORM) {
+            EliteSpiritCinematic.queue(message.shot());
+            return;
+        }
         if (message.kind() < 0 || message.kind() > ClientboundRealmCinematic.INVASION_LEAVE) return;
         // A delayed/duplicate packet must not reopen a scene the viewer skipped.
         if (message.kind() == ClientboundRealmCinematic.GOD_DEATH && seenDeaths.contains(message.shot().subjectUuid())) return;

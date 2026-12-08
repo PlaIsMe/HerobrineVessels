@@ -140,9 +140,9 @@
     }
   ],
   "blend": {
-    "func": "max",
-    "srcrgb": "srcalpha",
-    "dstrgb": "1",
+    "func": "add",
+    "srcrgb": "1",
+    "dstrgb": "1-srcalpha",
     "srcalpha": "1",
     "dstalpha": "1-srcalpha"
   }

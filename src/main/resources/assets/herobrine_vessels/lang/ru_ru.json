@@ -259,5 +259,8 @@
   "speech.herobrine_vessels.arrival.13": "Они будут наказаны.",
   "speech.herobrine_vessels.arrival.14": "Они будут уничтожены.",
   "subtitles.herobrine_vessels.herobrine_arrival_voice": "Херобрин говорит",
-  "block.herobrine_vessels.realm_fire": "Пламя измерения"
+  "block.herobrine_vessels.realm_fire": "Пламя измерения",
+  "speech.herobrine_vessels.elite_phase.request": "Запрашиваю помощь.",
+  "speech.herobrine_vessels.elite_phase.channel": "Направляю все доступные запасы энергии из всех ближайших сосудов.",
+  "speech.herobrine_vessels.elite_phase.understood": "Понял."
 }

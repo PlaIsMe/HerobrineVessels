@@ -3,13 +3,12 @@ package com.pla.herobrine_vessels.client.renderer;
 import com.pla.herobrine_vessels.HerobrineVessels;
 
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
-import com.pla.annoyinglib.clazz.RigMobRenderer;
 import com.pla.annoyinglib.client.speech.EliteHerobrineMouth;
 import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
-public class EliteHerobrineRenderer extends RigMobRenderer<HerobrineMob> {
+public class EliteHerobrineRenderer extends ActivatingEliteRenderer<HerobrineMob> {
 
     public EliteHerobrineRenderer(Context context) {
         super(context);

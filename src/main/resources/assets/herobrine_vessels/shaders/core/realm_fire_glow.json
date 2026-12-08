@@ -141,9 +141,9 @@
   ],
   "blend": {
     "func": "add",
-    "srcrgb": "srcalpha",
+    "srcrgb": "1",
     "dstrgb": "1",
     "srcalpha": "1",
-    "dstalpha": "1-srcalpha"
+    "dstalpha": "1"
   }
 }

@@ -32,6 +32,45 @@ public final class PortalGlow extends RenderType {
         layer(pose,buffers,radius*.85F,-time*4,1,1,.85F,alpha*.75F,.006F);
     }
 
+    /** The assistance portal keeps an open centre around the caster. Original portal texture and motion. */
+    public static void drawRing(PoseStack pose, MultiBufferSource buffers, float radius, float time, float alpha) {
+        // Greg's original texture, palette and counter-rotation, with a feathered aperture.
+        // ONE/ONE light uses RGB directly, so fade the colour as well as alpha here.
+        float breath=1+.018F*(float)Math.sin(time*.16F);
+        ringLayer(pose,buffers,radius*1.15F*breath,time*5,time,1,.18F,.015F,alpha,-.012F);
+        ringLayer(pose,buffers,radius*1.04F,-time*7,time,1,.42F,.035F,alpha,-.006F);
+        ringLayer(pose,buffers,radius,time*9,time,1,.85F,.48F,alpha,0);
+        ringLayer(pose,buffers,radius*.85F,-time*4,time,1,1,.85F,alpha,.006F);
+        // A restrained white core uses that same portal texture; the outer layers retain warm edges.
+        ringLayer(pose,buffers,radius*.98F,time*6,time,1,1,.94F,alpha*1.25F,.01F);
+    }
+
+    private static void ringLayer(PoseStack pose,MultiBufferSource buffers,float radius,float rotation,float time,
+                                  float red,float green,float blue,float alpha,float depth) {
+        pose.pushPose(); pose.translate(0,0,depth); pose.mulPose(Axis.ZP.rotationDegrees(rotation));
+        VertexConsumer out=buffers.getBuffer(LIGHT);
+        for(int band=0;band<24;band++) for(int segment=0;segment<128;segment++) {
+            ringVertex(out,pose,radius,time,segment,band,red,green,blue,alpha);
+            ringVertex(out,pose,radius,time,segment,band+1,red,green,blue,alpha);
+            ringVertex(out,pose,radius,time,segment+1,band+1,red,green,blue,alpha);
+            ringVertex(out,pose,radius,time,segment+1,band,red,green,blue,alpha);
+        }
+        pose.popPose();
+    }
+
+    private static void ringVertex(VertexConsumer out,PoseStack pose,float radius,float time,int segment,int band,
+                                   float red,float green,float blue,float alpha) {
+        double angle=segment*Math.PI*2/128;
+        float q=band/24F;
+        float inner=.43F+.018F*(float)Math.sin(angle*5+time*.09F);
+        float r=inner+(1-inner)*q;
+        float edge=Math.min(1,q/.18F); edge=edge*edge*(3-2*edge);
+        float strength=Math.min(1,alpha*edge);
+        float x=(float)Math.cos(angle),y=(float)Math.sin(angle);
+        vertex(out,pose,x*r*radius,y*r*radius,x*r*.5F+.5F,.5F-y*r*.5F,
+                red*strength,green*strength,blue*strength,strength);
+    }
+
     private static void layer(PoseStack pose, MultiBufferSource buffers, float radius, float rotation,
                               float r,float g,float b,float alpha,float depth) {
         pose.pushPose(); pose.translate(0,0,depth); pose.mulPose(Axis.ZP.rotationDegrees(rotation));

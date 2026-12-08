@@ -263,7 +263,8 @@ public class HerobrineUtil {
     public static void initialSpawn(LevelAccessor levelaccessor, final Entity entity, int recallTicks, MobSpawnType mobSpawnType) {
         // These vessels already live in their realm: no global arrival/possession spam
         // or recall back to the same place. Entity-specific initialization still runs.
-        if (entity != null && entity.level().dimension() == VesselsRealm.KEY) {
+        if (entity != null && (entity.level().dimension() == VesselsRealm.KEY
+                || entity instanceof HerobrineMob guardian && guardian.getPersistentData().getInt("RealmGuardianDescent") > 0)) {
             if (entity instanceof HerobrineMob herobrineMob) {
                 herobrineMob.setNeverRecall(true);
                 // Realm inhabitants have already arrived; the first-tick portal pose
@@ -391,6 +392,7 @@ public class HerobrineUtil {
             final BlockPos pos = sequence[i];
             new DelayedTask(i * Math.max(1, tickGap)) {
                 @Override public void run() {
+                    if (entity instanceof HerobrineMob elite && elite.isElitePhaseTransition()) return;
                     placeIfReplaceable(level, pos, state, entity);
                 }
             };

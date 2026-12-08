@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
 import com.pla.herobrine_vessels.world.RealmAtmosphere;
@@ -20,6 +21,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -29,7 +32,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Random;
 
-/** World-anchored flame shells and distant, camera-centred red-black sky formations. */
+/** Reference-driven curved flame meshes and distant, camera-centred red-black sky formations. */
 @Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class RealmAtmosphereRenderer {
     private static ShaderInstance fireShader;
@@ -46,6 +49,18 @@ public final class RealmAtmosphereRenderer {
                 DefaultVertexFormat.POSITION_TEX), shader -> fireGlowShader = shader);
         event.registerShader(new ShaderInstance(event.getResourceProvider(), id("realm_formations"),
                 DefaultVertexFormat.POSITION_COLOR_TEX), shader -> skyShader = shader);
+    }
+
+    @SubscribeEvent public static void preloadRealmTextures(RegisterClientReloadListenersEvent event) {
+        // Decode/upload the large reference atlas under the resource-loading screen, not on
+        // the first cinematic crossfade. TextureManager retains ownership and reload behavior.
+        event.registerReloadListener((ResourceManagerReloadListener) resources -> {
+            var textures = Minecraft.getInstance().getTextureManager();
+            textures.getTexture(FIRE_TEXTURE);
+            textures.getTexture(id("textures/environment/vessels_sky.png"));
+            textures.getTexture(id("textures/entities/portal.png"));
+            textures.getTexture(id("textures/particle/vessel_light.png"));
+        });
     }
 
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, path); }
@@ -101,6 +116,14 @@ public final class RealmAtmosphereRenderer {
                     && event.getFrustum().isVisible(new AABB(p.getX()-.12, p.getY()-fireHeight(p)*1.06, p.getZ()-.12,
                     p.getX()+1.12, p.getY()+fireHeight(p)*1.06, p.getZ()+1.12))) sites.add(p);
         }
+        renderSites(event.getPoseStack(), camera, sites, time(event.getPartialTick()), radius * 16F);
+    }
+
+    /** Shared native fire geometry for a local realm stage; no world chunk access. */
+    public static void renderSites(PoseStack pose, Vec3 camera, java.util.List<BlockPos> positions, float sceneTime, float range) {
+        if (fireShader == null || fireGlowShader == null) return;
+        var mc = Minecraft.getInstance();
+        var sites = new ArrayList<>(positions);
         sites.sort(Comparator.comparingDouble((BlockPos p) -> p.distToCenterSqr(camera.x,camera.y,camera.z)).reversed());
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
@@ -110,15 +133,15 @@ public final class RealmAtmosphereRenderer {
         mc.getTextureManager().getTexture(FIRE_TEXTURE).setFilter(true, false);
         RenderSystem.setShaderTexture(0, FIRE_TEXTURE);
         RenderSystem.setShader(() -> fireShader);
-        fireShader.safeGetUniform("SceneTime").set(time(event.getPartialTick()));
-        fireShader.safeGetUniform("ViewRotation").set(event.getPoseStack().last().pose());
-        fireGlowShader.safeGetUniform("SceneTime").set(time(event.getPartialTick()));
-        fireGlowShader.safeGetUniform("ViewRotation").set(event.getPoseStack().last().pose());
+        fireShader.safeGetUniform("SceneTime").set(sceneTime);
+        fireShader.safeGetUniform("ViewRotation").set(pose.last().pose());
+        fireGlowShader.safeGetUniform("SceneTime").set(sceneTime);
+        fireGlowShader.safeGetUniform("ViewRotation").set(pose.last().pose());
         try {
             for (BlockPos p : sites) {
                 double dx=p.getX()-camera.x, dy=p.getY()-camera.y, dz=p.getZ()-camera.z;
                 float distance=(float)Math.sqrt((dx+.5)*(dx+.5)+(dz+.5)*(dz+.5));
-                float fade=Mth.clamp((radius*16F-distance)/20F,0,1);
+                float fade=Mth.clamp((range-distance)/20F,0,1);
                 if (fade <= 0) continue;
                 float phase=(RealmAtmosphere.hash(p.getX()>>4,p.getZ()>>4) >>> 24 & 255)/255F*71F;
                 for (ShaderInstance shader : new ShaderInstance[]{fireShader,fireGlowShader}) {
@@ -127,14 +150,16 @@ public final class RealmAtmosphereRenderer {
                     shader.safeGetUniform("FireHeight").set(fireHeight(p));
                     shader.safeGetUniform("ViewFade").set(fade);
                 }
-                // Underneath first: from overhead the real volume must cover its own reflection.
+                // Underneath first: from overhead the real flame must cover its own reflection.
                 if (camera.y > VesselsRealm.FLOOR_Y+.025) {
-                    drawFlame(fireShader,1F);
-                    drawFlame(fireGlowShader,1F);
+                    var order=VertexSorting.byDistance((float)-dx,(float)dy/fireHeight(p),(float)-dz);
+                    drawFlame(fireShader,1F,order);
+                    drawFlame(fireGlowShader,1F,order);
                 }
-                drawFlame(fireShader,0F);
-                // End in additive mode so later level rendering never inherits MAX blending.
-                drawFlame(fireGlowShader,0F);
+                var order=VertexSorting.byDistance((float)-dx,(float)-dy/fireHeight(p),(float)-dz);
+                drawFlame(fireShader,0F,order);
+                // Finish each site with its restrained additive halo.
+                drawFlame(fireGlowShader,0F,order);
             }
         } finally {
             RenderSystem.defaultBlendFunc();
@@ -144,33 +169,32 @@ public final class RealmAtmosphereRenderer {
         }
     }
 
-    private static void drawFlame(ShaderInstance shader,float mirror) {
+    private static void drawFlame(ShaderInstance shader,float mirror,VertexSorting order) {
         shader.safeGetUniform("Mirror").set(mirror);
         RenderSystem.setShader(() -> shader);
         BufferBuilder b=Tesselator.getInstance().getBuilder();
         b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        // Three broad, tapered, curved lobes have real horizontal cross-sections and closed tips.
-        // Their irregular centres avoid a box rim or crossed-sheet outline from overhead.
-        for (int lobe=0;lobe<3;lobe++) for(int row=0;row<7;row++) for(int side=0;side<8;side++) {
-            float y=row/7F, next=(row+1)/7F;
-            flameVertex(b,lobe,side,y,side); flameVertex(b,lobe,side+1,y,side);
-            flameVertex(b,lobe,side+1,next,side); flameVertex(b,lobe,side,next,side);
+        // Open, curved flame ribbons retain the entire reference silhouette. Their fixed
+        // world orientations and finite depth avoid both billboards and the rejected closed cone.
+        for(int ribbon=0;ribbon<3;ribbon++) for(int row=0;row<12;row++) for(int col=0;col<8;col++) {
+            ribbonVertex(b,ribbon,col/8F,row/12F);
+            ribbonVertex(b,ribbon,(col+1)/8F,row/12F);
+            ribbonVertex(b,ribbon,(col+1)/8F,(row+1)/12F);
+            ribbonVertex(b,ribbon,col/8F,(row+1)/12F);
         }
+        b.setQuadSorting(order);
         BufferUploader.drawWithShader(b.end());
     }
-
-    private static void flameVertex(BufferBuilder b,int lobe,int side,float y,int segment) {
-        float offset=lobe*Mth.TWO_PI/3;
-        float centre=.12F;
-        float radius=.35F*(float)Math.pow(1-y,.65)*(.96F+.04F*Mth.cos(y*9+lobe));
-        float angle=side*Mth.TWO_PI/8+.22F*Mth.sin(y*5+lobe);
-        float curl=y*y*.075F;
-        float x=.5F+centre*Mth.cos(offset)+curl*Mth.sin(y*5+lobe)+radius*Mth.cos(angle);
-        float z=.5F+centre*Mth.sin(offset)+curl*Mth.cos(y*4+lobe)+radius*Mth.sin(angle);
-        float height=.86F+.07F*lobe;
-        int half=segment/4;
-        float u=(side-half*4)/4F;
-        b.vertex(x,y*height,z).uv(u+(lobe*2+half)*2,1-y).endVertex();
+    private static void ribbonVertex(BufferBuilder b,int ribbon,float u,float y) {
+        float angle=ribbon*Mth.PI/3;
+        float across=(u-.5F)*.92F;
+        float curl=Mth.sin(y*Mth.PI)*(.21F*Mth.sin(u*Mth.PI*2+ribbon*1.7F)
+                +.12F*Mth.sin(y*Mth.PI*2+ribbon));
+        float radius=Mth.sqrt(across*across+curl*curl);
+        if(radius>.48F) { across*=.48F/radius; curl*=.48F/radius; }
+        float x=.5F+Mth.cos(angle)*across-Mth.sin(angle)*curl;
+        float z=.5F+Mth.sin(angle)*across+Mth.cos(angle)*curl;
+        b.vertex(x,y*(1-ribbon*.025F),z).uv(u+ribbon*2,1-y).endVertex();
     }
 
     private static float[][] formations() {

@@ -625,5 +625,15 @@
         "stream": true
       }
     ]
-  }
+  },
+  "elite_form_transform": {
+    "sounds": [
+      {
+        "name": "herobrine_vessels:elite_form_transform",
+        "stream": true
+      }
+    ]
+  },
+  "elite_phase_gather": {"sounds": [{"name": "herobrine_vessels:elite_phase_gather", "stream": false}]},
+  "elite_phase_release": {"sounds": [{"name": "herobrine_vessels:elite_phase_release", "stream": false}]}
 }

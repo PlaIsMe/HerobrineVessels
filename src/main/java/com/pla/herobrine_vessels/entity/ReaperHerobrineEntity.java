@@ -395,6 +395,8 @@ public class ReaperHerobrineEntity extends VesselBossMob {
     @Override
     public void tick() {
         super.tick();
+        if (isRealmActivation()) return;
+        if (isElitePhaseTransition()) return;
         if (!level().isClientSide) {
             if (this.dragonSummonAnimationStarted && !this.isDragonSummonAnimationPlaying()) {
                 this.dragonSummonAnimationStarted = false;

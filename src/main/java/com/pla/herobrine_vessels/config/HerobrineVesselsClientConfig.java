@@ -15,6 +15,7 @@ public final class HerobrineVesselsClientConfig {
     public static final ForgeConfigSpec.BooleanValue VESSEL_RETURN;
     public static final ForgeConfigSpec.BooleanValue VESSELS_REALM_ARRIVE;
     public static final ForgeConfigSpec.BooleanValue TRANSPORTER_TELEPORT;
+    public static final ForgeConfigSpec.BooleanValue ELITE_HEROBRINE_SECOND_FORM;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -32,6 +33,7 @@ public final class HerobrineVesselsClientConfig {
         VESSEL_RETURN = builder.define("vessel_return", true);
         VESSELS_REALM_ARRIVE = builder.define("vessels_realm_arrive", true);
         TRANSPORTER_TELEPORT = builder.define("transporter_teleport", true);
+        ELITE_HEROBRINE_SECOND_FORM = builder.define("elite_herobrine_second_form", true);
         builder.pop();
         SPEC = builder.build();
     }

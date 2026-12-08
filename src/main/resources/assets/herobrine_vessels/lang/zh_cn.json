@@ -259,5 +259,8 @@
   "speech.herobrine_vessels.arrival.13": "他们将受到惩罚。",
   "speech.herobrine_vessels.arrival.14": "他们将被消灭。",
   "subtitles.herobrine_vessels.herobrine_arrival_voice": "Herobrine 说话",
-  "block.herobrine_vessels.realm_fire": "领域之焰"
+  "block.herobrine_vessels.realm_fire": "领域之焰",
+  "speech.herobrine_vessels.elite_phase.request": "请求支援。",
+  "speech.herobrine_vessels.elite_phase.channel": "正在引导所有邻近容器的可用能量储备。",
+  "speech.herobrine_vessels.elite_phase.understood": "明白。"
 }

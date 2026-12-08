@@ -2,13 +2,12 @@ package com.pla.herobrine_vessels.client.renderer;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
 
-import com.pla.annoyinglib.clazz.RigMobRenderer;
 import com.pla.herobrine_vessels.entity.NullEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
-public class NullRenderer extends RigMobRenderer<NullEntity> {
+public class NullRenderer extends ActivatingEliteRenderer<NullEntity> {
 
     public NullRenderer(Context context) {
         super(context);

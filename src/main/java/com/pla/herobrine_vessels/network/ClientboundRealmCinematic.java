@@ -14,6 +14,7 @@ public record ClientboundRealmCinematic(ClientboundCinematicCamera shot, int kin
     public static final int GOD_ARRIVE = 5;
     public static final int INVASION = 6;
     public static final int INVASION_LEAVE = 7;
+    public static final int ELITE_SECOND_FORM = 8;
 
     public static void encode(ClientboundRealmCinematic message, FriendlyByteBuf buffer) { ClientboundCinematicCamera.encode(message.shot, buffer); buffer.writeByte(message.kind); }
     public static ClientboundRealmCinematic decode(FriendlyByteBuf buffer) { return new ClientboundRealmCinematic(ClientboundCinematicCamera.decode(buffer), buffer.readUnsignedByte()); }

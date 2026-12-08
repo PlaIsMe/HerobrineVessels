@@ -3,7 +3,6 @@ package com.pla.herobrine_vessels.client.renderer;
 import com.pla.herobrine_vessels.HerobrineVessels;
 
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
-import com.pla.annoyinglib.clazz.RigMobRenderer;
 import com.pla.annoyinglib.client.speech.MobSpeechClient;
 import com.pla.annoyinglib.client.speech.RigTalkingMouthLayer;
 import com.pla.annoyinglib.client.speech.TalkingMouthProfiles;
@@ -12,7 +11,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
-public class ShadowHerobrineRenderer extends RigMobRenderer<HerobrineMob> {
+public class ShadowHerobrineRenderer extends ActivatingEliteRenderer<HerobrineMob> {
     private static final ResourceLocation SHADOW_SKIN = ResourceLocation.fromNamespaceAndPath(
             HerobrineVessels.MOD_ID, "textures/entities/dark_shadow_herobrine.png");
     private static final ResourceLocation SPEAKING_SKIN = ResourceLocation.fromNamespaceAndPath(

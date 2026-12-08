@@ -550,6 +550,8 @@ public class ShadowHerobrineEntity extends VesselBossMob implements RollItemUser
     @Override
     public void tick() {
         super.tick();
+        if (isRealmActivation()) return;
+        if (isElitePhaseTransition()) return;
         if (this.level() instanceof ServerLevel) {
             if (this.summonDarkObCooldown > 0) this.summonDarkObCooldown--;
             if (this.darkObParryCooldown > 0) this.darkObParryCooldown--;

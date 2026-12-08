@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.entity;
 
+import com.pla.herobrine_vessels.util.HerobrineAssistanceLight;
+
 import com.pla.herobrine_vessels.world.ArmoredLowClones;
 import com.pla.herobrine_vessels.world.RealmProgression;
 import com.pla.herobrine_vessels.util.HerobrineTransformation;
@@ -496,10 +498,10 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
                 }
                 CommonUtil.stunImmunity(this, 3, 3);
                 playAssistanceOrSacrificingAnimation();
-                if (this.tickCount % 140 == 0 && this.possessedByEntity.getHealth() < this.possessedByEntity.getMaxHealth() * 0.8) {
+                if (this.possessedByEntity != null && !this.possessedByEntity.isElitePhaseTransition() && this.tickCount % 140 == 0 && this.possessedByEntity.getHealth() < this.possessedByEntity.getMaxHealth() * 0.8) {
                     this.playSound(HerobrineVesselsModSounds.HEROBRINE_UNDERSTOOD.get(), 0.5F, 1.0F);
                 }
-                if (this.tickCount % 20 == 0 && this.possessedByEntity != null) {
+                if ((this.possessedByEntity == null || !this.possessedByEntity.isElitePhaseTransition()) && this.tickCount % 20 == 0 && this.possessedByEntity != null) {
                     if (this.possessedByEntity.getMaxHealth() == this.possessedByEntity.getHealth()) {
                         this.sacrificing = false;
                         this.healing = false;
@@ -535,44 +537,9 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
                     AABB box = this.possessedByEntity.getBoundingBox().inflate(0.05);
                     Vec3 end = box.clip(from, to).orElse(to);
 
-                    Vec3 d = end.subtract(from);
-                    double len = d.length();
-                    if (len <= 1.0e-4) return;
-
-                    Vec3 dir = d.scale(1.0 / len);
-
-                    Vec3 any = Math.abs(dir.y) < 0.99 ? new Vec3(0,1,0) : new Vec3(1,0,0);
-                    Vec3 u = dir.cross(any).normalize();
-                    Vec3 v = dir.cross(u).normalize();
-
-                    int steps = Mth.clamp((int)(len * 6.0), 6, 72);
-                    double step = len / steps;
-
-                    final int stride = 4;
-                    int phase = (this.tickCount >> 1) % stride;
-                    RandomSource r = this.getRandom();
-
-                    for (int i = phase; i <= steps; i += stride) {
-                        if (r.nextFloat() < 0.70f) continue;
-
-                        double t = (i * step) / len;
-                        double R = 0.05 + 0.20 * t;
-                        double ang = r.nextDouble() * (Math.PI * 2);
-                        double rad = R * Math.sqrt(r.nextDouble());
-                        Vec3 off = u.scale(Math.cos(ang) * rad).add(v.scale(Math.sin(ang) * rad));
-
-                        Vec3 p = from.add(dir.scale(i * step)).add(off);
-
-                        double vx = dir.x * 0.02 + off.x * 0.10;
-                        double vy = dir.y * 0.02 + off.y * 0.10;
-                        double vz = dir.z * 0.02 + off.z * 0.10;
-
-                        server.sendParticles(HerobrineVesselsModParticleTypes.LIGHT.get(),
-                                p.x, p.y, p.z,
-                                1,
-                                vx, vy, vz,
-                                0.0);
-                    }
+                    HerobrineAssistanceLight.emit(from, end, tickCount, getRandom(), (p, velocity) ->
+                            server.sendParticles(HerobrineVesselsModParticleTypes.LIGHT.get(),
+                                    p.x, p.y, p.z, 1, velocity.x, velocity.y, velocity.z, 0));
                 } else {
                     this.sacrificing = false;
                     this.healing = false;
@@ -598,7 +565,7 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
         if (RigAnimationController.getActiveAnimationId(this) != RigAnimationId.LOW_CLONE_ESCAPE) RigAnimationController.play(this,RigAnimationId.LOW_CLONE_ESCAPE);
     }
 
-    private static Vec3 getSacrificingArmPosition(Entity entity, @Nullable Vec3 translation, HumanoidArm arm) {
+    public static Vec3 getSacrificingArmPosition(Entity entity, @Nullable Vec3 translation, HumanoidArm arm) {
 
 
         return getVanillaArmPosition(entity, translation, arm, 0.55D, 0.05D);

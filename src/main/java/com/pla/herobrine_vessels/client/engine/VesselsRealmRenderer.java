@@ -72,10 +72,14 @@ public final class VesselsRealmRenderer {
     }
 
     @SubscribeEvent public static void names(RenderNameTagEvent event) {
-        if(reflecting) event.setResult(Event.Result.DENY);
+        if(reflecting || EliteSpiritStage.rendering()
+                || event.getEntity() instanceof com.pla.herobrine_vessels.clazz.HerobrineMob elite
+                && elite.isElitePhaseTransition() && com.pla.annoyinglib.client.camera.CinematicCameraController.active())
+            event.setResult(Event.Result.DENY);
     }
 
-    private static void mirrorBacking(PoseStack pose,Vec3 camera) {
+    public static void mirrorBacking(PoseStack pose,Vec3 camera) { mirrorBacking(pose,camera,1); }
+    public static void mirrorBacking(PoseStack pose,Vec3 camera,float brightness) {
         // Opaque surface writes depth. Reflections project onto this surface instead
         // of exposing geometry below it; foreground pillars retain normal occlusion.
         RenderSystem.enableDepthTest();
@@ -88,13 +92,13 @@ public final class VesselsRealmRenderer {
         float y=(float)(VesselsRealm.FLOOR_Y+0.001-camera.y);
         for(float[] point:new float[][]{{-512,-512},{512,-512},{512,512},{-512,512}})
             // A faint violet-black bounce separates black attacks from the floor, without exposing bedrock.
-            b.vertex(pose.last().pose(),point[0],y,point[1]).color(22,18,26,255).endVertex();
+            b.vertex(pose.last().pose(),point[0],y,point[1]).color((int)(22*brightness),(int)(18*brightness),(int)(26*brightness),255).endVertex();
         BufferUploader.drawWithShader(b.end());
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
     }
 
-    private static void sky(PoseStack pose) {
+    public static void sky(PoseStack pose) {
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);

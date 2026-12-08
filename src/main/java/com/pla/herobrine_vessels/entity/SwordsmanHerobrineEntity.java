@@ -85,6 +85,7 @@ public class SwordsmanHerobrineEntity extends VesselBossMob {
         }
 
         super.tick();
+        if (isRealmActivation()) return;
         if (!this.level().isClientSide()) {
             if (this.tickCount % 20 == 0) {
                 ItemStack itemStack = this.getMainHandItem();

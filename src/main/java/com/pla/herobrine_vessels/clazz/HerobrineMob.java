@@ -1,5 +1,11 @@
 package com.pla.herobrine_vessels.clazz;
 import com.pla.herobrine_vessels.world.RealmProgression;
+import com.pla.herobrine_vessels.world.ElitePhaseTransition;
+import com.pla.annoyinglib.rig.RigAnimationSpecs;
+import com.pla.annoyinglib.speech.MobSpeech;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.herobrine_vessels.entity.goal.FollowInvasionLeaderGoal;
 
@@ -112,13 +118,174 @@ import static com.pla.herobrine_vessels.util.HerobrinePortalUtil.*;
 
 public class HerobrineMob extends Monster implements ForceTickEntity, BurstProtectEntity, CombatVoiceLineEntity, LockableRigAttackAnimation, RigStunEscapeEntity, DangerousReaction {
     @Override public void playCombatVoice(Mob self, SoundEvent sound) {
+        if (isRealmActivation()) return;
         if (!HerobrineSpeech.vesselVoice(this, sound, .5F, 1)) {
             CombatVoiceLineEntity.super.playCombatVoice(self, sound);
         }
     }
 
     @Override public void playSound(SoundEvent sound, float volume, float pitch) {
+        if (isRealmActivation()) return;
         if (!HerobrineSpeech.vesselVoice(this, sound, volume, pitch)) super.playSound(sound, volume, pitch);
+    }
+
+    private static final EntityDataAccessor<Long> ELITE_PHASE_START = SynchedEntityData.defineId(HerobrineMob.class, EntityDataSerializers.LONG);
+    public static final int REALM_ACTIVATION_TICKS = 60;
+    private static final EntityDataAccessor<Long> REALM_ACTIVATION_START = SynchedEntityData.defineId(HerobrineMob.class, EntityDataSerializers.LONG);
+    private boolean realmActivationPriorNoAi, realmActivationPriorNoGravity, realmActivationPriorSilent;
+    public static final int ELITE_PHASE_RETRACT_TICKS = 40;
+    public static final int ELITE_PHASE_TOTAL_TICKS = RigAnimationSpecs.ELITE_PHASE_SCENE_TICKS + ELITE_PHASE_RETRACT_TICKS;
+    private boolean elitePhaseUsed, elitePhaseHealed;
+    private boolean elitePhasePriorNoAi, elitePhasePriorNoGravity, elitePhaseVoiceStarted;
+    private double elitePhaseBaseY;
+    private int elitePhaseLandingTicks;
+    private double elitePhaseLandingSpeed;
+
+    @Override protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(ELITE_PHASE_START, -1L);
+        entityData.define(REALM_ACTIVATION_START, -1L);
+    }
+
+    public boolean isRealmActivation() { return entityData.get(REALM_ACTIVATION_START) >= 0; }
+    public int realmActivationElapsed() {
+        return isRealmActivation() ? (int)Math.max(0, level().getGameTime() - entityData.get(REALM_ACTIVATION_START)) : 0;
+    }
+    /** Only RealmProgression's prepared second-form guardians call this; it is not a cinematic. */
+    public void beginRealmActivation() {
+        if (!(level() instanceof ServerLevel server) || !isAlive() || isRealmActivation()
+                || !getPersistentData().getBoolean("RealmSecondFormEquipped")
+                || getPersistentData().getBoolean("RealmActivationUsed")) return;
+        RigStunController.clear(this);
+        realmActivationPriorNoAi = isNoAi(); realmActivationPriorNoGravity = isNoGravity();
+        realmActivationPriorSilent = isSilent();
+        getPersistentData().putBoolean("RealmActivationUsed", true);
+        elitePhaseUsed = true;
+        entityData.set(REALM_ACTIVATION_START, server.getGameTime());
+        getNavigation().stop(); setDeltaMovement(Vec3.ZERO);
+        setNoAi(true); setNoGravity(true); setSilent(true);
+        RigAnimationController.beginChoreographyPose(this, RigAnimationId.ELITE_PHASE_WORLD, REALM_ACTIVATION_TICKS);
+    }
+    private void tickRealmActivation() {
+        if (!isAlive() || realmActivationElapsed() >= REALM_ACTIVATION_TICKS) {
+            RigAnimationController.endChoreographyPose(this);
+            RigAnimationController.stop(this, RigAnimationId.ELITE_PHASE_WORLD);
+            entityData.set(REALM_ACTIVATION_START, -1L);
+            setNoAi(realmActivationPriorNoAi); setNoGravity(realmActivationPriorNoGravity);
+            setSilent(realmActivationPriorSilent);
+            return;
+        }
+        if (!RigAnimationController.hasChoreographyPose(this))
+            RigAnimationController.beginChoreographyPose(this, RigAnimationId.ELITE_PHASE_WORLD,
+                    REALM_ACTIVATION_TICKS - realmActivationElapsed());
+        getNavigation().stop(); setDeltaMovement(Vec3.ZERO); fallDistance = 0;
+        setNoAi(true); setNoGravity(true); setSilent(true);
+    }
+
+    public boolean isElitePhaseTransition() { return entityData.get(ELITE_PHASE_START) >= 0; }
+    public int elitePhaseElapsed() {
+        return isElitePhaseTransition() ? (int)Math.max(0, level().getGameTime() - entityData.get(ELITE_PHASE_START)) : 0;
+    }
+    public boolean hasUsedElitePhase() { return elitePhaseUsed; }
+    private boolean canBeginElitePhase() {
+        return !elitePhaseUsed && !sacrificing && getState() < 2 && isAlive()
+                && (this instanceof AegisHerobrineEntity || this instanceof SledgehammerHerobrineEntity
+                || this instanceof SwordsmanHerobrineEntity || this instanceof ReaperHerobrineEntity
+                || this instanceof GlaiveHerobrineEntity || this instanceof NullEntity || this instanceof ShadowHerobrineEntity);
+    }
+
+    private void beginElitePhase(ServerLevel server) {
+        if (!canBeginElitePhase()) return;
+        elitePhaseUsed = true;
+        // Capture the mob's real AI policy, not a temporary NoAI lock from the triggering hit's stun.
+        RigStunController.clear(this);
+        cleanupEliteHelpers(server);
+        if (this instanceof ShadowHerobrineEntity shadow) shadow.clearDarkOb();
+        if (this instanceof NullEntity nullActor) nullActor.setSpinningToAllWeaponsAvailableFor5seconds();
+        elitePhasePriorNoAi = isNoAi(); elitePhasePriorNoGravity = isNoGravity();
+        elitePhaseVoiceStarted = false; elitePhaseHealed = false; elitePhaseBaseY = getY();
+        entityData.set(ELITE_PHASE_START, server.getGameTime());
+        sacrificing = true; healing = false;
+        sacrificingAnimationCooldown = ELITE_PHASE_TOTAL_TICKS;
+        getNavigation().stop(); setDeltaMovement(Vec3.ZERO); setNoAi(true); setNoGravity(true);
+        if (!(this instanceof NullEntity)) {
+            setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        }
+        RigAnimationController.beginChoreographyPose(this, RigAnimationId.ELITE_PHASE_WORLD, ELITE_PHASE_TOTAL_TICKS);
+        ElitePhaseTransition.start(this);
+    }
+
+    private Entity[] eliteHelpers(ServerLevel server) {
+        UUID[] ids = { firstPossessedHerobrineUuid, secondPossessedHerobrineUuid,
+                thirdPossessedHerobrineUuid, fourthPossessedHerobrineUuid };
+        Entity[] result = new Entity[4];
+        for (int i = 0; i < 4; i++) if (ids[i] != null) result[i] = server.getEntity(ids[i]);
+        return result;
+    }
+
+    private void cleanupEliteHelpers(ServerLevel server) {
+        for (Entity helper : eliteHelpers(server)) if (helper instanceof LowShadowHerobrineCloneEntity low) {
+            low.setSacrificing(false); low.setHealing(false); low.setAutoKill(true); low.discard();
+        }
+        firstPossessedHerobrine = secondPossessedHerobrine = thirdPossessedHerobrine = fourthPossessedHerobrine = null;
+        firstPossessedHerobrineUuid = secondPossessedHerobrineUuid = thirdPossessedHerobrineUuid = fourthPossessedHerobrineUuid = null;
+    }
+
+    private void tickElitePhase(ServerLevel server) {
+        if (!isAlive()) { RigAnimationController.endChoreographyPose(this); cleanupEliteHelpers(server); return; }
+        int elapsed = elitePhaseElapsed();
+        sacrificingAnimationCooldown = Math.max(1, ELITE_PHASE_TOTAL_TICKS - elapsed);
+        if (elapsed < ELITE_PHASE_TOTAL_TICKS && !RigAnimationController.hasChoreographyPose(this))
+            RigAnimationController.beginChoreographyPose(this, RigAnimationId.ELITE_PHASE_WORLD, sacrificingAnimationCooldown);
+        getNavigation().stop(); setDeltaMovement(Vec3.ZERO); setNoAi(true); setNoGravity(true);
+        // Helpers exist only in the viewer's spirit realm. Clean legacy active-save helpers once.
+        if (firstPossessedHerobrineUuid != null || secondPossessedHerobrineUuid != null
+                || thirdPossessedHerobrineUuid != null || fourthPossessedHerobrineUuid != null) cleanupEliteHelpers(server);
+        double rise = Math.min(1, elapsed / 45.0);
+        rise = rise * rise * (3 - 2 * rise);
+        double dy = elitePhaseBaseY + rise - getY();
+        if (dy > 0) move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0, Math.min(.08, dy), 0));
+        fallDistance = 0;
+        if (!elitePhaseVoiceStarted && elapsed >= RigAnimationSpecs.ELITE_PHASE_APPROACH_TICKS) {
+            elitePhaseVoiceStarted = true;
+        MobSpeech.play(this, ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "elite_phase/caster"),
+                HerobrineVesselsModSounds.ELITE_FORM_TRANSFORM.getId(), RigAnimationSpecs.ELITE_PHASE_SPEECH_TICKS,
+                AnnoyingLibConfig.TURN_ON_NPC_VOICE.get() ? 1F : 0F, 1F);
+        }
+        if (elapsed >= RigAnimationSpecs.ELITE_PHASE_SCENE_TICKS && !elitePhaseHealed) {
+            setHealth(getMaxHealth()); elitePhaseHealed = true;
+        }
+        if (elapsed >= ELITE_PHASE_TOTAL_TICKS) {
+            // Equipment/state release is independent of helper survival or any viewer's camera.
+            RigAnimationController.endChoreographyPose(this);
+            recoverAfterSacrificing();
+            RigAnimationController.stop(this, RigAnimationId.ELITE_PHASE_WORLD);
+            entityData.set(ELITE_PHASE_START, -1L);
+            setNoGravity(elitePhasePriorNoGravity);
+            cleanupEliteHelpers(server);
+            elitePhaseLandingTicks = RigAnimationSpecs.get(RigAnimationId.LANDING).durationTicks();
+            elitePhaseLandingSpeed = 0;
+        }
+    }
+
+    private void tickElitePhaseLanding() {
+        if (elitePhaseLandingTicks <= 0) return;
+        if (!isAlive() || isPassenger() || RigStunController.currentAnimation(this) != RigAnimationId.LANDING) {
+            elitePhaseLandingTicks = 0;
+            return;
+        }
+        elitePhaseLandingTicks--;
+        double remaining = getY() - elitePhaseBaseY;
+        if (remaining <= 0) { elitePhaseLandingTicks = 0; return; }
+        // LANDING locks AI, which also stops normal mob travel. Move the raised body down
+        // during that pose, with collision, without releasing combat AI or changing gravity policy.
+        elitePhaseLandingSpeed = (elitePhaseLandingSpeed + .08) * .98;
+        move(net.minecraft.world.entity.MoverType.SELF,
+                new Vec3(0, -Math.min(remaining, elitePhaseLandingSpeed), 0));
+        setDeltaMovement(Vec3.ZERO);
+        fallDistance = 0;
+        if (verticalCollisionBelow) elitePhaseLandingTicks = 0;
     }
 
     private boolean renderPortal = false;
@@ -666,14 +833,14 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
 
     public boolean hurt(@NotNull DamageSource damageSource, float f) {
-        if (!damageSource.is(DamageTypes.GENERIC_KILL) && (this.getPersistentData().getBoolean(NBT_RISING) || this.getPersistentData().getBoolean(NBT_SINKING) || this.sacrificing)) {
+        if (!damageSource.is(DamageTypes.GENERIC_KILL) && !(isElitePhaseTransition() && damageSource.is(DamageTypes.FELL_OUT_OF_WORLD)) && (this.getPersistentData().getBoolean(NBT_RISING) || this.getPersistentData().getBoolean(NBT_SINKING) || this.sacrificing || isRealmActivation())) {
             if (this.level() instanceof ServerLevel serverLevel) {
                 CommonUtil.damageBlocked(damageSource, this, serverLevel);
             }
             return false;
         }
         boolean result = super.hurt(damageSource, f);
-        if (result) {
+        if (result && !isElitePhaseTransition()) {
             this.sayHurtSound(this, damageSource);
         }
         return result;
@@ -761,19 +928,12 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         }
         f1 = ForgeHooks.onLivingDamage(this, pDamageSource, f1);
         f1 = this.applyBurstProtection(this, pDamageSource, f1);
-        if (this.level() instanceof ServerLevel serverLevel
-                && this.getState() < 2
-                && (this instanceof AegisHerobrineEntity
-                || this instanceof SledgehammerHerobrineEntity
-                || this instanceof SwordsmanHerobrineEntity
-                || this instanceof ReaperHerobrineEntity
-                || this instanceof GlaiveHerobrineEntity
-                || this instanceof NullEntity
-                || this instanceof ShadowHerobrineEntity)
-                && (this.getHealth() - f1) <= 1.0F) {
-            this.setHealth(1.0F);
-            this.sacrificing = true;
-            this.triggerSecondForm(serverLevel);
+        if (f1 > 0 && level() instanceof ServerLevel serverLevel && canBeginElitePhase()
+                && getHealth() - f1 <= getMaxHealth() * .5F) {
+            getCombatTracker().recordDamage(pDamageSource, f1);
+            setHealth(Math.max(1F, getHealth() - f1));
+            gameEvent(GameEvent.ENTITY_DAMAGE);
+            beginElitePhase(serverLevel);
             return;
         }
         if (f1 <= 0.0F) {
@@ -814,6 +974,17 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         healing = pCompound.getBoolean("Healing");
         sacrificingAnimationCooldown = pCompound.getInt("SacrificingAnimationCooldown");
         state = pCompound.getInt("State");
+        elitePhaseUsed = pCompound.getBoolean("ElitePhaseUsed") || state == 2 || sacrificing;
+        entityData.set(ELITE_PHASE_START, pCompound.contains("ElitePhaseStart") ? pCompound.getLong("ElitePhaseStart") : -1L);
+        elitePhasePriorNoAi = pCompound.getBoolean("ElitePhasePriorNoAi");
+        elitePhasePriorNoGravity = pCompound.getBoolean("ElitePhasePriorNoGravity");
+        elitePhaseVoiceStarted = pCompound.getBoolean("ElitePhaseVoiceStarted");
+        elitePhaseHealed = pCompound.getBoolean("ElitePhaseHealed");
+        entityData.set(REALM_ACTIVATION_START, pCompound.contains("RealmActivationStart") ? pCompound.getLong("RealmActivationStart") : -1L);
+        realmActivationPriorNoAi = pCompound.getBoolean("RealmActivationPriorNoAi");
+        realmActivationPriorNoGravity = pCompound.getBoolean("RealmActivationPriorNoGravity");
+        realmActivationPriorSilent = pCompound.getBoolean("RealmActivationPriorSilent");
+        elitePhaseBaseY = pCompound.contains("ElitePhaseBaseY") ? pCompound.getDouble("ElitePhaseBaseY") : getY();
         secondFormHitLeft = Math.max(0,pCompound.getInt("SecondFormHitLeft"));
         if (pCompound.contains("SecondFormCooldown")) secondFormCooldown = Math.max(0,pCompound.getInt("SecondFormCooldown"));
         healingCooldown = pCompound.getInt("HealingCooldown");
@@ -863,6 +1034,17 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         pCompound.putBoolean("Healing", healing);
         pCompound.putInt("SacrificingAnimationCooldown", sacrificingAnimationCooldown);
         pCompound.putInt("State", state);
+        pCompound.putBoolean("ElitePhaseUsed", elitePhaseUsed);
+        pCompound.putLong("ElitePhaseStart", entityData.get(ELITE_PHASE_START));
+        pCompound.putBoolean("ElitePhasePriorNoAi", elitePhasePriorNoAi);
+        pCompound.putBoolean("ElitePhasePriorNoGravity", elitePhasePriorNoGravity);
+        pCompound.putBoolean("ElitePhaseVoiceStarted", elitePhaseVoiceStarted);
+        pCompound.putBoolean("ElitePhaseHealed", elitePhaseHealed);
+        pCompound.putDouble("ElitePhaseBaseY", elitePhaseBaseY);
+        pCompound.putLong("RealmActivationStart", entityData.get(REALM_ACTIVATION_START));
+        pCompound.putBoolean("RealmActivationPriorNoAi", realmActivationPriorNoAi);
+        pCompound.putBoolean("RealmActivationPriorNoGravity", realmActivationPriorNoGravity);
+        pCompound.putBoolean("RealmActivationPriorSilent", realmActivationPriorSilent);
         pCompound.putInt("SecondFormHitLeft", secondFormHitLeft);
         pCompound.putInt("SecondFormCooldown", secondFormCooldown);
         pCompound.putInt("HealingCooldown", healingCooldown);
@@ -965,9 +1147,10 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         RigAnimationController.stop(this, RigAnimationId.HEROBRINE_STAGE_CHANGE);
         this.sacrificing = false;
         this.sacrificingAnimationCooldown = 0;
-        this.setNoAi(false);
+        // Landing captures this policy before applying its brief lock; restore it after the pose.
+        this.setNoAi(isElitePhaseTransition() ? elitePhasePriorNoAi : false);
         this.removeAllEffects();
-        playFallAnimation();
+        if (!isRealmActivation()) playFallAnimation();
         if (this instanceof AegisHerobrineEntity) {
             if (AnnoyingLibConfig.TURN_ON_NPC_VOICE.get()) {
                 this.playSound(HerobrineVesselsModSounds.ELITE_HEROBRINE_SAY_SECOND_FORM_RELEASE.get(), 0.5F, 1.0F);
@@ -1073,7 +1256,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         this.state = 2;
     }
 
-    /** Realm guardians arrive already released, without sacrifice, transformation or extra healers. */
+    /** Equip the permanent second form; the God-fight caller adds its separate silent activation. */
     public void enterRealmSecondForm() {
         this.setState(2);
         this.setNeverRecall(true);
@@ -1149,11 +1332,21 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     @Override
     public void tick() {
         boolean shrineIntro = ShrineIntro.tick(this);
+        if (isElitePhaseTransition() || isRealmActivation()) setDeltaMovement(Vec3.ZERO);
         super.tick();
         if (shrineIntro) {
             ShrineIntro.faceCamera(this);
             return;
         }
+        if (isRealmActivation()) {
+            if (!level().isClientSide) tickRealmActivation();
+            return;
+        }
+        if (level() instanceof ServerLevel phaseServer) {
+            tickElitePhaseLanding();
+            if (canBeginElitePhase() && getHealth() <= getMaxHealth() * .5F) beginElitePhase(phaseServer);
+            if (isElitePhaseTransition()) { tickElitePhase(phaseServer); return; }
+        } else if (isElitePhaseTransition()) return;
         if (this.escapeHoleGoal != null) this.escapeHoleGoal.recoverAfterLoad();
         if (this.escapeHoleGoal != null && this.escapeHoleGoal.shouldForceCancel()) {
             this.escapeHoleGoal.forceCancel();
@@ -1519,6 +1712,10 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     @Override
     public void remove(@NotNull RemovalReason reason) {
         if (this.escapeHoleGoal != null) this.escapeHoleGoal.forceCancel();
+        if ((isElitePhaseTransition() || isRealmActivation()) && level() instanceof ServerLevel phaseServer
+                && (reason == RemovalReason.KILLED || reason == RemovalReason.DISCARDED)) {
+            RigAnimationController.endChoreographyPose(this); cleanupEliteHelpers(phaseServer);
+        }
         super.remove(reason);
         if (!level().isClientSide && level() instanceof ServerLevel serverLevel &&
                 (reason == RemovalReason.KILLED || reason == RemovalReason.DISCARDED)) {
