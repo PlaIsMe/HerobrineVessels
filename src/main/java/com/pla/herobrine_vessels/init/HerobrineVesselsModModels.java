@@ -2,7 +2,7 @@ package com.pla.herobrine_vessels.init;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.client.model.ModelAvWarden;
-import com.pla.herobrine_vessels.client.model.ModelDragonMeteorite;
+import com.pla.herobrine_vessels.client.model.ModelHerobrineMeteorite;
 import com.pla.herobrine_vessels.client.model.ModelHerobrineDragon;
 import com.pla.herobrine_vessels.client.model.ModelHerobrineObsidianDiamondChestplate;
 import com.pla.herobrine_vessels.client.model.ModelHerobrineObsidianDiamondHelmet;
@@ -27,7 +27,7 @@ public class HerobrineVesselsModModels {
         registerlayerdefinitions.registerLayerDefinition(ModelAvWarden.LAYER_LOCATION, ModelAvWarden::createBodyLayer);
 
         registerlayerdefinitions.registerLayerDefinition(ModelHerobrineDragon.LAYER_LOCATION, ModelHerobrineDragon::createBodyLayer);
-        registerlayerdefinitions.registerLayerDefinition(ModelDragonMeteorite.LAYER_LOCATION, ModelDragonMeteorite::createBodyLayer);
+        registerlayerdefinitions.registerLayerDefinition(ModelHerobrineMeteorite.LAYER_LOCATION, ModelHerobrineMeteorite::createBodyLayer);
 
     }
 }

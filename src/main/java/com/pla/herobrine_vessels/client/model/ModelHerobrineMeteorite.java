@@ -17,12 +17,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.NotNull;
 
-public class ModelDragonMeteorite<T extends Entity> extends EntityModel<T> {
+public class ModelHerobrineMeteorite<T extends Entity> extends EntityModel<T> {
 
-    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "modeldragonmeteorite"), "main");
+    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "modelherobrinemeteorite"), "main");
     public final ModelPart bone;
 
-    public ModelDragonMeteorite(ModelPart modelpart) {
+    public ModelHerobrineMeteorite(ModelPart modelpart) {
         this.bone = modelpart.getChild("bone");
     }
 

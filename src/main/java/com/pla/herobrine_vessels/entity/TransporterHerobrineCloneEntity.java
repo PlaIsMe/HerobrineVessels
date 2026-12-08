@@ -17,7 +17,6 @@ import com.pla.annoyinglib.rig.RigAnimationController;
 import com.pla.annoyinglib.rig.RigAnimationId;
 import com.pla.annoyinglib.rig.RigAnimationSpecs;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineMobData;
-import com.pla.annoyinglib.util.CommonUtil;
 import com.pla.herobrine_vessels.util.HerobrinePortalUtil;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
 import com.pla.annoyinglib.util.ProgressionUtil;
@@ -261,10 +260,6 @@ public class TransporterHerobrineCloneEntity extends HerobrineMob implements Her
             this.startLegacyEscape();
         }
         this.tickEscape();
-        if (this.escapeTiming >= 0) {
-            CommonUtil.stunImmunity(this, 3, 3);
-            return;
-        }
     }
 
     private boolean shouldStartLegacyEscape() {

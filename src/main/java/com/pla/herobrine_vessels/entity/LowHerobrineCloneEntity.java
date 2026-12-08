@@ -434,10 +434,8 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
                     && possessedByEntity.isAlive()
                     && (!possessedByEntity.isSacrificing() || !possessedByEntity.isHealing())
                     && possessedByEntity.getSacrificingAnimationCooldown() == 0) {
-                if (possessedByEntity.isAvailableSlot()) {
-                    if (possessedByEntity.boundPossessed(this)) {
-                        this.bound = true;
-                    }
+                if (possessedByEntity.isAvailableSlot() && possessedByEntity.boundPossessed(this)) {
+                    this.bound = true;
                 }
             }
             if (possessedByEntity != null && !possessedByEntity.isAlive()) {
@@ -469,7 +467,6 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
                     autoKill = true;
                     this.kill();
                 }
-                CommonUtil.stunImmunity(this, 3, 3);
                 playHerobrineHealingAnimations();
                 if (this.tickCount % 140 == 0 && this.possessedByEntity.getHealth() < this.possessedByEntity.getMaxHealth() * 0.8) {
                     if (AnnoyingLibConfig.TURN_ON_NPC_VOICE.get()) {

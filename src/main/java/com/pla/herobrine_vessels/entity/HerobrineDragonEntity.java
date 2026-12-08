@@ -452,47 +452,7 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
         this.playSound(HerobrineVesselsModSounds.DRAGON_THUNDER_SHOOT_SOUND.get(), 2.0F, 1.0F);
     }
 
-    public void shootMeteoriteAtTarget(LivingEntity target) {
-        if (!(this.level() instanceof ServerLevel serverLevel)) return;
-        if (target == null || !target.isAlive()) return;
 
-        stopSummonRise();
-        this.breathHoverTarget = target;
-
-        Vec3 position = this.position();
-        if (this.onGround()) position = position.add(0.0, 10.0, 0.0);
-        this.breathHoverPos = position;
-
-        this.breathHoverTimeToLiveTicks = 20;
-
-        this.getNavigation().stop();
-
-        if (!this.isFlying() && this.canFly()) this.liftOff();
-        this.setFlying(true);
-        this.setNavigation(true);
-
-        Vec3 look = this.getLookAngle();
-        double baseForward = Math.max(1.0, this.getBbWidth() * 0.6);
-        double extraForward = 7.5 * this.getScale();
-        double heightOffset = -1.0 * this.getScale();
-        Vec3 spawnPos = this.getEyePosition()
-                .add(look.scale(baseForward + extraForward))
-                .add(0.0, heightOffset, 0.0);
-
-        DragonMeteoriteEntity dragonMeteoriteEntity = new DragonMeteoriteEntity(HerobrineVesselsModEntities.DRAGON_METEORITE.get(), serverLevel);
-        dragonMeteoriteEntity.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, 0F, 0F);
-        Vec3 aimPosition = new Vec3(target.getX(), target.getY(0.5D), target.getZ());
-        Vec3 portalAimPosition = HerobrineUtil.getProjectilePortalAim(this, target);
-        if (portalAimPosition != null) {
-            aimPosition = portalAimPosition;
-        }
-        dragonMeteoriteEntity.setPosToAim(aimPosition);
-        dragonMeteoriteEntity.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(this.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
-        dragonMeteoriteEntity.setOwner(this);
-        serverLevel.addFreshEntity(dragonMeteoriteEntity);
-
-        this.playSound(SoundEvents.ENDER_DRAGON_SHOOT, 2.0F, 1.0F);
-    }
 
     public void recallAndLand(boolean autoMount) {
         if (this.level().isClientSide()) return;
@@ -545,6 +505,7 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
     }
 
     private void checkCrystals() {
+        if (!isAlive() || deathTime > 0) return;
         if (this.getFirstPassenger() != null && this.getFirstPassenger() instanceof EndCrystal) {
             return;
         }
@@ -580,6 +541,11 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
     public void tick()
     {
         super.tick();
+        // A dead or removed dragon cannot heal or run recall/orbit/hover controllers.
+        if (isRemoved() || isDeadOrDying() || deathTime > 0) {
+            if (animator != null) animator.tick();
+            return;
+        }
         if (!this.level().isClientSide()) {
             if (this.specialAttackDescentTicks > 0) {
                 this.specialAttackDescentTicks--;
@@ -713,6 +679,7 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
     @Override
     public void travel(@NotNull Vec3 vec3)
     {
+        if (isRemoved() || isDeadOrDying() || deathTime > 0) return;
         if (isFlying())
         {
             if (isControlledByLocalInstance())
@@ -813,18 +780,20 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
         return !canFly() && super.causeFallDamage(pFallDistance, pMultiplier, pSource);
     }
 
+    public static final int DEATH_DURATION = 60;
+
     @Override
-    protected void tickDeath()
-    {
-        ejectPassengers();
-
+    protected void tickDeath() {
         setDeltaMovement(Vec3.ZERO);
-        setYRot(yRotO);
-        setYHeadRot(yHeadRotO);
+        setNoGravity(true);
+        setNoAi(true);
+        hurtTime = 0;
+        if (++deathTime >= DEATH_DURATION && !level().isClientSide) discard();
+    }
 
-        if (deathTime >= getMaxDeathTime()) remove(RemovalReason.KILLED);
-
-        deathTime++;
+    @Override
+    protected void dropAllDeathLoot(@NotNull DamageSource source) {
+        // Summoned dragons leave neither equipment/loot nor experience.
     }
 
     @Override
@@ -1055,25 +1024,15 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
         return getHealth() / getMaxHealth();
     }
 
-    public int getMaxDeathTime()
-    {
-        return 120;
-    }
-
     @Override
-    public void remove(@NotNull RemovalReason pReason) {
-        if (this.getFirstPassenger() instanceof EndCrystal endCrystal
-                && this.level() instanceof ServerLevel serverLevel) {
-            endCrystal.hurt(serverLevel.damageSources().generic(), 1.0F);
+    public void remove(@NotNull RemovalReason reason) {
+        // A crystal passenger must never veto the dragon's removal. Destroy the carrier's
+        // crystal without an explosion, but preserve passenger saves on chunk unload.
+        if (!level().isClientSide && reason.shouldDestroy()) {
+            for (Entity passenger : getPassengers()) if (passenger instanceof EndCrystal) passenger.discard();
         }
-        if (this.getFirstPassenger() != null && this.getFirstPassenger() instanceof EndCrystal) {
-            return;
-        }
-        if (this.nearestCrystal != null) {
-            this.nearestCrystal.setBeamTarget(null);
-        }
-
-        super.remove(pReason);
+        if (nearestCrystal != null && !level().isClientSide) nearestCrystal.setBeamTarget(null);
+        super.remove(reason);
     }
 
     @Override
@@ -1185,11 +1144,22 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
 
     @Override
     public void die(@NotNull DamageSource source) {
+        if (dead) return;
+        stopSummonRise();
+        breathHoverTimeToLiveTicks = 0;
+        recallActive = false;
+        getNavigation().stop();
+        setTarget(null);
+        if (nearestCrystal != null && !level().isClientSide) nearestCrystal.setBeamTarget(null);
+        nearestCrystal = null;
         if (this.level() instanceof ServerLevel) {
             if (this.summoner != null && this.summoner instanceof Player player && player.isAlive()) {
                 EnderSlayerScytheItem.onSummonedDragonDeath(player, this.getUUID());
             }
         }
+        setDeltaMovement(Vec3.ZERO);
+        setNoGravity(true);
+        setNoAi(true);
         super.die(source);
     }
 

@@ -107,40 +107,31 @@ public class EnderSlayerScytheItem extends SwordItem implements RigCombatProfile
         return dragon != null && dragon == player.getVehicle() && dragon.descendFromSpecialAttack(player);
     }
 
-    public static boolean commandMeteor(Player player) {
-        if (!VanillaWeaponAbilityUtil.abilitiesEnabled() || player.level().isClientSide()) return false;
-        if (!(player.getMainHandItem().getItem() instanceof EnderSlayerScytheItem)) return false;
+    @Override
+    public @NotNull InteractionResultHolder<ItemStack> use(@NotNull Level level, @NotNull Player player,
+                                                           @NotNull InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND || !VanillaWeaponAbilityUtil.abilitiesEnabled()) {
+            return InteractionResultHolder.pass(stack);
+        }
+        if (level.isClientSide()) {
+            return isDragonActive(stack) ? InteractionResultHolder.consume(stack) : InteractionResultHolder.pass(stack);
+        }
+
         HerobrineDragonEntity dragon = getTrackedDragon(player);
-        if (dragon == null || !VanillaWeaponAbilityUtil.isInternalCooldownReady(player, COMMAND_COOLDOWN_TAG)) return dragon != null;
-        LivingEntity target = findDragonCommandTarget(player, dragon, 48.0D);
-        if (target == null) return true;
-        dragon.shootMeteoriteAtTarget(target);
-        VanillaWeaponAbilityUtil.swingOffHand(player, VanillaWeaponAbilityUtil.BETTER_COMBAT_FIST_ATTACK);
-        VanillaWeaponAbilityUtil.damageHeldItem(player, InteractionHand.MAIN_HAND, 1);
-        VanillaWeaponAbilityUtil.setInternalCooldown(player, COMMAND_COOLDOWN_TAG, COMMAND_COOLDOWN_TICKS);
-        return true;
+        if (dragon == null) return InteractionResultHolder.pass(stack);
+        commandThunder(player, dragon);
+        return InteractionResultHolder.consume(stack);
     }
 
-    public static boolean commandThunder(Player player, @Nullable LivingEntity requestedTarget) {
-        if (!VanillaWeaponAbilityUtil.abilitiesEnabled() || player.level().isClientSide()) return false;
-        if (!(player.getMainHandItem().getItem() instanceof EnderSlayerScytheItem)) return false;
-        HerobrineDragonEntity dragon = getTrackedDragon(player);
-        if (dragon == null) return false;
-        if (!VanillaWeaponAbilityUtil.isInternalCooldownReady(player, COMMAND_COOLDOWN_TAG)) return true;
-        LivingEntity target = isValidDragonCommandTarget(player, dragon, requestedTarget) ? requestedTarget : findDragonCommandTarget(player, dragon, 48.0D);
-        if (target == null) return true;
+    private static void commandThunder(Player player, HerobrineDragonEntity dragon) {
+        if (!VanillaWeaponAbilityUtil.isInternalCooldownReady(player, COMMAND_COOLDOWN_TAG)) return;
+        LivingEntity target = findDragonCommandTarget(player, dragon, 48.0D);
+        if (target == null) return;
         dragon.shootThunderBreathAtTarget(target);
         VanillaWeaponAbilityUtil.swingOffHand(player, VanillaWeaponAbilityUtil.BETTER_COMBAT_FIST_ATTACK);
         VanillaWeaponAbilityUtil.damageHeldItem(player, InteractionHand.MAIN_HAND, 1);
         VanillaWeaponAbilityUtil.setInternalCooldown(player, COMMAND_COOLDOWN_TAG, COMMAND_COOLDOWN_TICKS);
-        return true;
-    }
-
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (hand == InteractionHand.MAIN_HAND && commandMeteor(player)) return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-        return InteractionResultHolder.pass(stack);
     }
 
     @Override
@@ -239,7 +230,7 @@ public class EnderSlayerScytheItem extends SwordItem implements RigCombatProfile
         VanillaWeaponAbilityUtil.clearInternalCooldown(player, COMMAND_COOLDOWN_TAG);
     }
 
-    public static boolean isDragonActive(ItemStack stack) {
+    private static boolean isDragonActive(ItemStack stack) {
         return stack.hasTag() && stack.getTag() != null && stack.getTag().getBoolean(ACTIVE_SCYTHE_TAG);
     }
 

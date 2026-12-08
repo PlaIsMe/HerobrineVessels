@@ -460,10 +460,8 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
                     && possessedByEntity.isAlive()
                     && (!possessedByEntity.isSacrificing() || !possessedByEntity.isHealing())
                     && possessedByEntity.getSacrificingAnimationCooldown() == 0) {
-                if (possessedByEntity.isAvailableSlot()) {
-                    if (possessedByEntity.boundPossessed(this)) {
-                        this.bound = true;
-                    }
+                if (possessedByEntity.isAvailableSlot() && possessedByEntity.boundPossessed(this)) {
+                    this.bound = true;
                 }
             }
             if (possessedByEntity != null && !possessedByEntity.isAlive()) {
@@ -496,7 +494,6 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
                     autoKill = true;
                     this.kill();
                 }
-                CommonUtil.stunImmunity(this, 3, 3);
                 playAssistanceOrSacrificingAnimation();
                 if (this.possessedByEntity != null && !this.possessedByEntity.isElitePhaseTransition() && this.tickCount % 140 == 0 && this.possessedByEntity.getHealth() < this.possessedByEntity.getMaxHealth() * 0.8) {
                     this.playSound(HerobrineVesselsModSounds.HEROBRINE_UNDERSTOOD.get(), 0.5F, 1.0F);
@@ -554,7 +551,6 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
                     this.kill();
                 }
 
-                CommonUtil.stunImmunity(this,3,3);
                 playLowCloneEscapeAnimation();
             }
         }
@@ -608,10 +604,6 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
                 translation.y,
                 sinYaw * translation.x + cosYaw * translation.z
         );
-    }
-
-    public void baseTick() {
-        super.baseTick();
     }
 
     public static boolean canSpawn(EntityType<LowShadowHerobrineCloneEntity> entityType, ServerLevelAccessor level, MobSpawnType spawnType, BlockPos position, RandomSource random) {

@@ -10,7 +10,6 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 import javax.annotation.Nullable;
 
 import com.pla.annoyinglib.init.*;
-import com.pla.annoyinglib.util.CommonUtil;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
 import com.pla.annoyinglib.util.TeamUtil;
 import com.pla.annoyinglib.rig.RigStunnableEntity;
@@ -82,7 +81,6 @@ public class InfectedTheMostMoistBurrit0Entity extends PathfinderMob implements 
             this.initialSpawn = true;
         }
         this.addEffect(new MobEffectInstance(HerobrineVesselsModMobEffects.HEROBRINE.get(), 2, 0, false, false));
-        CommonUtil.stunImmunity(this, 2, 0);
     }
 
     @Override

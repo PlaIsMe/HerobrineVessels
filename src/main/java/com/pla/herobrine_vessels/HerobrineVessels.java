@@ -40,7 +40,7 @@ public class HerobrineVessels
     public static final String MOD_ID = "herobrine_vessels";
     public static final Logger LOGGER = LogUtils.getLogger();
     public static final SimpleChannel PACKET_HANDLER = NetworkRegistry
-            .newSimpleChannel(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "main"), () -> "24", "24"::equals, "24"::equals);
+            .newSimpleChannel(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "main"), () -> "26", "26"::equals, "26"::equals);
     private static int messageID = 0;
 
     public HerobrineVessels(FMLJavaModLoadingContext context) {

@@ -4,7 +4,6 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModMobEffects;
 
 import com.pla.herobrine_vessels.clazz.FakePlayer;
-import com.pla.annoyinglib.util.CommonUtil;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
 import com.pla.annoyinglib.util.TeamUtil;
 import net.minecraft.nbt.CompoundTag;
@@ -75,7 +74,6 @@ public class InfectedPlayerNpcEntity extends FakePlayer {
         super.tick();
         if (!this.level().isClientSide()) {
             this.addEffect(new MobEffectInstance(HerobrineVesselsModMobEffects.HEROBRINE.get(), 2, 0, false, false));
-            CommonUtil.stunImmunity(this, 2, 0);
         }
     }
 

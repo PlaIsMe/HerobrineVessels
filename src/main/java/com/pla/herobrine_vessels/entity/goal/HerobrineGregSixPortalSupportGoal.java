@@ -30,7 +30,7 @@ public class HerobrineGregSixPortalSupportGoal extends AbstractHerobrinePortalAc
 
         LivingEntity support = this.greg.findGregFollowSupportHerobrine();
         if (!(support instanceof SwordsmanHerobrineEntity swordsman)) return false;
-        if (swordsman.getState() != 2) return false;
+        if (swordsman.getState() != 1) return false;
 
         this.swordsman = swordsman;
         return true;
@@ -39,7 +39,7 @@ public class HerobrineGregSixPortalSupportGoal extends AbstractHerobrinePortalAc
     @Override
     protected void performAction() {
         if (this.swordsman == null || !this.swordsman.isAlive() || this.swordsman.isRemoved()) return;
-        if (this.swordsman.getState() != 2) return;
+        if (this.swordsman.getState() != 1) return;
         if (!(this.greg.level() instanceof ServerLevel serverLevel)) return;
 
         this.swordsman.setGregUUID(this.greg.getUUID());

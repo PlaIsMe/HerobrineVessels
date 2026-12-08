@@ -193,7 +193,7 @@ public class NullWeapon extends Monster implements ForceTickEntity, RigStunnable
     public void release(@Nullable LivingEntity target) {
         LivingEntity releaseTarget = this.isValidReleaseTarget(target) ? target : this.findReleaseTarget();
         this.setReleaseTarget(releaseTarget);
-        this.releaseCooldown = this.nullEntity != null && this.nullEntity.getState() >= 2 ? -1 : 300 + this.getRandom().nextInt(301);
+        this.releaseCooldown = this.nullEntity != null && this.nullEntity.getState() == 1 ? -1 : 300 + this.getRandom().nextInt(301);
         this.weaponAttackCooldown = 0;
         this.released = true;
         this.spinfor5seconds();

@@ -628,7 +628,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
 
     private void tickMeteorRain(ServerLevel level) {
         if (meteorsRemaining <= 0 || meteorTarget == null || eventAge % 4 != 0) return;
-        long active = level.getEntitiesOfClass(DragonMeteoriteEntity.class, getBoundingBox().inflate(160),
+        long active = level.getEntitiesOfClass(HerobrineMeteoriteEntity.class, getBoundingBox().inflate(160),
                 meteor -> meteor.getPersistentData().hasUUID("GodMeteorOwner")
                         && meteor.getPersistentData().getUUID("GodMeteorOwner").equals(getUUID())).size();
         for (int i = 0; i < 2 && meteorsRemaining > 0 && active < 12; i++, active++) {
@@ -637,7 +637,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
                     40 + random.nextDouble() * 24, (random.nextDouble() - 0.5) * 32);
             from = new Vec3(from.x, Math.min(level.getMaxBuildHeight() - 2, from.y), from.z);
             if (!level.hasChunkAt(BlockPos.containing(from)) || !level.getWorldBorder().isWithinBounds(BlockPos.containing(from))) { meteorsRemaining--; continue; }
-            DragonMeteoriteEntity meteor = HerobrineVesselsModEntities.DRAGON_METEORITE.get().create(level);
+            HerobrineMeteoriteEntity meteor = HerobrineVesselsModEntities.HEROBRINE_METEORITE.get().create(level);
             if (meteor == null) break;
             meteor.moveTo(from.x, from.y, from.z, 0, 0);
             meteor.setPosToAim(aim);

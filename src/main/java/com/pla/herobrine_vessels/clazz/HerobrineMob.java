@@ -25,7 +25,6 @@ import com.pla.herobrine_vessels.entity.EliteHerobrineKnockedEntity;
 import com.pla.herobrine_vessels.entity.GlaiveHerobrineEntity;
 import com.pla.herobrine_vessels.entity.Herobrine7Entity;
 import com.pla.herobrine_vessels.entity.HerobrineCloneEntity;
-import com.pla.herobrine_vessels.entity.HerobrineGregEntity;
 import com.pla.herobrine_vessels.entity.LowHerobrineCloneEntity;
 import com.pla.herobrine_vessels.entity.LowShadowHerobrineCloneEntity;
 import com.pla.herobrine_vessels.entity.NullEntity;
@@ -49,6 +48,7 @@ import com.pla.herobrine_vessels.blockentity.ObsidianBlockEntity;
 import com.pla.herobrine_vessels.blockentity.ShadowObsidianBlockEntity;
 import com.pla.annoyinglib.entity.*;
 import com.pla.herobrine_vessels.entity.goal.HerobrineHealingGoal;
+import com.pla.herobrine_vessels.entity.goal.HerobrineDodgeGoal;
 import com.pla.herobrine_vessels.entity.goal.HerobrineEscapeHoleGoal;
 import com.pla.annoyinglib.entity.goal.RetargetCloserThreatGoal;
 import com.pla.annoyinglib.entity.goal.RollItemGoal;
@@ -58,12 +58,10 @@ import com.pla.annoyinglib.rig.RigAnimationController;
 import com.pla.annoyinglib.rig.RigAnimationId;
 import com.pla.annoyinglib.rig.RigStunEscapeEntity;
 import com.pla.annoyinglib.rig.RigStunController;
-import com.pla.herobrine_vessels.network.ClientboundHerobrineAssistanceFx;
 import com.pla.herobrine_vessels.network.ClientboundHerobrinePortalFx;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineMobData;
 import com.pla.annoyinglib.task.DelayedTask;
 import com.pla.annoyinglib.util.*;
-import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -87,7 +85,6 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -130,6 +127,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
 
     private static final EntityDataAccessor<Long> ELITE_PHASE_START = SynchedEntityData.defineId(HerobrineMob.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Integer> COMBAT_FORM = SynchedEntityData.defineId(HerobrineMob.class, EntityDataSerializers.INT);
     public static final int REALM_ACTIVATION_TICKS = 60;
     private static final EntityDataAccessor<Long> REALM_ACTIVATION_START = SynchedEntityData.defineId(HerobrineMob.class, EntityDataSerializers.LONG);
     private boolean realmActivationPriorNoAi, realmActivationPriorNoGravity, realmActivationPriorSilent;
@@ -144,6 +142,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     @Override protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(ELITE_PHASE_START, -1L);
+        entityData.define(COMBAT_FORM, 0);
         entityData.define(REALM_ACTIVATION_START, -1L);
     }
 
@@ -188,7 +187,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
     public boolean hasUsedElitePhase() { return elitePhaseUsed; }
     private boolean canBeginElitePhase() {
-        return !elitePhaseUsed && !sacrificing && getState() < 2 && isAlive()
+        return !elitePhaseUsed && !sacrificing && getState() == 0 && isAlive()
                 && (this instanceof AegisHerobrineEntity || this instanceof SledgehammerHerobrineEntity
                 || this instanceof SwordsmanHerobrineEntity || this instanceof ReaperHerobrineEntity
                 || this instanceof GlaiveHerobrineEntity || this instanceof NullEntity || this instanceof ShadowHerobrineEntity);
@@ -216,20 +215,15 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         ElitePhaseTransition.start(this);
     }
 
-    private Entity[] eliteHelpers(ServerLevel server) {
-        UUID[] ids = { firstPossessedHerobrineUuid, secondPossessedHerobrineUuid,
-                thirdPossessedHerobrineUuid, fourthPossessedHerobrineUuid };
-        Entity[] result = new Entity[4];
-        for (int i = 0; i < 4; i++) if (ids[i] != null) result[i] = server.getEntity(ids[i]);
-        return result;
-    }
-
     private void cleanupEliteHelpers(ServerLevel server) {
-        for (Entity helper : eliteHelpers(server)) if (helper instanceof LowShadowHerobrineCloneEntity low) {
-            low.setSacrificing(false); low.setHealing(false); low.setAutoKill(true); low.discard();
+        for (int i = 0; i < boundCloneIds.length; i++) {
+            Entity helper = boundCloneIds[i] == null ? null : server.getEntity(boundCloneIds[i]);
+            if (helper instanceof LowShadowHerobrineCloneEntity low) {
+                low.setSacrificing(false); low.setHealing(false); low.setAutoKill(true); low.discard();
+            }
+            boundClones[i] = null;
+            boundCloneIds[i] = null;
         }
-        firstPossessedHerobrine = secondPossessedHerobrine = thirdPossessedHerobrine = fourthPossessedHerobrine = null;
-        firstPossessedHerobrineUuid = secondPossessedHerobrineUuid = thirdPossessedHerobrineUuid = fourthPossessedHerobrineUuid = null;
     }
 
     private void tickElitePhase(ServerLevel server) {
@@ -240,8 +234,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
             RigAnimationController.beginChoreographyPose(this, RigAnimationId.ELITE_PHASE_WORLD, sacrificingAnimationCooldown);
         getNavigation().stop(); setDeltaMovement(Vec3.ZERO); setNoAi(true); setNoGravity(true);
         // Helpers exist only in the viewer's spirit realm. Clean legacy active-save helpers once.
-        if (firstPossessedHerobrineUuid != null || secondPossessedHerobrineUuid != null
-                || thirdPossessedHerobrineUuid != null || fourthPossessedHerobrineUuid != null) cleanupEliteHelpers(server);
+        if (Arrays.stream(boundCloneIds).anyMatch(Objects::nonNull)) cleanupEliteHelpers(server);
         double rise = Math.min(1, elapsed / 45.0);
         rise = rise * rise * (3 - 2 * rise);
         double dy = elitePhaseBaseY + rise - getY();
@@ -370,30 +363,35 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         return swapWeaponCooldown;
     }
 
-    private Entity firstPossessedHerobrine;
-    private UUID firstPossessedHerobrineUuid;
+    private static final String[] BOUND_CLONE_KEYS = {
+            "FirstPossessedHerobrineUuid", "SecondPossessedHerobrineUuid",
+            "ThirdPossessedHerobrineUuid", "FourthPossessedHerobrineUuid"
+    };
+    private final Entity[] boundClones = new Entity[BOUND_CLONE_KEYS.length];
+    private final UUID[] boundCloneIds = new UUID[BOUND_CLONE_KEYS.length];
 
-    private Entity secondPossessedHerobrine;
-    private UUID secondPossessedHerobrineUuid;
+    private HerobrineDodgeGoal reactiveDodge;
+    private int dodgeCooldown;
 
-    private Entity thirdPossessedHerobrine;
-    private UUID thirdPossessedHerobrineUuid;
+    /** Body navigation only; weapon orbit and targeting remain independent. */
+    public boolean canKeepCombatPosition() {
+        return getState() == 0 && isAlive() && !isNoAi() && !isPassenger()
+                && !isElitePhaseTransition() && !isRealmActivation()
+                && !RigStunController.isStunned(this) && !RigAnimationController.hasActiveAnimation(this);
+    }
 
-    private Entity fourthPossessedHerobrine;
-    private UUID fourthPossessedHerobrineUuid;
-
-    private static final int MIN_SECOND_FORM_COOLDOWN_TICKS = 600;
-    private static final int RANDOM_SECOND_FORM_COOLDOWN_TICKS = 601;
-
-    // 0: normal
-    // 1: limited second-form actions
-    // 2: fully in second form
-    private int state = 0;
-    private int secondFormHitLeft;
-    private int secondFormCooldown;
+    public int getDodgeCooldown() { return dodgeCooldown; }
+    public void setDodgeCooldown(int ticks) { dodgeCooldown = Math.max(0, ticks); }
+    public boolean canReactiveDodge() {
+        if (this instanceof NullEntity) return getState() == 0;
+        if (this instanceof ReaperHerobrineEntity) return true;
+        return getState() == 1 && (this instanceof AegisHerobrineEntity
+                || this instanceof SledgehammerHerobrineEntity || this instanceof SwordsmanHerobrineEntity
+                || this instanceof GlaiveHerobrineEntity || this instanceof ShadowHerobrineEntity);
+    }
 
     public int getState() {
-        return this.state;
+        return entityData.get(COMBAT_FORM);
     }
 
     @Override public boolean shouldIgnoreBurstProtection(LivingEntity self, DamageSource source) {
@@ -402,62 +400,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
 
     public void setState(int state) {
-        this.state = state;
-    }
-
-    public int getSecondFormHitLeft() {
-        return this.secondFormHitLeft;
-    }
-
-    public void setSecondFormHitLeft(int secondFormHitLeft) {
-        this.secondFormHitLeft = Math.max(0,secondFormHitLeft);
-    }
-
-    public int getSecondFormCooldown() {
-        return this.secondFormCooldown;
-    }
-
-    public void setSecondFormCooldown(int secondFormCooldown) {
-        this.secondFormCooldown = Math.max(0,secondFormCooldown);
-    }
-
-    public void resetSecondFormCooldown() {
-        this.secondFormCooldown = MIN_SECOND_FORM_COOLDOWN_TICKS + this.getRandom().nextInt(RANDOM_SECOND_FORM_COOLDOWN_TICKS);
-    }
-
-    public boolean canStartSecondFormAction() {
-        return switch (this.state) {
-            case 0 -> this.secondFormCooldown == 0 && this.secondFormHitLeft == 0;
-            case 1 -> this.secondFormHitLeft > 0;
-            case 2 -> true;
-            default -> false;
-        };
-    }
-
-    public boolean canUseSecondFormAction() {
-        return this.state == 2 || this.state == 1 && this.secondFormHitLeft > 0;
-    }
-
-    public boolean beginSecondFormActionWindow() {
-        if (this.state != 0) return false;
-        if (this.secondFormCooldown > 0 || this.secondFormHitLeft > 0) return false;
-        this.state = 1;
-        this.secondFormHitLeft = 2 + this.getRandom().nextInt(2);
-        this.onSecondFormActionWindowOpened();
-        return true;
-    }
-
-    public void consumeSecondFormAction() {
-        if (this.state != 1 || this.secondFormHitLeft <= 0) return;
-        this.secondFormHitLeft--;
-        if (this.secondFormHitLeft <= 0) {
-            this.secondFormHitLeft = 0;
-            this.state = 0;
-            this.resetSecondFormCooldown();
-        }
-    }
-
-    protected void onSecondFormActionWindowOpened() {
+        entityData.set(COMBAT_FORM, state > 0 ? 1 : 0);
     }
 
     public void setHealingCooldown() {
@@ -469,27 +412,24 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
 
     public Entity getFirstPossessedHerobrine() {
-        return firstPossessedHerobrine;
+        return boundClones[0];
     }
 
     public Entity getSecondPossessedHerobrine() {
-        return secondPossessedHerobrine;
+        return boundClones[1];
     }
 
     public Entity getThirdPossessedHerobrine() {
-        return thirdPossessedHerobrine;
+        return boundClones[2];
     }
 
     public Entity getFourthPossessedHerobrine() {
-        return fourthPossessedHerobrine;
+        return boundClones[3];
     }
 
     public List<Entity> getAliveBoundPossessedHerobrines() {
-        List<Entity> bound = new ArrayList<>(4);
-        if (this.firstPossessedHerobrine != null && this.firstPossessedHerobrine.isAlive()) bound.add(this.firstPossessedHerobrine);
-        if (this.secondPossessedHerobrine != null && this.secondPossessedHerobrine.isAlive()) bound.add(this.secondPossessedHerobrine);
-        if (this.thirdPossessedHerobrine != null && this.thirdPossessedHerobrine.isAlive()) bound.add(this.thirdPossessedHerobrine);
-        if (this.fourthPossessedHerobrine != null && this.fourthPossessedHerobrine.isAlive()) bound.add(this.fourthPossessedHerobrine);
+        List<Entity> bound = new ArrayList<>(boundClones.length);
+        for (Entity clone : boundClones) if (clone != null && clone.isAlive()) bound.add(clone);
         return bound;
     }
 
@@ -502,38 +442,33 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
 
     public boolean isAvailableSlot() {
-        return firstPossessedHerobrineUuid == null || secondPossessedHerobrineUuid == null || thirdPossessedHerobrineUuid == null || fourthPossessedHerobrineUuid == null;
-    }
-
-    private int getEmptyBoundClone() {
-        int returnValue = 0;
-        if (firstPossessedHerobrineUuid == null) returnValue = returnValue + 1;
-        if (secondPossessedHerobrineUuid == null) returnValue = returnValue + 1;
-        if (thirdPossessedHerobrineUuid == null) returnValue = returnValue + 1;
-        if (fourthPossessedHerobrineUuid == null) returnValue = returnValue + 1;
-        return returnValue;
+        for (UUID id : boundCloneIds) if (id == null) return true;
+        return false;
     }
 
     public boolean boundPossessed(Entity entity) {
-        if (firstPossessedHerobrineUuid == null) {
-            firstPossessedHerobrineUuid = entity.getUUID();
-            firstPossessedHerobrine = entity;
-            return true;
-        } else if (secondPossessedHerobrineUuid == null) {
-            secondPossessedHerobrineUuid = entity.getUUID();
-            secondPossessedHerobrine = entity;
-            return true;
-        } else if (thirdPossessedHerobrineUuid == null) {
-            thirdPossessedHerobrineUuid = entity.getUUID();
-            thirdPossessedHerobrine = entity;
-            return true;
-        } else if (fourthPossessedHerobrineUuid == null) {
-            fourthPossessedHerobrineUuid = entity.getUUID();
-            fourthPossessedHerobrine = entity;
-            return true;
-        } else {
-            return false;
+        for (int i = 0; i < boundCloneIds.length; i++) {
+            if (boundCloneIds[i] == null) {
+                boundCloneIds[i] = entity.getUUID();
+                boundClones[i] = entity;
+                return true;
+            }
         }
+        return false;
+    }
+
+    private void tickBoundClones(ServerLevel server) {
+        boolean removed = false;
+        for (int i = 0; i < boundCloneIds.length; i++) {
+            if (boundClones[i] == null && boundCloneIds[i] != null)
+                boundClones[i] = server.getEntity(boundCloneIds[i]);
+            if (boundClones[i] != null && !boundClones[i].isAlive()) {
+                boundClones[i] = null;
+                boundCloneIds[i] = null;
+                removed = true;
+            }
+        }
+        if (removed && healing && getHealingHerobrine() == null) recoverAfterHealing();
     }
 
     public void setProtectUUID(UUID protectUUID) {
@@ -603,7 +538,6 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         this.setPathfindingMalus(BlockPathTypes.LAVA, 0.0F);
         this.setPathfindingMalus(BlockPathTypes.DANGER_FIRE, 0.0F);
         this.setPathfindingMalus(BlockPathTypes.DAMAGE_FIRE, 0.0F);
-        this.resetSecondFormCooldown();
     }
 
     public static class AnyFluidPathNavigation extends GroundPathNavigation {
@@ -641,39 +575,10 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
 
     private Entity getHealingHerobrine() {
-        if (isHealing()) {
-            if (firstPossessedHerobrine != null) {
-                if (firstPossessedHerobrine instanceof LowShadowHerobrineCloneEntity lowShadowHerobrineCloneEntity && lowShadowHerobrineCloneEntity.isHealing()) {
-                    return lowShadowHerobrineCloneEntity;
-                }
-                if (firstPossessedHerobrine instanceof LowHerobrineCloneEntity lowHerobrineCloneEntity && lowHerobrineCloneEntity.isHealing()) {
-                    return lowHerobrineCloneEntity;
-                }
-            }
-            if (secondPossessedHerobrine != null) {
-                if (secondPossessedHerobrine instanceof LowShadowHerobrineCloneEntity lowShadowHerobrineCloneEntity && lowShadowHerobrineCloneEntity.isHealing()) {
-                    return lowShadowHerobrineCloneEntity;
-                }
-                if (secondPossessedHerobrine instanceof LowHerobrineCloneEntity lowHerobrineCloneEntity && lowHerobrineCloneEntity.isHealing()) {
-                    return lowHerobrineCloneEntity;
-                }
-            }
-            if (thirdPossessedHerobrine != null) {
-                if (thirdPossessedHerobrine instanceof LowShadowHerobrineCloneEntity lowShadowHerobrineCloneEntity && lowShadowHerobrineCloneEntity.isHealing()) {
-                    return lowShadowHerobrineCloneEntity;
-                }
-                if (thirdPossessedHerobrine instanceof LowHerobrineCloneEntity lowHerobrineCloneEntity && lowHerobrineCloneEntity.isHealing()) {
-                    return lowHerobrineCloneEntity;
-                }
-            }
-            if (fourthPossessedHerobrine != null) {
-                if (fourthPossessedHerobrine instanceof LowShadowHerobrineCloneEntity lowShadowHerobrineCloneEntity && lowShadowHerobrineCloneEntity.isHealing()) {
-                    return lowShadowHerobrineCloneEntity;
-                }
-                if (fourthPossessedHerobrine instanceof LowHerobrineCloneEntity lowHerobrineCloneEntity && lowHerobrineCloneEntity.isHealing()) {
-                    return lowHerobrineCloneEntity;
-                }
-            }
+        if (!isHealing()) return null;
+        for (Entity clone : boundClones) {
+            if (clone instanceof LowShadowHerobrineCloneEntity low && low.isHealing()) return low;
+            if (clone instanceof LowHerobrineCloneEntity low && low.isHealing()) return low;
         }
         return null;
     }
@@ -681,6 +586,8 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     protected void registerGoals() {
         super.registerGoals();
         this.goalSelector.addGoal(4, new FollowInvasionLeaderGoal(this));
+        reactiveDodge = new HerobrineDodgeGoal(this);
+        this.goalSelector.addGoal(-3, reactiveDodge);
         this.targetSelector.addGoal(0, new RetargetCloserThreatGoal(this));
         CommonGoals.registerDangerousReactionGoals(this);
         if (!(this instanceof NullEntity)) {
@@ -839,6 +746,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
             }
             return false;
         }
+        if (f > 0 && reactiveDodge != null && reactiveDodge.tryDodge(damageSource)) return false;
         boolean result = super.hurt(damageSource, f);
         if (result && !isElitePhaseTransition()) {
             this.sayHurtSound(this, damageSource);
@@ -853,52 +761,6 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
             this.sayAttackSound(this, target);
         }
         return result;
-    }
-
-    private void triggerSecondForm(ServerLevel serverLevel) {
-        if (this.sacrificingAnimationCooldown != 0) return;
-
-        this.sacrificingAnimationCooldown = 80;
-        this.setNoAi(true);
-        if (!(this instanceof NullEntity)) {
-            this.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            this.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-        }
-        if (this instanceof ShadowHerobrineEntity shadowHerobrineEntity) {
-            shadowHerobrineEntity.clearDarkOb();
-        }
-        CommonUtil.stunImmunity(this, 80, 2);
-
-        if (this.gregUUID != null) {
-            Entity entity = serverLevel.getEntity(this.gregUUID);
-            if (entity instanceof HerobrineGregEntity herobrineGregEntity && entity.isAlive()) {
-                if (this instanceof ShadowHerobrineEntity) {
-                    if (AnnoyingLibConfig.TURN_ON_NPC_VOICE.get()) {
-                        this.playSound(HerobrineVesselsModSounds.SHADOW_HEROBRINE_SAY_ON_PHASE_2.get(), 0.5F, 1.0F);
-                    }
-                } else {
-                    herobrineGregEntity.playSound(HerobrineVesselsModSounds.GREG_REQUESTING_ASSISTANCE.get(), 1.0F, 1.0F);
-                }
-                Objects.requireNonNull(herobrineGregEntity.level().getServer()).getPlayerList().broadcastSystemMessage(
-                        Component.literal("<")
-                                .append(Component.translatable("entity.herobrine_vessels.herobrine_greg"))
-                                .append(Component.literal("> "))
-                                .append(Component.translatable("subtitles.herobrine_vessels.herobrine_request")), false);
-                return;
-            }
-        }
-
-        if (this instanceof ShadowHerobrineEntity) {
-            if (AnnoyingLibConfig.TURN_ON_NPC_VOICE.get()) {
-                this.playSound(HerobrineVesselsModSounds.SHADOW_HEROBRINE_SAY_ON_PHASE_2.get(), 0.5F, 1.0F);
-            }
-        } else {
-            this.playSound(HerobrineVesselsModSounds.SELF_REQUESTING_ASSISTANCE.get(), 1.0F, 1.0F);
-        }
-        Objects.requireNonNull(this.level().getServer()).getPlayerList().broadcastSystemMessage(
-                Component.literal("<" + this.getChatName() + "> ")
-                        .append(Component.translatable("subtitles.herobrine_vessels.herobrine_request")),
-                false);
     }
 
     @Override
@@ -958,23 +820,19 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         if (pCompound.hasUUID("ProtectUUID")) {
             protectUUID = pCompound.getUUID("ProtectUUID");
         }
-        if (pCompound.hasUUID("FirstPossessedHerobrineUuid")) {
-            firstPossessedHerobrineUuid = pCompound.getUUID("FirstPossessedHerobrineUuid");
-        }
-        if (pCompound.hasUUID("SecondPossessedHerobrineUuid")) {
-            secondPossessedHerobrineUuid = pCompound.getUUID("SecondPossessedHerobrineUuid");
-        }
-        if (pCompound.hasUUID("ThirdPossessedHerobrineUuid")) {
-            thirdPossessedHerobrineUuid = pCompound.getUUID("ThirdPossessedHerobrineUuid");
-        }
-        if (pCompound.hasUUID("FourthPossessedHerobrineUuid")) {
-            fourthPossessedHerobrineUuid = pCompound.getUUID("FourthPossessedHerobrineUuid");
+        for (int i = 0; i < BOUND_CLONE_KEYS.length; i++) {
+            boundClones[i] = null;
+            boundCloneIds[i] = pCompound.hasUUID(BOUND_CLONE_KEYS[i]) ? pCompound.getUUID(BOUND_CLONE_KEYS[i]) : null;
         }
         sacrificing = pCompound.getBoolean("Sacrificing");
+        setDodgeCooldown(pCompound.getInt("ReactiveDodgeCooldown"));
         healing = pCompound.getBoolean("Healing");
         sacrificingAnimationCooldown = pCompound.getInt("SacrificingAnimationCooldown");
-        state = pCompound.getInt("State");
-        elitePhaseUsed = pCompound.getBoolean("ElitePhaseUsed") || state == 2 || sacrificing;
+        int savedState = pCompound.getInt("State");
+        boolean legacyForm = !pCompound.contains("CombatFormVersion");
+        // Old state 1 was a temporary first-form window, not a completed transformation.
+        setState(legacyForm ? (savedState == 2 ? 1 : 0) : savedState);
+        elitePhaseUsed = pCompound.getBoolean("ElitePhaseUsed") || getState() == 1 || sacrificing;
         entityData.set(ELITE_PHASE_START, pCompound.contains("ElitePhaseStart") ? pCompound.getLong("ElitePhaseStart") : -1L);
         elitePhasePriorNoAi = pCompound.getBoolean("ElitePhasePriorNoAi");
         elitePhasePriorNoGravity = pCompound.getBoolean("ElitePhasePriorNoGravity");
@@ -985,10 +843,18 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         realmActivationPriorNoGravity = pCompound.getBoolean("RealmActivationPriorNoGravity");
         realmActivationPriorSilent = pCompound.getBoolean("RealmActivationPriorSilent");
         elitePhaseBaseY = pCompound.contains("ElitePhaseBaseY") ? pCompound.getDouble("ElitePhaseBaseY") : getY();
-        secondFormHitLeft = Math.max(0,pCompound.getInt("SecondFormHitLeft"));
-        if (pCompound.contains("SecondFormCooldown")) secondFormCooldown = Math.max(0,pCompound.getInt("SecondFormCooldown"));
         healingCooldown = pCompound.getInt("HealingCooldown");
         voiceCooldown = pCompound.getInt("VoiceCooldown");
+        if (sacrificing && !isElitePhaseTransition()) {
+            // Migrate the removed helper-driven transition onto the current once-only scene.
+            entityData.set(ELITE_PHASE_START, level().getGameTime());
+            sacrificingAnimationCooldown = ELITE_PHASE_TOTAL_TICKS;
+            elitePhasePriorNoAi = false; // The legacy recovery always re-enabled AI.
+            elitePhasePriorNoGravity = isNoGravity();
+            elitePhaseVoiceStarted = false;
+            elitePhaseHealed = false;
+            elitePhaseBaseY = getY();
+        }
     }
 
     public void jump() {
@@ -1018,22 +884,15 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         if (protectUUID != null) {
             pCompound.putUUID("ProtectUUID", protectUUID);
         }
-        if (firstPossessedHerobrineUuid != null) {
-            pCompound.putUUID("FirstPossessedHerobrineUuid", firstPossessedHerobrineUuid);
-        }
-        if (secondPossessedHerobrineUuid != null) {
-            pCompound.putUUID("SecondPossessedHerobrineUuid", secondPossessedHerobrineUuid);
-        }
-        if (thirdPossessedHerobrineUuid != null) {
-            pCompound.putUUID("ThirdPossessedHerobrineUuid", thirdPossessedHerobrineUuid);
-        }
-        if (fourthPossessedHerobrineUuid != null) {
-            pCompound.putUUID("FourthPossessedHerobrineUuid", fourthPossessedHerobrineUuid);
+        for (int i = 0; i < BOUND_CLONE_KEYS.length; i++) {
+            if (boundCloneIds[i] != null) pCompound.putUUID(BOUND_CLONE_KEYS[i], boundCloneIds[i]);
         }
         pCompound.putBoolean("Sacrificing", sacrificing);
         pCompound.putBoolean("Healing", healing);
         pCompound.putInt("SacrificingAnimationCooldown", sacrificingAnimationCooldown);
-        pCompound.putInt("State", state);
+        pCompound.putInt("State", getState());
+        pCompound.putInt("ReactiveDodgeCooldown", dodgeCooldown);
+        pCompound.putInt("CombatFormVersion", 1);
         pCompound.putBoolean("ElitePhaseUsed", elitePhaseUsed);
         pCompound.putLong("ElitePhaseStart", entityData.get(ELITE_PHASE_START));
         pCompound.putBoolean("ElitePhasePriorNoAi", elitePhasePriorNoAi);
@@ -1045,8 +904,6 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         pCompound.putBoolean("RealmActivationPriorNoAi", realmActivationPriorNoAi);
         pCompound.putBoolean("RealmActivationPriorNoGravity", realmActivationPriorNoGravity);
         pCompound.putBoolean("RealmActivationPriorSilent", realmActivationPriorSilent);
-        pCompound.putInt("SecondFormHitLeft", secondFormHitLeft);
-        pCompound.putInt("SecondFormCooldown", secondFormCooldown);
         pCompound.putInt("HealingCooldown", healingCooldown);
         pCompound.putInt("VoiceCooldown", this.voiceCooldown);
     }
@@ -1201,17 +1058,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
             enderSlayerScythe.enchant(Enchantments.KNOCKBACK, 3);
             this.setItemInHand(InteractionHand.MAIN_HAND, enderSlayerScythe);
 
-            if (reaperHerobrineEntity.getThunderHerobrineDragon() == null && reaperHerobrineEntity.getThunderHerobrineDragonUUID() == null) {
-                reaperHerobrineEntity.summonEnderDragon(0);
-            }
-
-            if (reaperHerobrineEntity.getMeteoriteHerobrineDragon() == null && reaperHerobrineEntity.getMeteoriteHerobrineDragonUUID() == null) {
-                reaperHerobrineEntity.summonEnderDragon(1);
-            }
-
-            if (reaperHerobrineEntity.getHealingHerobrineDragon() == null && reaperHerobrineEntity.getHealingHerobrineDragonUUID() == null) {
-                reaperHerobrineEntity.summonEnderDragon(2);
-            }
+            reaperHerobrineEntity.requestSecondFormReinforcements();
         }
         if (this instanceof NullEntity nullEntity) {
             if (nullEntity.getNullSwordEntity() != null) {
@@ -1253,12 +1100,12 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
             this.setItemInHand(InteractionHand.MAIN_HAND, shadowObsidianPillar);
             shadowHerobrineEntity.setSummonDarkObCooldown(0);
         }
-        this.state = 2;
+        this.setState(1);
     }
 
     /** Equip the permanent second form; the God-fight caller adds its separate silent activation. */
     public void enterRealmSecondForm() {
-        this.setState(2);
+        this.setState(1);
         this.setNeverRecall(true);
         if (this.getPersistentData().getBoolean("RealmSecondFormEquipped")) return;
         ItemStack weapon = ItemStack.EMPTY;
@@ -1301,8 +1148,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
             } else if (!(this instanceof SledgehammerHerobrineEntity)
                     && !(this instanceof SwordsmanHerobrineEntity)
                     && !(this instanceof AegisHerobrineEntity)
-                    && !(this instanceof ReaperHerobrineEntity)
-                    && !(this instanceof NullEntity)) {
+                    && !(this instanceof ReaperHerobrineEntity)) {
                 RigAnimationController.play(this, RigAnimationId.HEROBRINE_ANIMATE);
             }
         }
@@ -1322,15 +1168,9 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         }
     }
 
-    private void playStageChangeAnimation() {
-
-        if (!level().isClientSide && RigAnimationController.getActiveAnimationId(this) != RigAnimationId.HEROBRINE_STAGE_CHANGE) {
-            RigAnimationController.playHeldPose(this, RigAnimationId.HEROBRINE_STAGE_CHANGE);
-        }
-    }
-
     @Override
     public void tick() {
+        if (!level().isClientSide && dodgeCooldown > 0) dodgeCooldown--;
         boolean shrineIntro = ShrineIntro.tick(this);
         if (isElitePhaseTransition() || isRealmActivation()) setDeltaMovement(Vec3.ZERO);
         super.tick();
@@ -1357,9 +1197,8 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
             this.tickVoiceCooldown();
             if (stunEscapeCooldown > 0) stunEscapeCooldown--;
             if (swapWeaponCooldown > 0) swapWeaponCooldown--;
-            if (this.secondFormCooldown > 0) this.secondFormCooldown--;
 
-            if (this.state > 0 && this.tickCount % 20 == 0
+            if (this.getState() == 1 && this.tickCount % 20 == 0
                     && (this instanceof AegisHerobrineEntity
                     || this instanceof SledgehammerHerobrineEntity
                     || this instanceof SwordsmanHerobrineEntity
@@ -1368,22 +1207,13 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
                 HerobrineUtil.spawnEliteEffect(this.level(),this.getX(),this.getY(),this.getZ(),this);
             }
 
-            if (this.state == 2 && (this instanceof AegisHerobrineEntity
-                    || this instanceof SledgehammerHerobrineEntity
-                    || this instanceof SwordsmanHerobrineEntity
-                    || this instanceof ReaperHerobrineEntity
-                    || this instanceof GlaiveHerobrineEntity
-                    || this instanceof NullEntity
-                    || this instanceof ShadowHerobrineEntity)) {
-                CommonUtil.stunImmunity(this, 3, 3);
-                if (this instanceof NullEntity || this instanceof ShadowHerobrineEntity) {
-                    if (new Random().nextBoolean()) {
-                        serverLevel.sendParticles(
-                                HerobrineVesselsModParticleTypes.FULL_COWL.get(),
-                                this.getX(), this.getY(), this.getZ(),
-                                1, 0.3D, 1.2D, 0.3D, 0D
-                        );
-                    }
+            if (this.getState() == 1 && (this instanceof NullEntity || this instanceof ShadowHerobrineEntity)) {
+                if (new Random().nextBoolean()) {
+                    serverLevel.sendParticles(
+                            HerobrineVesselsModParticleTypes.FULL_COWL.get(),
+                            this.getX(), this.getY(), this.getZ(),
+                            1, 0.3D, 1.2D, 0.3D, 0D
+                    );
                 }
             }
             if (this.healingCooldown > 0) this.healingCooldown = this.healingCooldown - 1;
@@ -1462,250 +1292,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
                 this.recallTicks = 41;
             }
 
-            if (firstPossessedHerobrine == null && firstPossessedHerobrineUuid != null) {
-                this.firstPossessedHerobrine = ((ServerLevel) this.level()).getEntity(firstPossessedHerobrineUuid);
-            }
-            if (secondPossessedHerobrine == null && secondPossessedHerobrineUuid != null) {
-                this.secondPossessedHerobrine = ((ServerLevel) this.level()).getEntity(secondPossessedHerobrineUuid);
-            }
-            if (thirdPossessedHerobrine == null && thirdPossessedHerobrineUuid != null) {
-                this.thirdPossessedHerobrine = ((ServerLevel) this.level()).getEntity(thirdPossessedHerobrineUuid);
-            }
-            if (fourthPossessedHerobrine == null && fourthPossessedHerobrineUuid != null) {
-                this.fourthPossessedHerobrine = ((ServerLevel) this.level()).getEntity(fourthPossessedHerobrineUuid);
-            }
-
-            if (firstPossessedHerobrine != null && !firstPossessedHerobrine.isAlive()) {
-                firstPossessedHerobrine = null;
-                firstPossessedHerobrineUuid = null;
-                if (this.sacrificing && this.getEmptyBoundClone() == 4) {
-                    recoverAfterSacrificing();
-                }
-                if (this.healing && getHealingHerobrine() == null) {
-                    recoverAfterHealing();
-                }
-            }
-            if (secondPossessedHerobrine != null && !secondPossessedHerobrine.isAlive()) {
-                secondPossessedHerobrine = null;
-                secondPossessedHerobrineUuid = null;
-                if (this.sacrificing && this.getEmptyBoundClone() == 4) {
-                    recoverAfterSacrificing();
-                }
-                if (this.healing && getHealingHerobrine() == null) {
-                    recoverAfterHealing();
-                }
-            }
-            if (thirdPossessedHerobrine != null && !thirdPossessedHerobrine.isAlive()) {
-                thirdPossessedHerobrine = null;
-                thirdPossessedHerobrineUuid = null;
-                if (this.sacrificing && this.getEmptyBoundClone() == 4) {
-                    recoverAfterSacrificing();
-                }
-                if (this.healing && getHealingHerobrine() == null) {
-                    recoverAfterHealing();
-                }
-            }
-            if (fourthPossessedHerobrine != null && !fourthPossessedHerobrine.isAlive()) {
-                fourthPossessedHerobrine = null;
-                fourthPossessedHerobrineUuid = null;
-                if (this.sacrificing && this.getEmptyBoundClone() >= 4) {
-                    recoverAfterSacrificing();
-                }
-                if (this.healing && getHealingHerobrine() == null) {
-                    recoverAfterHealing();
-                }
-            }
-
-            if (this.sacrificingAnimationCooldown > 0) {
-                this.sacrificingAnimationCooldown = this.sacrificingAnimationCooldown - 1;
-            }
-            if (this.sacrificing && this.sacrificingAnimationCooldown == 60) {
-                if (this instanceof NullEntity nullEntity) {
-                    nullEntity.setSpinningToAllWeaponsAvailableFor5seconds();
-                } else {
-                    this.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                    this.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-                }
-                playStageChangeAnimation();
-                HerobrineVessels.PACKET_HANDLER.send(
-                        PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> this),
-                        new ClientboundHerobrineAssistanceFx(new Vec3(this.getX(), this.getY(), this.getZ()))
-                );
-                if (this.level() instanceof ServerLevel) {
-                    this.playSound(HerobrineVesselsModSounds.PORTAL_NATURAL.get(), 1.0F, 1.0F);;
-                }
-                if (this.level() instanceof ServerLevel supportServerLevel) {
-                    this.playSecondFormSupportCasterAnimations(supportServerLevel);
-                }
-                this.summonClonesForNextStage();
-            }
-            if (this.sacrificing && this.sacrificingAnimationCooldown == 10) {
-                this.setNoAi(true);
-                if (this.firstPossessedHerobrine != null) {
-                    CommonUtil.stunImmunity(((Mob) firstPossessedHerobrine), 30, 3);
-                    this.clearHandAndDropItem(firstPossessedHerobrine);
-                    if (firstPossessedHerobrine instanceof LowShadowHerobrineCloneEntity lowShadowHerobrineCloneEntity) {
-                        lowShadowHerobrineCloneEntity.setSacrificing(true);
-                    }
-                    firstPossessedHerobrine.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(this.getX(), this.getY(), this.getZ()));
-                    firstPossessedHerobrine.playSound(HerobrineVesselsModSounds.HEROBRINE_UNDERSTOOD.get(), 0.5F, 1.0F);
-                }
-                if (this.secondPossessedHerobrine != null) {
-                    CommonUtil.stunImmunity(((Mob) secondPossessedHerobrine), 30, 3);
-                    this.clearHandAndDropItem(secondPossessedHerobrine);
-                    if (secondPossessedHerobrine instanceof LowShadowHerobrineCloneEntity lowShadowHerobrineCloneEntity) {
-                        lowShadowHerobrineCloneEntity.setSacrificing(true);
-                    }
-                    secondPossessedHerobrine.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(this.getX(), this.getY(), this.getZ()));
-                    secondPossessedHerobrine.playSound(HerobrineVesselsModSounds.HEROBRINE_UNDERSTOOD.get(), 0.5F, 1.0F);
-                }
-                if (this.thirdPossessedHerobrine != null) {
-                    CommonUtil.stunImmunity(((Mob) thirdPossessedHerobrine), 30, 3);
-                    this.clearHandAndDropItem(thirdPossessedHerobrine);
-                    if (thirdPossessedHerobrine instanceof LowShadowHerobrineCloneEntity lowShadowHerobrineCloneEntity) {
-                        lowShadowHerobrineCloneEntity.setSacrificing(true);
-                    }
-                    thirdPossessedHerobrine.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(this.getX(), this.getY(), this.getZ()));
-                    thirdPossessedHerobrine.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(this.getX(), this.getY(), this.getZ()));
-                    thirdPossessedHerobrine.playSound(HerobrineVesselsModSounds.HEROBRINE_UNDERSTOOD.get(), 0.5F, 1.0F);
-                }
-                if (this.fourthPossessedHerobrine != null) {
-                    CommonUtil.stunImmunity(((Mob) fourthPossessedHerobrine), 30, 3);
-                    this.clearHandAndDropItem(fourthPossessedHerobrine);
-                    this.clearHandAndDropItem(fourthPossessedHerobrine);
-                    if (fourthPossessedHerobrine instanceof LowShadowHerobrineCloneEntity lowShadowHerobrineCloneEntity) {
-                        lowShadowHerobrineCloneEntity.setSacrificing(true);
-                    }
-                    fourthPossessedHerobrine.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(this.getX(), this.getY(), this.getZ()));
-                    fourthPossessedHerobrine.playSound(HerobrineVesselsModSounds.HEROBRINE_UNDERSTOOD.get(), 0.5F, 1.0F);
-                }
-            }
-            if (this.sacrificing && this.sacrificingAnimationCooldown == 0) {
-                if (this.getEmptyBoundClone() == 4) {
-                    RigAnimationController.stop(this, RigAnimationId.HEROBRINE_STAGE_CHANGE);
-                    this.setNoAi(false);
-                    return;
-                }
-                CommonUtil.stunImmunity(this, 5, 3);
-                playStageChangeAnimation();
-                if (this instanceof NullEntity nullEntity && this.tickCount % 100 == 0) {
-                    nullEntity.setSpinningToAllWeaponsAvailableFor5seconds();
-                }
-            }
-            if (this.secondFormHitLeft <= 0 && this.state == 1) {
-                this.secondFormHitLeft = 0;
-                this.state = 0;
-                this.resetSecondFormCooldown();
-            }
-        }
-    }
-
-    private void playSecondFormSupportCasterAnimations(ServerLevel serverLevel) {
-        for (HerobrineGregEntity greg : serverLevel.getEntitiesOfClass(
-                HerobrineGregEntity.class,
-                this.getBoundingBox().inflate(48.0D),
-                greg -> greg.isAlive() && greg.isSupportingSecondFormCaster(this)
-        )) {
-            greg.playSecondFormSupportCast(this);
-        }
-
-        for (TransporterHerobrineCloneEntity transporter : serverLevel.getEntitiesOfClass(
-                TransporterHerobrineCloneEntity.class,
-                this.getBoundingBox().inflate(48.0D),
-                transporter -> transporter.isAlive() && transporter.isSupportingSecondFormCaster(this)
-        )) {
-            transporter.playSecondFormSupportCast(this);
-        }
-    }
-
-    private void clearHandAndDropItem(Entity entity) {
-        ItemEntity itementity;
-        LivingEntity livingentity = (LivingEntity)entity;
-        ItemStack itemstack;
-
-        if (!this.level().isClientSide()) {
-            itemstack = livingentity.getMainHandItem();
-            itementity = new ItemEntity(this.level(), entity.getX(), entity.getY() + 1.0D, entity.getZ(), itemstack);
-            itementity.setPickUpDelay(10);
-            this.level().addFreshEntity(itementity);
-            ((LivingEntity) entity).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-
-            itemstack = livingentity.getOffhandItem();
-            itementity = new ItemEntity(this.level(), entity.getX(), entity.getY() + 1.0D, entity.getZ(), itemstack);
-            itementity.setPickUpDelay(10);
-            this.level().addFreshEntity(itementity);
-            ((LivingEntity) entity).setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-        }
-    }
-
-    public void summonClonesForNextStage() {
-        if (RealmProgression.inRealm(this) || getPersistentData().hasUUID(RealmProgression.ENCOUNTER)) return;
-        if (!(this.level() instanceof ServerLevel server)) return;
-
-        final float yaw = this.getYRot();
-        final Vec3 forward = Vec3.directionFromRotation(0.0F, yaw).normalize();
-        final Vec3 right = new Vec3(-forward.z, 0.0D, forward.x).normalize();
-
-        final double fwdDist = Math.max(3.0D, this.getBbWidth() * 3.0D);
-        final double sideDist = Math.max(3.0D, this.getBbWidth() * 3.0D);
-
-        final double y = this.getY() + 0.01D;
-
-        final Vec3 posFront = this.position().add(forward.scale(fwdDist));
-        final Vec3 posBack  = this.position().subtract(forward.scale(fwdDist));
-        final Vec3 posLeft  = this.position().subtract(right.scale(sideDist));
-        final Vec3 posRight = this.position().add(right.scale(sideDist));
-
-        summonLowCloneAt(server, new Vec3(posFront.x, y, posFront.z), 1);
-        summonLowCloneAt(server, new Vec3(posLeft.x,  y, posLeft.z), 2);
-        summonLowCloneAt(server, new Vec3(posRight.x, y, posRight.z), 3);
-        summonLowCloneAt(server, new Vec3(posBack.x, y, posBack.z), 4);
-    }
-
-    private ItemStack randomDamage(ItemStack itemStack) {
-        int maxDamage = itemStack.getMaxDamage();
-        itemStack.setDamageValue(new Random().nextInt(maxDamage / 3, maxDamage * 3 / 4));
-        return itemStack;
-    }
-
-    private void equipGearForLowClone(Mob mob) {
-        if (random.nextFloat() < 0.3f) {
-            mob.setItemSlot(EquipmentSlot.HEAD, randomDamage(new ItemStack(HerobrineVesselsModItems.BROKEN_DIAMOND_HELMET.get())));
-        }
-        if (random.nextFloat() < 0.3f) {
-            mob.setItemSlot(EquipmentSlot.CHEST, randomDamage(new ItemStack(HerobrineVesselsModItems.BROKEN_DIAMOND_CHESTPLATE.get())));
-        }
-        if (random.nextFloat() < 0.3f) {
-            mob.setItemSlot(EquipmentSlot.LEGS, randomDamage(new ItemStack(HerobrineVesselsModItems.BROKEN_DIAMOND_LEGGINGS.get())));
-        }
-        if (random.nextFloat() < 0.3f) {
-            mob.setItemSlot(EquipmentSlot.FEET, randomDamage(new ItemStack(HerobrineVesselsModItems.BROKEN_DIAMOND_BOOTS.get())));
-        }
-    }
-
-    private void summonLowCloneAt(ServerLevel server, Vec3 pos, int bindSlot) {
-        LowShadowHerobrineCloneEntity lowShadowHerobrineCloneEntity = new LowShadowHerobrineCloneEntity(HerobrineVesselsModEntities.LOW_SHADOW_HEROBRINE_CLONE.get(), server);
-        int surfaceY = server.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(pos)).getY();
-        lowShadowHerobrineCloneEntity.moveTo(pos.x, surfaceY, pos.z, this.getYRot(), this.getXRot());
-        lowShadowHerobrineCloneEntity.setRenderPortal(false);
-        lowShadowHerobrineCloneEntity.setPossessedByEntity(this);
-        lowShadowHerobrineCloneEntity.setPossessedByUuid(this.getUUID());
-        equipGearForLowClone(lowShadowHerobrineCloneEntity);
-        server.addFreshEntity(lowShadowHerobrineCloneEntity);
-        lowShadowHerobrineCloneEntity.setNoAi(true);
-        this.playSound(HerobrineVesselsModSounds.PORTAL_NATURAL.get(), 1.0F, 1.0F);
-        if (bindSlot == 1) {
-            firstPossessedHerobrine = lowShadowHerobrineCloneEntity;
-            firstPossessedHerobrineUuid = lowShadowHerobrineCloneEntity.getUUID();
-        } else if (bindSlot == 2) {
-            secondPossessedHerobrine = lowShadowHerobrineCloneEntity;
-            secondPossessedHerobrineUuid = lowShadowHerobrineCloneEntity.getUUID();
-        } else if (bindSlot == 3) {
-            thirdPossessedHerobrine = lowShadowHerobrineCloneEntity;
-            thirdPossessedHerobrineUuid = lowShadowHerobrineCloneEntity.getUUID();
-        } else {
-            fourthPossessedHerobrine = lowShadowHerobrineCloneEntity;
-            fourthPossessedHerobrineUuid = lowShadowHerobrineCloneEntity.getUUID();
+            tickBoundClones(serverLevel);
         }
     }
 

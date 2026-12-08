@@ -17,6 +17,12 @@ import com.pla.herobrine_vessels.clazz.NullWeapon;
 import com.pla.herobrine_vessels.clazz.VesselBossMob;
 import com.pla.herobrine_vessels.util.HerobrineBossBars;
 import com.pla.herobrine_vessels.entity.goal.NullSummonSkeletonGoal;
+import com.pla.herobrine_vessels.entity.goal.NullGroundWeaponGoal;
+import com.pla.annoyinglib.entity.goal.KeepPositionGoal;
+import com.pla.annoyinglib.rig.RigCombatPolicy;
+import com.pla.annoyinglib.rig.RigLocomotionStyle;
+import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import com.pla.annoyinglib.util.CommonUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -42,7 +48,22 @@ import net.minecraftforge.network.PlayMessages.SpawnEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class NullEntity extends VesselBossMob {
+public class NullEntity extends VesselBossMob implements RigCombatPolicy {
+    private boolean flyingForm;
+    @Override public boolean allowsRigMelee() { return getState() == 1; }
+    @Override public RigLocomotionStyle overrideRigLocomotion() {
+        return getState() == 0 ? RigLocomotionStyle.HEROBRINE_CLONE : RigLocomotionStyle.NULL_HEROBRINE;
+    }
+    private void updateFormMovement() {
+        boolean flying = getState() == 1;
+        if (flying != flyingForm) {
+            getNavigation().stop();
+            flyingForm = flying;
+            moveControl = flying ? new FlyingMoveControl(this, 10, true) : new MoveControl(this);
+            navigation = flying ? new FlyingPathNavigation(this, level()) : new GroundPathNavigation(this, level());
+        }
+        if (!isElitePhaseTransition() && !isRealmActivation()) setNoGravity(flying);
+    }
     private NullWeapon nullSwordEntity;
     private UUID nullSwordUUID;
 
@@ -88,7 +109,7 @@ public class NullEntity extends VesselBossMob {
     }
 
     public boolean canSummonNullSkeleton() {
-        return this.getState() == 2 && this.isAvailableWitherSkeletonSlot() && this.nullSkeletonSummonCooldown <= 0;
+        return this.getState() == 1 && this.isAvailableWitherSkeletonSlot() && this.nullSkeletonSummonCooldown <= 0;
     }
 
     public void resetNullSkeletonSummonCooldown() {
@@ -176,13 +197,13 @@ public class NullEntity extends VesselBossMob {
         this.xpReward = 80;
         this.setNoAi(false);
         this.setPersistenceRequired();
-        this.moveControl = new FlyingMoveControl(this, 10, true);
+        this.moveControl = new MoveControl(this);
         this.setChatName("\u00a75Null\u00a7r");
         this.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(HerobrineVesselsModItems.NULL_WEAPON.get()));
     }
 
     protected @NotNull PathNavigation createNavigation(@NotNull Level level) {
-        return new FlyingPathNavigation(this, level);
+        return new GroundPathNavigation(this, level);
     }
 
     public void releaseRandomNullWeapon(LivingEntity target) {
@@ -191,7 +212,7 @@ public class NullEntity extends VesselBossMob {
         List<NullWeapon> allWeapons = this.getAvailableNullWeapons();
         if (allWeapons.isEmpty()) return;
 
-        if (this.getState() < 2) {
+        if (this.getState() == 0) {
             List<NullWeapon> previousWeapons = new ArrayList<>();
             for (NullWeapon weapon : allWeapons) {
                 if (!weapon.isReleased()) continue;
@@ -386,6 +407,7 @@ public class NullEntity extends VesselBossMob {
 
     @Override
     public void tick() {
+        updateFormMovement();
         this.freezeDuringSecondFormTransformation();
         super.tick();
         if (isRealmActivation()) return;
@@ -470,7 +492,7 @@ public class NullEntity extends VesselBossMob {
                 secondWitherSkeletonUuid = null;
                 skeletonSlotOpened = true;
             }
-            if (skeletonSlotOpened && this.getState() == 2) this.resetNullSkeletonSummonCooldown();
+            if (skeletonSlotOpened && this.getState() == 1) this.resetNullSkeletonSummonCooldown();
             if (this.nullSkeletonSummonCooldown > 0) this.nullSkeletonSummonCooldown--;
         }
     }
@@ -484,18 +506,20 @@ public class NullEntity extends VesselBossMob {
 
     protected void registerGoals() {
         super.registerGoals();
+        goalSelector.addGoal(2, new KeepPositionGoal(this, this::canKeepCombatPosition, 8, 12, 1.1D));
         this.goalSelector.addGoal(0, new NullSummonSkeletonGoal(this));
+        this.goalSelector.addGoal(0, new NullGroundWeaponGoal(this));
         this.goalSelector.addGoal(24, new Goal() {
             {
                 this.setFlags(EnumSet.of(Flag.MOVE));
             }
 
             public boolean canUse() {
-                return NullEntity.this.getTarget() != null && !NullEntity.this.getMoveControl().hasWanted();
+                return getState() == 1 && NullEntity.this.getTarget() != null && !NullEntity.this.getMoveControl().hasWanted();
             }
 
             public boolean canContinueToUse() {
-                return NullEntity.this.getMoveControl().hasWanted() && NullEntity.this.getTarget() != null && NullEntity.this.getTarget().isAlive();
+                return getState() == 1 && NullEntity.this.getMoveControl().hasWanted() && NullEntity.this.getTarget() != null && NullEntity.this.getTarget().isAlive();
             }
 
             public void start() {
@@ -541,7 +565,8 @@ public class NullEntity extends VesselBossMob {
         if (!((damageSource.getDirectEntity() instanceof EnchantedArrowEntity))
                 && damageSource.getDirectEntity() instanceof AbstractArrow
                 && !((ModList.get().isLoaded("creature_evolution") && CreatureEvolution.isBlueDemonThrownTridentEntity(damageSource.getDirectEntity())))) return false;
-        if (new Random().nextFloat() <= (this.getState() == 2 ? 0.5F : 0.25F)) {
+        if (getState() == 1 && damageSource.getEntity() != null && random.nextFloat() < 0.5F
+                && !isElitePhaseTransition() && !isRealmActivation()) {
             if (this.level() instanceof ServerLevel serverLevel) {
                 randomlyParryWithWeapon(serverLevel, damageSource.getEntity());
             }
@@ -627,10 +652,6 @@ public class NullEntity extends VesselBossMob {
     }
 
     protected void checkFallDamage(double d0, boolean flag, @NotNull BlockState blockstate, @NotNull BlockPos blockpos) {}
-
-    public void setNoGravity(boolean flag) {
-        super.setNoGravity(true);
-    }
 
     @Override
     public void remove(@NotNull RemovalReason pReason) {

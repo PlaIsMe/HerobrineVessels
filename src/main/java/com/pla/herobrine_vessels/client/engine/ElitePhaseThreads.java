@@ -5,7 +5,8 @@ import com.mojang.blaze3d.vertex.*;
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
+import com.pla.herobrine_vessels.client.renderer.PhaseVfxShaders;
+import com.pla.herobrine_vessels.client.renderer.WorldVfxPass;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -18,18 +19,20 @@ import net.minecraftforge.fml.common.Mod;
 public final class ElitePhaseThreads {
     private ElitePhaseThreads() {}
     @SubscribeEvent public static void render(RenderLevelStageEvent event) {
-        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
         var mc=Minecraft.getInstance(); if(mc.level==null) return;
+        try (var pass = new WorldVfxPass(event)) {
         for(var entity:mc.level.entitiesForRendering()) if(entity instanceof HerobrineMob actor
                 && (actor.isElitePhaseTransition() || actor.isRealmActivation()) && actor.isAlive() && actor.distanceToSqr(event.getCamera().getPosition())<80*80
                 && event.getFrustum().isVisible(actor.getBoundingBox().inflate(5))) {
             boolean activation=actor.isRealmActivation();
             float t=((activation?actor.realmActivationElapsed():actor.elitePhaseElapsed())+event.getPartialTick())/20F;
-            PoseStack pose=event.getPoseStack(); pose.pushPose();
+            PoseStack pose=pass.pose; pose.pushPose();
             Vec3 base=actor.getPosition(event.getPartialTick()).subtract(event.getCamera().getPosition()).add(0,1.25,0);
             pose.translate(base.x,base.y,base.z);
             draw(pose,t,activation?3F:HerobrineMob.ELITE_PHASE_TOTAL_TICKS/20F,(actor.getUUID().getLeastSignificantBits()&65535)*.001,base.scale(-1));
             pose.popPose();
+        }
         }
     }
     public static final int BLACK_STRANDS = 84;
@@ -47,10 +50,10 @@ public final class ElitePhaseThreads {
     private static void draw(PoseStack pose,float t,float duration,double seed,Vec3 eye) {
         if(t<=0 || t>=duration)return;
         RenderSystem.enableDepthTest();RenderSystem.depthMask(false);RenderSystem.disableCull();RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
         try {
             for(int pass=0;pass<3;pass++) {
                 boolean dark=pass==0;
+                RenderSystem.setShader(() -> dark ? PhaseVfxShaders.strands : PhaseVfxShaders.strandGlow);
                 if(dark)RenderSystem.defaultBlendFunc();else RenderSystem.blendFunc(770,1);
                 var b=Tesselator.getInstance().getBuilder();b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_COLOR);
                 int count=dark?BLACK_STRANDS:WHITE_STRANDS;

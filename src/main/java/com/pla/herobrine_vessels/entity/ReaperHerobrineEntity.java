@@ -13,6 +13,9 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 import com.pla.herobrine_vessels.entity.goal.EliteHerobrineSecondFormGoal;
 import com.pla.herobrine_vessels.entity.goal.MountOrDismountDragonGoal;
 import com.pla.annoyinglib.rig.RigAnimationController;
+import com.pla.annoyinglib.rig.RigCombatPolicy;
+import com.pla.annoyinglib.entity.goal.KeepPositionGoal;
+import com.pla.herobrine_vessels.entity.goal.ReaperCommanderGoal;
 import com.pla.annoyinglib.rig.RigAnimationId;
 import com.pla.annoyinglib.rig.RigAnimationSpecs;
 import com.pla.herobrine_vessels.clazz.VesselBossMob;
@@ -50,11 +53,16 @@ import java.util.Random;
 import java.util.UUID;
 
 
-public class ReaperHerobrineEntity extends VesselBossMob {
+public class ReaperHerobrineEntity extends VesselBossMob implements RigCombatPolicy {
+    @Override public boolean allowsRigMelee() { return getState() == 1; }
+    private boolean secondFormReinforcements;
+    private int dragonCommandCooldown;
+    public int getDragonCommandCooldown() { return dragonCommandCooldown; }
+    public void requestSecondFormReinforcements() { secondFormReinforcements = true; }
     private HerobrineDragonEntity thunderHerobrineDragon;
     private UUID thunderHerobrineDragonUUID;
-    private HerobrineDragonEntity meteoriteHerobrineDragon;
-    private UUID meteoriteHerobrineDragonUUID;
+    private HerobrineDragonEntity secondThunderHerobrineDragon;
+    private UUID secondThunderHerobrineDragonUUID;
     private HerobrineDragonEntity healingHerobrineDragon;
     private UUID healingHerobrineDragonUUID;
     private boolean spawnDragonInit = false;
@@ -85,6 +93,8 @@ public class ReaperHerobrineEntity extends VesselBossMob {
     @Override
     protected void registerGoals() {
         super.registerGoals();
+        goalSelector.addGoal(0, new ReaperCommanderGoal(this));
+        goalSelector.addGoal(2, new KeepPositionGoal(this, this::canKeepCombatPosition, 8, 12, 1.1D));
         this.goalSelector.addGoal(0, new EliteHerobrineSecondFormGoal<>(
                 this,
                 ReaperHerobrineEntity::hasAvailableSecondFormDragon,
@@ -107,21 +117,21 @@ public class ReaperHerobrineEntity extends VesselBossMob {
     }
 
     public boolean canRideSummonedDragon() {
-        return this.getState() == 2;
+        return getState() == 1 && !secondFormReinforcements && !isDragonSummonPending();
     }
 
     public boolean isSecondFormDragonRider() {
-        return this.getState() == 2
+        return this.getState() == 1
                 && this.isPassenger()
                 && this.getVehicle() instanceof HerobrineDragonEntity;
     }
 
-    public HerobrineDragonEntity getMeteoriteHerobrineDragon() {
-        return meteoriteHerobrineDragon;
+    public HerobrineDragonEntity getSecondThunderHerobrineDragon() {
+        return secondThunderHerobrineDragon;
     }
 
-    public UUID getMeteoriteHerobrineDragonUUID() {
-        return meteoriteHerobrineDragonUUID;
+    public UUID getSecondThunderHerobrineDragonUUID() {
+        return secondThunderHerobrineDragonUUID;
     }
 
     public HerobrineDragonEntity getHealingHerobrineDragon() {
@@ -138,13 +148,15 @@ public class ReaperHerobrineEntity extends VesselBossMob {
         if (thunderHerobrineDragonUUID != null) {
             tag.putUUID("ThunderHerobrineDragonUUID", thunderHerobrineDragonUUID);
         }
-        if (meteoriteHerobrineDragonUUID != null) {
-            tag.putUUID("MeteoriteHerobrineDragonUUID", meteoriteHerobrineDragonUUID);
+        if (secondThunderHerobrineDragonUUID != null) {
+            tag.putUUID("SecondThunderHerobrineDragonUUID", secondThunderHerobrineDragonUUID);
         }
         if (healingHerobrineDragonUUID != null) {
             tag.putUUID("HealingHerobrineDragonUUID", healingHerobrineDragonUUID);
         }
         tag.putBoolean("SpawnDragonInit", spawnDragonInit);
+        tag.putBoolean("SecondFormReinforcements", secondFormReinforcements);
+        tag.putInt("DragonCommandCooldown", dragonCommandCooldown);
         tag.putInt("DragonSummonCooldown", dragonSummonCooldown);
     }
 
@@ -154,23 +166,28 @@ public class ReaperHerobrineEntity extends VesselBossMob {
         if (tag.hasUUID("ThunderHerobrineDragonUUID")) {
             thunderHerobrineDragonUUID = tag.getUUID("ThunderHerobrineDragonUUID");
         }
-        if (tag.hasUUID("MeteoriteHerobrineDragonUUID")) {
-            meteoriteHerobrineDragonUUID = tag.getUUID("MeteoriteHerobrineDragonUUID");
+        if (tag.hasUUID("SecondThunderHerobrineDragonUUID")) {
+            secondThunderHerobrineDragonUUID = tag.getUUID("SecondThunderHerobrineDragonUUID");
         }
         if (tag.hasUUID("HealingHerobrineDragonUUID")) {
             healingHerobrineDragonUUID = tag.getUUID("HealingHerobrineDragonUUID");
         }
         spawnDragonInit = tag.getBoolean("SpawnDragonInit");
+        secondFormReinforcements = tag.getBoolean("SecondFormReinforcements");
+        dragonCommandCooldown = Math.max(0, tag.getInt("DragonCommandCooldown"));
+        if (secondThunderHerobrineDragonUUID == null && tag.hasUUID("MeteoriteHerobrineDragonUUID"))
+            secondThunderHerobrineDragonUUID = tag.getUUID("MeteoriteHerobrineDragonUUID");
         dragonSummonCooldown = tag.contains("DragonSummonCooldown") ? tag.getInt("DragonSummonCooldown") : dragonSummonCooldown;
     }
 
     // 0: thunder dragon
-    // 1: meteorite dragon
+    // 1: second thunder dragon; 3: phase-completion reinforcement pair
     // 2: healing dragon
     public void summonEnderDragon(int type) {
-        if (!(this.level() instanceof ServerLevel) || type < 0 || type > 2) return;
+        if (!(this.level() instanceof ServerLevel) || type < 0 || type > 3) return;
         if (this.pendingDragonSummonType >= 0 || this.isDragonSummonAnimationBusy()) return;
 
+        if (getState() == 0 && type != 0) return;
         this.pendingDragonSummonType = type;
         this.getNavigation().stop();
         this.setAggressive(false);
@@ -217,31 +234,38 @@ public class ReaperHerobrineEntity extends VesselBossMob {
 
         int type = this.pendingDragonSummonType;
         this.pendingDragonSummonType = -1;
-        HerobrineDragonEntity dragon = spawnSummonedDragon(serverLevel);
-        if (dragon == null) {
-            dragonSummonCooldown = 200;
-            return;
-        }
-
-        if (type == 0) {
-            this.thunderHerobrineDragonUUID = dragon.getUUID();
-            this.thunderHerobrineDragon = dragon;
-        } else if (type == 1) {
-            this.meteoriteHerobrineDragonUUID = dragon.getUUID();
-            this.meteoriteHerobrineDragon = dragon;
+        if (type == 3) {
+            boolean second = summonIntoSlot(serverLevel, 1);
+            boolean healer = summonIntoSlot(serverLevel, 2);
+            secondFormReinforcements = !(second && healer);
         } else {
-            this.healingHerobrineDragonUUID = dragon.getUUID();
-            this.healingHerobrineDragon = dragon;
-            respawnHealingCrystal();
+            summonIntoSlot(serverLevel, type);
         }
     }
 
+    private boolean summonIntoSlot(ServerLevel serverLevel, int type) {
+        if (type == 0 && thunderHerobrineDragonUUID != null
+                || type == 1 && secondThunderHerobrineDragonUUID != null
+                || type == 2 && healingHerobrineDragonUUID != null) return true;
+        HerobrineDragonEntity dragon = spawnSummonedDragon(serverLevel, type);
+        if (dragon == null) { dragonSummonCooldown = 200; return false; }
+        if (type == 0) {
+            thunderHerobrineDragonUUID = dragon.getUUID(); thunderHerobrineDragon = dragon;
+        } else if (type == 1) {
+            secondThunderHerobrineDragonUUID = dragon.getUUID(); secondThunderHerobrineDragon = dragon;
+        } else {
+            healingHerobrineDragonUUID = dragon.getUUID(); healingHerobrineDragon = dragon;
+            respawnHealingCrystal();
+        }
+        return true;
+    }
+
     @Nullable
-    private HerobrineDragonEntity spawnSummonedDragon(ServerLevel serverLevel) {
+    private HerobrineDragonEntity spawnSummonedDragon(ServerLevel serverLevel, int slot) {
         if (!this.isAlive()) return null;
 
         HerobrineDragonEntity dragon = new HerobrineDragonEntity(HerobrineVesselsModEntities.HEROBRINE_DRAGON.get(), serverLevel);
-        Vec3 spawnPos = findSummonSpawnPos(serverLevel);
+        Vec3 spawnPos = findSummonSpawnPos(serverLevel).add(slot == 1 ? -5 : slot == 2 ? 5 : 0, 0, 0);
         dragon.setPos(spawnPos);
         dragon.setYRot(this.getYRot());
         dragon.setYHeadRot(this.getYRot());
@@ -256,7 +280,7 @@ public class ReaperHerobrineEntity extends VesselBossMob {
         dragon.setPersistenceRequired();
         dragon.setSummoner(this);
         dragon.setSummonerUUID(this.getUUID());
-        dragon.startSummonRise(findSummonRiseTarget(serverLevel, dragon), SUMMON_RISE_DURATION_TICKS, this.getY());
+        dragon.startSummonRise(findSummonRiseTarget(serverLevel, dragon).add(spawnPos.x - getX(), 0, 0), SUMMON_RISE_DURATION_TICKS, this.getY());
 
         if (getPersistentData().hasUUID(RealmProgression.ENCOUNTER)) {
             dragon.getPersistentData().putUUID(RealmProgression.ENCOUNTER, getPersistentData().getUUID(RealmProgression.ENCOUNTER));
@@ -313,15 +337,14 @@ public class ReaperHerobrineEntity extends VesselBossMob {
     }
 
     public boolean hasAvailableSecondFormDragon() {
-        return isThunderDragonAvailable() || isMeteoriteDragonAvailable() || isHealingDragonAvailable();
+        return isThunderDragonAvailable() || isSecondThunderDragonAvailable() || isHealingDragonAvailable();
     }
 
     @Nullable
     public RigAnimationId selectAvailableSecondFormDragonAnimation() {
         List<RigAnimationId> available = new ArrayList<>(3);
-        if (isThunderDragonAvailable()) available.add(RigAnimationId.POINT_LEFT_HAND_TOWARD);
+        if (dragonCommandCooldown == 0 && (isThunderDragonAvailable() || isSecondThunderDragonAvailable())) available.add(RigAnimationId.POINT_LEFT_HAND_TOWARD);
         if (isHealingDragonAvailable()) available.add(RigAnimationId.POINT_LEFT_HAND_MIDDLE);
-        if (isMeteoriteDragonAvailable()) available.add(RigAnimationId.POINT_LEFT_HAND_UP);
         return available.isEmpty() ? null : available.get(this.getRandom().nextInt(available.size()));
     }
 
@@ -329,8 +352,8 @@ public class ReaperHerobrineEntity extends VesselBossMob {
         return isCommandDragonAvailable(this.thunderHerobrineDragon);
     }
 
-    public boolean isMeteoriteDragonAvailable() {
-        return isCommandDragonAvailable(this.meteoriteHerobrineDragon);
+    public boolean isSecondThunderDragonAvailable() {
+        return isCommandDragonAvailable(this.secondThunderHerobrineDragon);
     }
 
     public boolean isHealingDragonAvailable() {
@@ -346,7 +369,7 @@ public class ReaperHerobrineEntity extends VesselBossMob {
         }
 
         /*
-         * Once Reaper is already riding a summoned dragon in state 2, the recall
+         * Once Reaper is already riding a summoned dragon in second form, the recall
          * system must not disable his dragon-command attacks. A stale recallActive
          * flag is only relevant while recalling/landing before the mount completes.
          */
@@ -354,26 +377,21 @@ public class ReaperHerobrineEntity extends VesselBossMob {
     }
 
     public void castThunderFromSecondForm() {
-        if (!(this.level() instanceof ServerLevel) || !this.canUseSecondFormAction() || !isThunderDragonAvailable()) return;
-        LivingEntity target = this.getTarget();
+        if (!(level() instanceof ServerLevel) || dragonCommandCooldown > 0) return;
+        LivingEntity target = getTarget();
         if (target == null || !target.isAlive()) return;
-        this.playSound(HerobrineVesselsModSounds.REAPER_FIRE.get(), 1.0F, 1.0F);
-        this.thunderHerobrineDragon.shootThunderBreathAtTarget(target);
-        this.consumeSecondFormAction();
-    }
-
-    public void castMeteoriteFromSecondForm() {
-        if (!(this.level() instanceof ServerLevel) || !this.canUseSecondFormAction() || !isMeteoriteDragonAvailable()) return;
-        LivingEntity target = this.getTarget();
-        if (target == null || !target.isAlive()) return;
-        this.meteoriteHerobrineDragon.shootMeteoriteAtTarget(target);
-        this.consumeSecondFormAction();
+        List<HerobrineDragonEntity> ready = new ArrayList<>(2);
+        if (isThunderDragonAvailable()) ready.add(thunderHerobrineDragon);
+        if (getState() == 1 && isSecondThunderDragonAvailable()) ready.add(secondThunderHerobrineDragon);
+        if (ready.isEmpty()) return;
+        playSound(HerobrineVesselsModSounds.REAPER_FIRE.get(), 1, 1);
+        for (HerobrineDragonEntity dragon : ready) dragon.shootThunderBreathAtTarget(target);
+        dragonCommandCooldown = 200 + random.nextInt(201);
     }
 
     public void respawnHealingCrystalFromSecondForm() {
-        if (!(this.level() instanceof ServerLevel) || !this.canUseSecondFormAction() || !isHealingDragonAvailable()) return;
+        if (!(this.level() instanceof ServerLevel) || this.getState() != 1 || !isHealingDragonAvailable()) return;
         respawnHealingCrystal();
-        this.consumeSecondFormAction();
     }
 
     private void respawnHealingCrystal() {
@@ -398,6 +416,7 @@ public class ReaperHerobrineEntity extends VesselBossMob {
         if (isRealmActivation()) return;
         if (isElitePhaseTransition()) return;
         if (!level().isClientSide) {
+            if (dragonCommandCooldown > 0) dragonCommandCooldown--;
             if (this.dragonSummonAnimationStarted && !this.isDragonSummonAnimationPlaying()) {
                 this.dragonSummonAnimationStarted = false;
                 this.finishDragonSummonAnimation();
@@ -432,26 +451,16 @@ public class ReaperHerobrineEntity extends VesselBossMob {
                 this.pendingDragonSummonType = -1;
             }
 
+            if (getState() == 1 && secondFormReinforcements && !isNoAi()) summonEnderDragon(3);
             if (dragonSummonCooldown <= 0) {
-                // First stage
-                // Below 50% health summon meteorite
-                // Above 50% health summon thunder
-                // Second stage
-                // Summon any missing dragon
-                if (this.getState() < 2) {
-                    if (this.getHealth() > this.getMaxHealth() / 2 && thunderHerobrineDragon == null && thunderHerobrineDragonUUID == null) {
-                        summonEnderDragon(0);
-                    } else if (this.getHealth() <= this.getMaxHealth() / 2 && meteoriteHerobrineDragon == null && meteoriteHerobrineDragonUUID == null) {
-                        summonEnderDragon(1);
-                    }
-                } else if (this.getState() == 2) {
-                    if (this.thunderHerobrineDragon == null && thunderHerobrineDragonUUID == null) {
-                        summonEnderDragon(0);
-                    } else if (meteoriteHerobrineDragon == null && meteoriteHerobrineDragonUUID == null) {
-                        summonEnderDragon(1);
-                    } else if (healingHerobrineDragon == null && healingHerobrineDragonUUID == null) {
-                        summonEnderDragon(2);
-                    }
+                if (getState() == 1 && secondFormReinforcements) {
+                    summonEnderDragon(3);
+                } else if (thunderHerobrineDragon == null && thunderHerobrineDragonUUID == null) {
+                    summonEnderDragon(0);
+                } else if (getState() == 1 && secondThunderHerobrineDragon == null && secondThunderHerobrineDragonUUID == null) {
+                    summonEnderDragon(1);
+                } else if (getState() == 1 && healingHerobrineDragon == null && healingHerobrineDragonUUID == null) {
+                    summonEnderDragon(2);
                 }
             } else {
                 dragonSummonCooldown--;
@@ -466,12 +475,12 @@ public class ReaperHerobrineEntity extends VesselBossMob {
                 }
             }
 
-            if (meteoriteHerobrineDragon == null && meteoriteHerobrineDragonUUID != null) {
-                Entity entity = ((ServerLevel) level()).getEntity(meteoriteHerobrineDragonUUID);
+            if (secondThunderHerobrineDragon == null && secondThunderHerobrineDragonUUID != null) {
+                Entity entity = ((ServerLevel) level()).getEntity(secondThunderHerobrineDragonUUID);
                 if (entity instanceof HerobrineDragonEntity dragon) {
-                    meteoriteHerobrineDragon = dragon;
+                    secondThunderHerobrineDragon = dragon;
                 } else {
-                    meteoriteHerobrineDragon = null;
+                    secondThunderHerobrineDragon = null;
                 }
             }
 
@@ -488,21 +497,21 @@ public class ReaperHerobrineEntity extends VesselBossMob {
                 thunderHerobrineDragon = null;
                 thunderHerobrineDragonUUID = null;
                 if (dragonSummonCooldown == 0) {
-                    if (this.getState() < 2) {
+                    if (this.getState() == 0) {
                         dragonSummonCooldown = new Random().nextInt(4800, 7200);
-                    } else if (this.getState() == 2) {
+                    } else if (this.getState() == 1) {
                         dragonSummonCooldown = new Random().nextInt(2400, 4800);
                     }
                 }
             }
 
-            if (meteoriteHerobrineDragon != null && !meteoriteHerobrineDragon.isAlive()) {
-                meteoriteHerobrineDragon = null;
-                meteoriteHerobrineDragonUUID = null;
+            if (secondThunderHerobrineDragon != null && !secondThunderHerobrineDragon.isAlive()) {
+                secondThunderHerobrineDragon = null;
+                secondThunderHerobrineDragonUUID = null;
                 if (dragonSummonCooldown == 0) {
-                    if (this.getState() < 2) {
+                    if (this.getState() == 0) {
                         dragonSummonCooldown = new Random().nextInt(4800, 7200);
-                    } else if (this.getState() == 2) {
+                    } else if (this.getState() == 1) {
                         dragonSummonCooldown = new Random().nextInt(2400, 4800);
                     }
                 }
@@ -513,9 +522,9 @@ public class ReaperHerobrineEntity extends VesselBossMob {
                 healingHerobrineDragonUUID = null;
 
                 if (dragonSummonCooldown == 0) {
-                    if (this.getState() < 2) {
+                    if (this.getState() == 0) {
                         dragonSummonCooldown = new Random().nextInt(4800, 7200);
-                    } else if (this.getState() == 2) {
+                    } else if (this.getState() == 1) {
                         dragonSummonCooldown = new Random().nextInt(2400, 4800);
                     }
                 }
@@ -544,10 +553,10 @@ public class ReaperHerobrineEntity extends VesselBossMob {
             this.thunderHerobrineDragon = null;
             this.thunderHerobrineDragonUUID = null;
         }
-        if (this.meteoriteHerobrineDragon != null) {
-            this.meteoriteHerobrineDragon.kill();
-            this.meteoriteHerobrineDragon = null;
-            this.meteoriteHerobrineDragonUUID = null;
+        if (this.secondThunderHerobrineDragon != null) {
+            this.secondThunderHerobrineDragon.kill();
+            this.secondThunderHerobrineDragon = null;
+            this.secondThunderHerobrineDragonUUID = null;
         }
         if (this.healingHerobrineDragon != null) {
             this.healingHerobrineDragon.kill();

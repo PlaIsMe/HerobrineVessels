@@ -148,7 +148,7 @@ public class ShadowHerobrineEntity extends VesselBossMob implements RollItemUser
                     && !damageSource.is(DamageTypes.ON_FIRE)) {
                     serverLevel.playSound(null, this.blockPosition(), AnnoyingLibModSounds.OBSIDIAN_PLACE.get(), SoundSource.NEUTRAL, 0.5F, 1.0F);
                     HerobrineUtil.spawnObsidianEyeLineStaggered(serverLevel, this, HerobrineVesselsModBlocks.SHADOW_OBSIDIAN_BLOCK.get().defaultBlockState(), 1);
-            } else if (this.getState() == 2
+            } else if (this.getState() == 1
                 && damageSource.getEntity() instanceof LivingEntity livingEntity
                 && this.darkObParryCooldown == 0) {
                 if (this.darkObUp != null) {
@@ -239,23 +239,23 @@ public class ShadowHerobrineEntity extends VesselBossMob implements RollItemUser
         if (mainHand.getItem() instanceof ShadowObsidianWeaponItem) {
             if (new Random().nextBoolean()) {
                 mainHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_PILLAR.get());
-                if (this.getState() == 2) {
+                if (this.getState() == 1) {
                     enchantGear(mainHandWeapon);
                 }
                 if (new Random().nextBoolean()) {
                     offHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_SWORD.get());
-                    if (this.getState() == 2) {
+                    if (this.getState() == 1) {
                         enchantGear(offHandWeapon);
                     }
                 }
             } else {
                 mainHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_SWORD.get());
-                if (this.getState() == 2) {
+                if (this.getState() == 1) {
                     enchantGear(mainHandWeapon);
                 }
                 if (new Random().nextBoolean()) {
                     offHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_SWORD.get());
-                    if (this.getState() == 2) {
+                    if (this.getState() == 1) {
                         enchantGear(offHandWeapon);
                     }
                 }
@@ -263,17 +263,17 @@ public class ShadowHerobrineEntity extends VesselBossMob implements RollItemUser
         } else if (mainHand.getItem() instanceof ShadowObsidianPillarItem) {
             if (new Random().nextBoolean()) {
                 mainHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_WEAPON.get());
-                if (this.getState() == 2) {
+                if (this.getState() == 1) {
                     enchantGear(mainHandWeapon);
                 }
             } else {
                 mainHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_SWORD.get());
-                if (this.getState() == 2) {
+                if (this.getState() == 1) {
                     enchantGear(mainHandWeapon);
                 }
                 if (new Random().nextBoolean()) {
                     offHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_SWORD.get());
-                    if (this.getState() == 2) {
+                    if (this.getState() == 1) {
                         enchantGear(offHandWeapon);
                     }
                 }
@@ -281,17 +281,17 @@ public class ShadowHerobrineEntity extends VesselBossMob implements RollItemUser
         } else if (mainHand.getItem() instanceof ShadowObsidianSwordItem) {
             if (new Random().nextBoolean()) {
                 mainHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_WEAPON.get());
-                if (this.getState() == 2) {
+                if (this.getState() == 1) {
                     enchantGear(mainHandWeapon);
                 }
             } else {
                 mainHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_PILLAR.get());
-                if (this.getState() == 2) {
+                if (this.getState() == 1) {
                     enchantGear(mainHandWeapon);
                 }
                 if (new Random().nextBoolean()) {
                     offHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_SWORD.get());
-                    if (this.getState() == 2) {
+                    if (this.getState() == 1) {
                         enchantGear(offHandWeapon);
                     }
                 }
@@ -301,23 +301,23 @@ public class ShadowHerobrineEntity extends VesselBossMob implements RollItemUser
             if (chance <= 0.3F) {
                 if (new Random().nextBoolean()) {
                     mainHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_PILLAR.get());
-                    if (this.getState() == 2) {
+                    if (this.getState() == 1) {
                         enchantGear(mainHandWeapon);
                     }
                     if (new Random().nextBoolean()) {
                         offHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_SWORD.get());
-                        if (this.getState() == 2) {
+                        if (this.getState() == 1) {
                             enchantGear(offHandWeapon);
                         }
                     }
                 } else {
                     mainHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_SWORD.get());
-                    if (this.getState() == 2) {
+                    if (this.getState() == 1) {
                         enchantGear(mainHandWeapon);
                     }
                     if (new Random().nextBoolean()) {
                         offHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_SWORD.get());
-                        if (this.getState() == 2) {
+                        if (this.getState() == 1) {
                             enchantGear(offHandWeapon);
                         }
                     }
@@ -325,17 +325,17 @@ public class ShadowHerobrineEntity extends VesselBossMob implements RollItemUser
             } else if (chance <= 0.6F) {
                 if (new Random().nextBoolean()) {
                     mainHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_WEAPON.get());
-                    if (this.getState() == 2) {
+                    if (this.getState() == 1) {
                         enchantGear(mainHandWeapon);
                     }
                 } else {
                     mainHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_SWORD.get());
-                    if (this.getState() == 2) {
+                    if (this.getState() == 1) {
                         enchantGear(mainHandWeapon);
                     }
                     if (new Random().nextBoolean()) {
                         offHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_SWORD.get());
-                        if (this.getState() == 2) {
+                        if (this.getState() == 1) {
                             enchantGear(offHandWeapon);
                         }
                     }
@@ -343,17 +343,17 @@ public class ShadowHerobrineEntity extends VesselBossMob implements RollItemUser
             } else {
                 if (new Random().nextBoolean()) {
                     mainHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_WEAPON.get());
-                    if (this.getState() == 2) {
+                    if (this.getState() == 1) {
                         enchantGear(mainHandWeapon);
                     }
                 } else {
                     mainHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_PILLAR.get());
-                    if (this.getState() == 2) {
+                    if (this.getState() == 1) {
                         enchantGear(mainHandWeapon);
                     }
                     if (new Random().nextBoolean()) {
                         offHandWeapon = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_SWORD.get());
-                        if (this.getState() == 2) {
+                        if (this.getState() == 1) {
                             enchantGear(offHandWeapon);
                         }
                     }
@@ -525,7 +525,7 @@ public class ShadowHerobrineEntity extends VesselBossMob implements RollItemUser
             to = shadowHerobrineEntity.getEyePosition().add(shadowHerobrineEntity.getLookAngle().scale(16.0));
         }
 
-        if (getState() == 2 && !isSacrificing() && random.nextBoolean() && level() instanceof ServerLevel level) {
+        if (getState() == 1 && !isSacrificing() && random.nextBoolean() && level() instanceof ServerLevel level) {
             for (BlockProjectileEntity pillar : new BlockProjectileEntity[]{darkObUp, darkObLeft, darkObRight}) {
                 if (pillar != null && pillar.isAlive()) GodHandObsidianEntity.thrustFrom(level, this, pillar.position(), to, 2);
             }

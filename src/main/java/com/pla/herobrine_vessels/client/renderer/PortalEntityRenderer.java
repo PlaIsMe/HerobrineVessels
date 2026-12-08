@@ -13,8 +13,14 @@ import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 @OnlyIn(Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
 public class PortalEntityRenderer extends EntityRenderer<PortalEntity> {
     private static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "textures/entities/portal.png");
@@ -32,6 +38,33 @@ public class PortalEntityRenderer extends EntityRenderer<PortalEntity> {
             @NotNull MultiBufferSource buffer,
             int packedLight
     ) {
+        // Geometry is emitted once in the post-world pass, where shaderpacks cannot
+        // replace the portal program or suppress its color writes.
+        super.render(portal, entityYaw, partialTicks, poseStack, buffer, packedLight);
+    }
+
+    @SubscribeEvent public static void renderPortals(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+        var mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        var buffers = mc.renderBuffers().bufferSource();
+        try (var pass = new WorldVfxPass(event)) {
+            for (var entity : mc.level.entitiesForRendering()) {
+                if (!(entity instanceof PortalEntity portal) || portal.isInvisible()
+                        || !portal.shouldRenderAtSqrDistance(portal.distanceToSqr(event.getCamera().getPosition()))
+                        || !event.getFrustum().isVisible(portal.getBoundingBox().inflate(2))) continue;
+                PoseStack pose = pass.pose;
+                pose.pushPose();
+                Vec3 offset = portal.getPosition(event.getPartialTick()).subtract(event.getCamera().getPosition());
+                pose.translate(offset.x, offset.y, offset.z);
+                drawPortal(portal, event.getPartialTick(), pose, buffers);
+                pose.popPose();
+            }
+            buffers.endBatch(PortalGlow.LIGHT);
+        }
+    }
+
+    private static void drawPortal(PortalEntity portal, float partialTicks, PoseStack poseStack, MultiBufferSource buffer) {
 
         poseStack.pushPose();
 
@@ -45,7 +78,6 @@ public class PortalEntityRenderer extends EntityRenderer<PortalEntity> {
         PortalGlow.draw(poseStack, buffer, PortalEntity.WIDTH * .5F * growth, age, fade);
 
         poseStack.popPose();
-        super.render(portal, entityYaw, partialTicks, poseStack, buffer, packedLight);
     }
 
     @Override

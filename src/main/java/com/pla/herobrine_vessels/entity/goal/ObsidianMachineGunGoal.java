@@ -28,7 +28,7 @@ public class ObsidianMachineGunGoal extends AnimatedMobGoal {
                 && !this.shadowHerobrine.isPassenger()
                 && this.target != null
                 && this.target.isAlive()
-                && this.shadowHerobrine.getState() == 2
+                && this.shadowHerobrine.getState() == 1
                 && this.shadowHerobrine.getObsidianMachineGunCooldown() == 0
                 && this.shadowHerobrine.getObsidianMachineGunTick() == 0
                 && !this.shadowHerobrine.isHealing()

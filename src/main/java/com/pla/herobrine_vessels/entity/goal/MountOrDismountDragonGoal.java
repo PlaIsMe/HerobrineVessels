@@ -27,7 +27,7 @@ public class MountOrDismountDragonGoal extends AnimatedMobGoal {
      * counter decremented there can take far longer than its nominal duration.
      *
      * -1 means the state-2 cycle has not started yet. The first time Reaper is in
-     * state 2, the action is due immediately.
+     * second form, the action is due immediately.
      */
     private int nextActionTick = -1;
     private boolean dragonCallStarted;
@@ -50,7 +50,7 @@ public class MountOrDismountDragonGoal extends AnimatedMobGoal {
             return false;
         }
 
-        // First state-2 attempt is immediate.
+        // First transformed-form attempt is immediate.
         if (this.nextActionTick < 0) {
             this.nextActionTick = this.reaper.tickCount;
         }
@@ -181,11 +181,11 @@ public class MountOrDismountDragonGoal extends AnimatedMobGoal {
         );
         if (isAvailable(thunder)) return thunder;
 
-        HerobrineDragonEntity meteorite = resolveDragon(
-                this.reaper.getMeteoriteHerobrineDragon(),
-                this.reaper.getMeteoriteHerobrineDragonUUID()
+        HerobrineDragonEntity secondThunder = resolveDragon(
+                this.reaper.getSecondThunderHerobrineDragon(),
+                this.reaper.getSecondThunderHerobrineDragonUUID()
         );
-        if (isAvailable(meteorite)) return meteorite;
+        if (isAvailable(secondThunder)) return secondThunder;
 
         return null;
     }

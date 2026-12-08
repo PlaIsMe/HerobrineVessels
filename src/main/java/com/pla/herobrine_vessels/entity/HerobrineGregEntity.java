@@ -1193,7 +1193,6 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
                 this.summoning = true;
                 this.summonTiming = 20;
                 this.setHealth(1);
-                CommonUtil.stunImmunity(this, 120, 3);
             }
 
             if (this.summonTiming > 0) {
@@ -1300,10 +1299,6 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
                 if (this.recallTime <= 0) {
                     this.escapeTiming = 61;
                 }
-            }
-
-            if (this.combatMode) {
-                CommonUtil.stunImmunity(this, 3, 3);
             }
         }
     }
@@ -1656,7 +1651,6 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         this.summoning = true;
         this.summonTiming = 20;
         this.setWhiteEye(true);
-        CommonUtil.stunImmunity(this, 120, 3);
     }
 
     /** Commands wait five seconds; a newly created Greg is not added to the world until arrival. */

@@ -6,7 +6,7 @@ import com.pla.herobrine_vessels.entity.ArmoredHerobrineEntity;
 import com.pla.herobrine_vessels.entity.AvWarden;
 import com.pla.herobrine_vessels.entity.BlackHoleEntity;
 import com.pla.herobrine_vessels.entity.DragonThunderEntity;
-import com.pla.herobrine_vessels.entity.DragonMeteoriteEntity;
+import com.pla.herobrine_vessels.entity.HerobrineMeteoriteEntity;
 import com.pla.herobrine_vessels.entity.EliteHerobrineKnockedEntity;
 import com.pla.herobrine_vessels.entity.EnchantedEnderPearlEntity;
 import com.pla.herobrine_vessels.entity.EnderAegisProjectile;
@@ -115,7 +115,7 @@ public class HerobrineVesselsModEntities {
     public static final RegistryObject<EntityType<SnakeBladeEntity>> SNAKE_BLADE = register("snake_blade", Builder.<SnakeBladeEntity>of(SnakeBladeEntity::new, MobCategory.MISC).sized(0.1F, 0.1F));
     public static final RegistryObject<EntityType<DragonThunderEntity>> DRAGON_THUNDER = register("dragon_thunder", Builder.<DragonThunderEntity>of(DragonThunderEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(1));
     public static final RegistryObject<EntityType<HerobrineDragonEntity>> HEROBRINE_DRAGON = register("herobrine_dragon", Builder.of(HerobrineDragonEntity::new, MobCategory.CREATURE).sized(HerobrineDragonEntity.BASE_WIDTH, HerobrineDragonEntity.BASE_HEIGHT).clientTrackingRange(10).updateInterval(3));
-    public static final RegistryObject<EntityType<DragonMeteoriteEntity>> DRAGON_METEORITE = register("dragon_meteorite", Builder.<DragonMeteoriteEntity>of(DragonMeteoriteEntity::new, MobCategory.MONSTER).setShouldReceiveVelocityUpdates(true).setTrackingRange(2000).setUpdateInterval(3).setCustomClientFactory(DragonMeteoriteEntity::new).fireImmune().sized(1.0F, 1.0F));
+    public static final RegistryObject<EntityType<HerobrineMeteoriteEntity>> HEROBRINE_METEORITE = register("herobrine_meteorite", Builder.<HerobrineMeteoriteEntity>of(HerobrineMeteoriteEntity::new, MobCategory.MONSTER).setShouldReceiveVelocityUpdates(true).setTrackingRange(2000).setUpdateInterval(3).setCustomClientFactory(HerobrineMeteoriteEntity::new).fireImmune().sized(1.0F, 1.0F));
 
 
     private static <T extends Entity> RegistryObject<EntityType<T>> register(String s, Builder<T> builder) {
@@ -218,7 +218,7 @@ public class HerobrineVesselsModEntities {
         entityAttributeCreationEvent.put(HerobrineVesselsModEntities.AV_WARDEN.get(), AvWarden.createAttributes().build());
 
         entityAttributeCreationEvent.put(HerobrineVesselsModEntities.HEROBRINE_DRAGON.get(), HerobrineDragonEntity.createAttributes().build());
-        entityAttributeCreationEvent.put(HerobrineVesselsModEntities.DRAGON_METEORITE.get(), DragonMeteoriteEntity.createAttributes().build());
+        entityAttributeCreationEvent.put(HerobrineVesselsModEntities.HEROBRINE_METEORITE.get(), HerobrineMeteoriteEntity.createAttributes().build());
         entityAttributeCreationEvent.put(HerobrineVesselsModEntities.NULL_SKELETON.get(), NullSkeletonEntity.createAttributes().build());
 
     }

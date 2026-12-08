@@ -10,7 +10,7 @@ import com.pla.herobrine_vessels.client.renderer.HerobrineWatcherRenderer;
 import com.pla.herobrine_vessels.client.renderer.VesselColossusRenderer;
 import com.pla.herobrine_vessels.client.renderer.VesselSpikeRenderer;
 import com.pla.herobrine_vessels.client.renderer.DragonThunderRenderer;
-import com.pla.herobrine_vessels.client.renderer.DragonMeteoriteRenderer;
+import com.pla.herobrine_vessels.client.renderer.HerobrineMeteoriteRenderer;
 import com.pla.herobrine_vessels.client.renderer.EliteHerobrineKnockedRenderer;
 import com.pla.herobrine_vessels.client.renderer.EliteHerobrineRenderer;
 import com.pla.herobrine_vessels.client.renderer.HerobrineCloneRenderer;
@@ -87,7 +87,7 @@ public class HerobrineVesselsModEntityRenderers {
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.AV_WARDEN.get(), AvWardenRenderer::new);
 
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.HEROBRINE_DRAGON.get(), HerobrineDragonRenderer::new);
-        registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.DRAGON_METEORITE.get(), DragonMeteoriteRenderer::new);
+        registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.HEROBRINE_METEORITE.get(), HerobrineMeteoriteRenderer::new);
 
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.NULL_SKELETON.get(), WitherSkeletonRenderer::new);
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.BLACK_HOLE.get(), BlackHoleRenderer::new);

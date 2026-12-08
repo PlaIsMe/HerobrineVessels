@@ -89,7 +89,7 @@ public class SwordsmanHerobrineEntity extends VesselBossMob {
         if (!this.level().isClientSide()) {
             if (this.tickCount % 20 == 0) {
                 ItemStack itemStack = this.getMainHandItem();
-                if (this.getState() > 0) {
+                if (this.getState() == 1) {
                     if (itemStack.getItem() instanceof DemoniacVoltageReaverItem
                             && itemStack.getTag() != null && !itemStack.getTag().getBoolean("SecondForm")) {
                         itemStack.getTag().putBoolean("SecondForm", true);

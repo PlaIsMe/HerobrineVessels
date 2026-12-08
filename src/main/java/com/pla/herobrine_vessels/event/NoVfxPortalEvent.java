@@ -2,6 +2,7 @@ package com.pla.herobrine_vessels.event;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.client.renderer.PortalGlow;
+import com.pla.herobrine_vessels.client.renderer.WorldVfxPass;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -68,30 +69,33 @@ public final class NoVfxPortalEvent {
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent e) {
-        // pick a stage that fits your mod; AFTER_PARTICLES is usually fine
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        // Shaderpack world passes suppress custom shaders. Draw after their composition,
+        // retaining the world's depth buffer and our original textured blend contract.
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || ACTIVE.isEmpty()) return;
 
-        PoseStack poseStack = e.getPoseStack();
-        Vec3 cam = e.getCamera().getPosition();
-        float partial = e.getPartialTick();
+        try (var pass = new WorldVfxPass(e)) {
+            PoseStack poseStack = pass.pose;
+            Vec3 cam = e.getCamera().getPosition();
+            float partial = e.getPartialTick();
 
-        poseStack.pushPose();
-        poseStack.translate(-cam.x, -cam.y, -cam.z);
+            poseStack.pushPose();
+            poseStack.translate(-cam.x, -cam.y, -cam.z);
 
-        MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
+            MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
 
-        long nowTick = mc.level.getGameTime();
-        for (PortalInstance p : ACTIVE) {
-            float time = (nowTick - p.startTick) + partial;
-            renderPortal(poseStack, buffer, p.pos, time, p.holdTicks);
+            long nowTick = mc.level.getGameTime();
+            for (PortalInstance p : ACTIVE) {
+                float time = (nowTick - p.startTick) + partial;
+                renderPortal(poseStack, buffer, p.pos, time, p.holdTicks);
+            }
+
+            buffer.endBatch(PortalGlow.LIGHT);
+
+            poseStack.popPose();
         }
-
-        buffer.endBatch(PortalGlow.LIGHT);
-
-        poseStack.popPose();
     }
 
     private static void renderPortal(PoseStack poseStack,

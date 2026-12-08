@@ -7,10 +7,8 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModParticleTypes;
 
 import com.pla.annoyinglib.init.*;
-import com.pla.herobrine_vessels.item.EnderSlayerScytheItem;
 import com.pla.annoyinglib.task.DelayedTask;
 import com.pla.annoyinglib.util.ScreenShakeUtil;
-import com.pla.annoyinglib.util.WeaponEnchantmentDamageUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -52,9 +50,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Random;
 import java.util.UUID;
 
-public class DragonMeteoriteEntity extends PathfinderMob {
+public class HerobrineMeteoriteEntity extends PathfinderMob {
     private Vec3 posToAim;
-    private HerobrineDragonEntity owner;
     private UUID capeCaster;
 
     private boolean motionInited = false;
@@ -77,24 +74,11 @@ public class DragonMeteoriteEntity extends PathfinderMob {
         setInvulnerable(true);
     }
 
-    public HerobrineDragonEntity getOwner() {
-        return owner;
+    public HerobrineMeteoriteEntity(SpawnEntity spawnEntity, Level level) {
+        this(HerobrineVesselsModEntities.HEROBRINE_METEORITE.get(), level);
     }
 
-    public void setOwner(HerobrineDragonEntity owner) {
-        this.owner = owner;
-    }
-
-    private float getExplosionDamage() {
-        LivingEntity summoner = this.owner != null ? this.owner.getSummoner() : null;
-        return WeaponEnchantmentDamageUtil.addSharpnessBonus(12.0F, summoner, EnderSlayerScytheItem.class);
-    }
-
-    public DragonMeteoriteEntity(SpawnEntity spawnEntity, Level level) {
-        this(HerobrineVesselsModEntities.DRAGON_METEORITE.get(), level);
-    }
-
-    public DragonMeteoriteEntity(EntityType<DragonMeteoriteEntity> entitytype, Level level) {
+    public HerobrineMeteoriteEntity(EntityType<HerobrineMeteoriteEntity> entitytype, Level level) {
         super(entitytype, level);
         this.setMaxUpStep(0.6F);
         this.xpReward = 0;
@@ -250,7 +234,7 @@ public class DragonMeteoriteEntity extends PathfinderMob {
                         getBoundingBox().expandTowards(movement).inflate(.25),
                         entity -> entity instanceof LivingEntity living && living.isAlive()
                                 && !entity.getUUID().equals(capeCaster) && !entity.isSpectator()
-                                && !(entity instanceof DragonMeteoriteEntity));
+                                && !(entity instanceof HerobrineMeteoriteEntity));
                 capeImpact = hit != null || wall.getType() == HitResult.Type.BLOCK;
                 if (capeImpact) {
                     Vec3 impact = hit != null ? hit.getLocation() : end.subtract(movement.normalize().scale(.02));
@@ -261,7 +245,7 @@ public class DragonMeteoriteEntity extends PathfinderMob {
             }
             if (capeImpact || onGround() || isInWall() || posToAim != null && position().distanceToSqr(posToAim) < 1.0D) {
                 LivingEntity summoner = capeCaster != null && serverLevel.getEntity(capeCaster) instanceof LivingEntity caster
-                        ? caster : owner == null ? null : owner.getSummoner();
+                        ? caster : null;
                 boolean alterTerrain = capeCaster == null || serverLevel.dimension() != VesselsRealm.KEY
                         && serverLevel.getBlockState(BlockPos.containing(d0, d1, d2)).canBeReplaced();
                 serverLevel.explode(capeCaster == null ? null : summoner, d0, d1, d2,
@@ -294,11 +278,11 @@ public class DragonMeteoriteEntity extends PathfinderMob {
 
                 var damageTypeReg = serverLevel.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
                 DamageSource damageSource = new DamageSource(damageTypeReg.getHolderOrThrow(DamageTypes.EXPLOSION), this);
-                float damage = this.getExplosionDamage();
+                float damage = 12.0F;
 
                 for (LivingEntity entity : serverLevel.getEntitiesOfClass(LivingEntity.class, box,
                         livingEntity -> livingEntity.isAlive()
-                                && !(livingEntity instanceof DragonMeteoriteEntity)
+                                && !(livingEntity instanceof HerobrineMeteoriteEntity)
                                 && !(livingEntity instanceof HerobrineDragonEntity)
                                 && livingEntity != summoner)) {
 

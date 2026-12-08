@@ -1,7 +1,7 @@
 package com.pla.herobrine_vessels.world;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
-import com.pla.herobrine_vessels.entity.DragonMeteoriteEntity;
+import com.pla.herobrine_vessels.entity.HerobrineMeteoriteEntity;
 import com.pla.herobrine_vessels.entity.BlackHoleEntity;
 import com.pla.herobrine_vessels.entity.VesselColossusEntity;
 import com.pla.herobrine_vessels.entity.VesselSpikeEntity;
@@ -161,7 +161,7 @@ public final class HerobrineCape {
     private static void meteorite(ServerPlayer player) {
         if (pay(player, "meteorite", 1, METEORITE_COOLDOWN_TICKS, () -> {
             var level = player.serverLevel();
-            DragonMeteoriteEntity meteorite = HerobrineVesselsModEntities.DRAGON_METEORITE.get().create(level);
+            HerobrineMeteoriteEntity meteorite = HerobrineVesselsModEntities.HEROBRINE_METEORITE.get().create(level);
             if (meteorite == null) return false;
             meteorite.launchFromCape(player);
             return level.addFreshEntity(meteorite);

@@ -585,7 +585,7 @@ public final class RealmProgression extends SavedData {
             data.setDirty();
         }
         if (inRealm(entity) && entity instanceof NullWeapon weapon && !weapon.getMainHandItem().isEnchanted()
-                && weapon.getOrbitOwner() instanceof NullEntity owner && owner.getState() == 2) {
+                && weapon.getOrbitOwner() instanceof NullEntity owner && owner.getState() == 1) {
             ItemStack tool = weapon.getMainHandItem();
             if (weapon instanceof NullSwordEntity) { tool.enchant(Enchantments.SHARPNESS, 5); tool.enchant(Enchantments.SWEEPING_EDGE, 5); }
             else if (weapon instanceof NullAxeEntity) { tool.enchant(Enchantments.SMITE, 5); tool.enchant(Enchantments.FIRE_ASPECT, 2); }

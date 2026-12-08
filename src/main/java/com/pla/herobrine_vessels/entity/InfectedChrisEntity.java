@@ -5,7 +5,6 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModMobEffects;
 
 import javax.annotation.Nullable;
 
-import com.pla.annoyinglib.util.CommonUtil;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
 import com.pla.annoyinglib.rig.RigStunnableEntity;
 import net.minecraft.nbt.CompoundTag;
@@ -84,7 +83,6 @@ public class InfectedChrisEntity extends PathfinderMob implements RigStunnableEn
         super.tick();
         if (!this.level().isClientSide()) {
             this.addEffect(new MobEffectInstance(HerobrineVesselsModMobEffects.HEROBRINE.get(), 2, 0, false, false));
-            CommonUtil.stunImmunity(this, 2, 0);
         }
     }
 

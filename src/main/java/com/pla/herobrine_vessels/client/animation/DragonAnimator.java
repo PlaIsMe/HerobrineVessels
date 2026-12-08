@@ -1,6 +1,9 @@
 package com.pla.herobrine_vessels.client.animation;
 
 import com.pla.herobrine_vessels.accessors.ModelPartAccess;
+import com.pla.herobrine_vessels.client.engine.ModelPartProxy;
+import java.util.ArrayList;
+import java.util.List;
 import com.pla.herobrine_vessels.client.model.ModelHerobrineDragon;
 import com.pla.herobrine_vessels.entity.HerobrineDragonEntity;
 import net.minecraft.client.model.geom.ModelPart;
@@ -20,6 +23,33 @@ public class DragonAnimator
     private static final int JAW_OPENING_TIME_FOR_ATTACK = 5;
 
     private final HerobrineDragonEntity dragon;
+    // Each dragon owns its last rendered pose; the renderer's model is shared.
+    private ModelHerobrineDragon poseModel;
+    private List<ModelPartProxy> heldParts;
+    private ModelPartProxy[] heldNeck, heldTail;
+    private float heldPitch;
+
+    private void rememberPose(ModelHerobrineDragon model) {
+        if (poseModel != model) {
+            poseModel = model;
+            heldParts = new ArrayList<>();
+            heldParts.add(new ModelPartProxy(model.body));
+            heldParts.add(new ModelPartProxy(model.head));
+            for (ModelPart part : model.wingArms) heldParts.add(new ModelPartProxy(part));
+            for (ModelPart[] leg : model.legs) heldParts.add(new ModelPartProxy(leg[0]));
+            heldNeck = Arrays.stream(model.neckProxy).map(p -> new ModelPartProxy(p.part)).toArray(ModelPartProxy[]::new);
+            heldTail = Arrays.stream(model.tailProxy).map(p -> new ModelPartProxy(p.part)).toArray(ModelPartProxy[]::new);
+        }
+        heldParts.forEach(ModelPartProxy::update);
+        for (int i = 0; i < heldNeck.length; i++) model.neckProxy[i].copy(heldNeck[i]);
+        for (int i = 0; i < heldTail.length; i++) model.tailProxy[i].copy(heldTail[i]);
+    }
+
+    private void restorePose(ModelHerobrineDragon model) {
+        heldParts.forEach(ModelPartProxy::apply);
+        for (int i = 0; i < heldNeck.length; i++) heldNeck[i].copy(model.neckProxy[i]);
+        for (int i = 0; i < heldTail.length; i++) heldTail[i].copy(model.tailProxy[i]);
+    }
 
     // entity parameters
     private float partialTicks;
@@ -148,6 +178,10 @@ public class DragonAnimator
      */
     public void animate(ModelHerobrineDragon model)
     {
+        if (dragon.isDeadOrDying() && poseModel == model) {
+            restorePose(model);
+            return;
+        }
         anim = animTimer.get(partialTicks);
         ground = groundTimer.get(partialTicks);
         flutter = flutterTimer.get(partialTicks);
@@ -178,10 +212,12 @@ public class DragonAnimator
         animTail(model);
         animWings(model);
         animLegs(model);
+        rememberPose(model);
     }
 
     public void tick()
     {
+        if (dragon.isDeadOrDying()) return;
         setOnGround(!dragon.isFlying());
 
         // init trails
@@ -191,18 +227,6 @@ public class DragonAnimator
             yawTrail.fill(dragon.yBodyRot);
             pitchTrail.fill(getModelPitch());
             initTrails = true;
-        }
-
-        // don't move anything during death sequence
-        if (dragon.getHealth() <= 0)
-        {
-            animTimer.sync();
-            groundTimer.sync();
-            flutterTimer.sync();
-            walkTimer.sync();
-            sitTimer.sync();
-            jawTimer.sync();
-            return;
         }
 
         float speedMax = 0.05f;
@@ -567,10 +591,12 @@ public class DragonAnimator
 
     public float getModelPitch(float pt)
     {
+        if (dragon.isDeadOrDying()) return heldPitch;
         float pitchMovingMax = 90;
         float pitchMoving = Mth.clamp(yTrail.get(pt, 5, 0) * 10, -pitchMovingMax, pitchMovingMax);
         float pitchHover = 60;
-        return terpSmoothStep(pitchHover, pitchMoving, speed);
+        heldPitch = terpSmoothStep(pitchHover, pitchMoving, speed);
+        return heldPitch;
     }
 
     @SuppressWarnings("SameReturnValue")

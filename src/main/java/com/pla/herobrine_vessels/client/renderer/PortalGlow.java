@@ -15,7 +15,7 @@ public final class PortalGlow extends RenderType {
     public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("herobrine_vessels", "textures/entities/portal.png");
     public static final RenderType LIGHT = create("vessels_portal_glow", DefaultVertexFormat.NEW_ENTITY,
             VertexFormat.Mode.QUADS, 256, false, true, CompositeState.builder()
-                    .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
+                    .setShaderState(new ShaderStateShard(() -> PhaseVfxShaders.portal))
                     .setTextureState(new TextureStateShard(TEXTURE, false, false))
                     .setTransparencyState(ADDITIVE_TRANSPARENCY).setCullState(NO_CULL)
                     .setLightmapState(LIGHTMAP).setOverlayState(OVERLAY)
@@ -75,10 +75,10 @@ public final class PortalGlow extends RenderType {
                               float r,float g,float b,float alpha,float depth) {
         pose.pushPose(); pose.translate(0,0,depth); pose.mulPose(Axis.ZP.rotationDegrees(rotation));
         VertexConsumer out=buffers.getBuffer(LIGHT);
-        vertex(out,pose,-radius,-radius,0,1,r,g,b,alpha);
-        vertex(out,pose,radius,-radius,1,1,r,g,b,alpha);
-        vertex(out,pose,radius,radius,1,0,r,g,b,alpha);
-        vertex(out,pose,-radius,radius,0,0,r,g,b,alpha);
+        vertex(out,pose,-radius,-radius,0,1,r*alpha,g*alpha,b*alpha,alpha);
+        vertex(out,pose,radius,-radius,1,1,r*alpha,g*alpha,b*alpha,alpha);
+        vertex(out,pose,radius,radius,1,0,r*alpha,g*alpha,b*alpha,alpha);
+        vertex(out,pose,-radius,radius,0,0,r*alpha,g*alpha,b*alpha,alpha);
         pose.popPose();
     }
     private static void vertex(VertexConsumer out,PoseStack pose,float x,float y,float u,float v,float r,float g,float b,float alpha) {

@@ -19,17 +19,8 @@ import java.util.function.Predicate;
 
 public class EliteHerobrineSecondFormGoal<T extends HerobrineMob> extends AnimatedMobGoal {
     private static final int DEFAULT_CHECK_INTERVAL_TICKS = 5;
-    private static final int DEFAULT_MIN_COOLDOWN_TICKS = 60;
-    private static final int DEFAULT_RANDOM_COOLDOWN_TICKS = 61;
-
-    /*
-     * Full second form is intentionally much more aggressive for every Herobrine.
-     * These delays begin after the previous second-form animation finishes.
-     *
-     * 20-40 ticks = about 1-2 seconds.
-     */
-    private static final int STATE_TWO_MIN_COOLDOWN_TICKS = 20;
-    private static final int STATE_TWO_RANDOM_COOLDOWN_TICKS = 21;
+    private static final int DEFAULT_MIN_COOLDOWN_TICKS = 20;
+    private static final int DEFAULT_RANDOM_COOLDOWN_TICKS = 21;
 
     /*
      * Mounted Reaper uses dragon-command animations at a controlled pace.
@@ -119,13 +110,12 @@ public class EliteHerobrineSecondFormGoal<T extends HerobrineMob> extends Animat
         if (this.mob.tickCount < this.nextUseTick) return false;
 
         int state = this.mob.getState();
-        boolean stateTwo = state == 2;
         boolean mountedReaper = isMountedSecondFormReaper();
 
-        if (!stateTwo && this.mob.tickCount % this.checkIntervalTicks != 0) return false;
+        if (this.mob.tickCount % this.checkIntervalTicks != 0) return false;
 
         if (!this.isMobReady()) return false;
-        if (!this.extraCondition.test(this.mob) || !this.mob.canStartSecondFormAction()) return false;
+        if (!this.extraCondition.test(this.mob) || this.mob.getState() != 1) return false;
 
         LivingEntity currentTarget = this.mob.getTarget();
         boolean hasTarget = isValidTarget(currentTarget);
@@ -137,12 +127,8 @@ public class EliteHerobrineSecondFormGoal<T extends HerobrineMob> extends Animat
 
         this.forcedSwordsmanPortalGroup = hasTarget ? this.findSwordsmanSixPortalGroup(state) : null;
         this.forcedSwordsmanPortalUlt = this.forcedSwordsmanPortalGroup != null;
-        float chance = this.forcedSwordsmanPortalUlt ? 1.00F : mountedReaper ? MOUNTED_REAPER_USE_CHANCE : switch (state) {
-            case 0 -> 0.60F;
-            case 1 -> 0.45F;
-            case 2 -> 1.00F;
-            default -> 0.0F;
-        };
+        float chance = this.forcedSwordsmanPortalUlt ? 1.0F : mountedReaper ? MOUNTED_REAPER_USE_CHANCE
+                : 1.0F;
 
         if (this.mob.getRandom().nextFloat() >= chance) {
             if (mountedReaper) {
@@ -203,8 +189,7 @@ public class EliteHerobrineSecondFormGoal<T extends HerobrineMob> extends Animat
 
         if (this.selectedAnimationId == null
                 || !isValidTarget(this.target) && this.selectedAnimationId != RigAnimationId.SWORDSMAN_HEROBRINE_EXTRA_ULT) return;
-        if (this.mob.getState() == 0 && !this.mob.beginSecondFormActionWindow()) return;
-        if (!this.mob.canUseSecondFormAction()) return;
+        if (this.mob.getState() != 1) return;
 
         this.mob.getNavigation().stop();
         this.mob.setAggressive(false);
@@ -226,18 +211,12 @@ public class EliteHerobrineSecondFormGoal<T extends HerobrineMob> extends Animat
     @Override
     public void stop() {
         this.finishGoalAnimation();
-        int state = this.mob.getState();
-
         if (isMountedSecondFormReaper()) {
             if (this.animationStarted) {
                 scheduleMountedReaperCooldown();
             } else {
                 scheduleMountedReaperRetry();
             }
-        } else if (state == 2) {
-            this.nextUseTick = this.mob.tickCount
-                    + STATE_TWO_MIN_COOLDOWN_TICKS
-                    + this.mob.getRandom().nextInt(STATE_TWO_RANDOM_COOLDOWN_TICKS);
         } else {
             this.nextUseTick = this.mob.tickCount
                     + this.minCooldownTicks
@@ -269,7 +248,7 @@ public class EliteHerobrineSecondFormGoal<T extends HerobrineMob> extends Animat
     @Nullable
     private UUID findSwordsmanSixPortalGroup(int state) {
         if (!(this.mob instanceof SwordsmanHerobrineEntity swordsman)) return null;
-        if (state != 2) return null;
+        if (state != 1) return null;
 
         UUID gregUuid = swordsman.getGregUUID();
         if (gregUuid == null) return null;

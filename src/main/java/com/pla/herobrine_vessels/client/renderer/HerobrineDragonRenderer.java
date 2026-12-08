@@ -3,6 +3,10 @@ package com.pla.herobrine_vessels.client.renderer;
 import com.pla.herobrine_vessels.HerobrineVessels;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
 import com.mojang.math.Axis;
 import com.pla.herobrine_vessels.client.model.ModelHerobrineDragon;
 import com.pla.herobrine_vessels.entity.HerobrineDragonEntity;
@@ -15,22 +19,57 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 public class HerobrineDragonRenderer extends MobRenderer<HerobrineDragonEntity, ModelHerobrineDragon> {
     private static final ResourceLocation BODY_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "textures/entities/herobrine_dragon/body.png");
     private static final ResourceLocation GLOW_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "textures/entities/herobrine_dragon/glow.png");
-    private static final ResourceLocation DISSOLVE_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "textures/entities/herobrine_dragon/dissolve.png");
-
-    private static final RenderType DISSOLVE_TYPE = RenderType.dragonExplosionAlpha(DISSOLVE_TEXTURE);
 
     public HerobrineDragonRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new ModelHerobrineDragon(ctx.bakeLayer(ModelHerobrineDragon.LAYER_LOCATION)), 2.0F);
         addLayer(new GlowLayer(this));
-        addLayer(new DeathLayer(this));
+    }
+
+    @Override
+    public void render(HerobrineDragonEntity dragon, float yaw, float partial, PoseStack pose,
+                       MultiBufferSource buffers, int light) {
+        if (!dragon.isDeadOrDying()) {
+            super.render(dragon, yaw, partial, pose, buffers, light);
+            return;
+        }
+        float progress = Mth.clamp((dragon.deathTime + partial) / HerobrineDragonEntity.DEATH_DURATION, 0, 1);
+        // Only model quads pass through fragmentation. Ray triangles use the original buffer.
+        super.render(dragon, yaw, partial, pose,
+                type -> new GodDissolution(buffers.getBuffer(type), progress, 235, 70, 255), 15728880);
+        renderDeathRays(pose, buffers, progress);
+    }
+
+    private static void renderDeathRays(PoseStack pose, MultiBufferSource buffers, float progress) {
+        float fade = 1 - Mth.clamp((progress - .75F) / .25F, 0, 1);
+        RandomSource random = RandomSource.create(432L);
+        VertexConsumer out = buffers.getBuffer(RenderType.lightning());
+        pose.pushPose();
+        pose.translate(0, 1.2, 0);
+        // Vanilla dragon's white-to-purple triangular burst, shortened for this summon.
+        for (int i = 0; i < (progress + progress * progress) * 30; i++) {
+            pose.pushPose();
+            pose.mulPose(Axis.XP.rotationDegrees(random.nextFloat() * 360));
+            pose.mulPose(Axis.YP.rotationDegrees(random.nextFloat() * 360));
+            pose.mulPose(Axis.ZP.rotationDegrees(random.nextFloat() * 360 + progress * 90));
+            float length = (2 + random.nextFloat() * 5) * Math.min(1, progress * 4);
+            float width = .15F + random.nextFloat() * .5F;
+            Matrix4f matrix = pose.last().pose();
+            float[][] tips = {{-.866F * width, -.5F * width}, {.866F * width, -.5F * width}, {0, width}};
+            for (int side = 0; side < 3; side++) {
+                float[] a = tips[side], b = tips[(side + 1) % 3];
+                out.vertex(matrix, 0, 0, 0).color(255, 255, 255, (int)(255 * fade)).endVertex();
+                out.vertex(matrix, a[0], length, a[1]).color(255, 0, 255, 0).endVertex();
+                out.vertex(matrix, b[0], length, b[1]).color(255, 0, 255, 0).endVertex();
+            }
+            pose.popPose();
+        }
+        pose.popPose();
     }
 
     @Override
@@ -42,13 +81,6 @@ public class HerobrineDragonRenderer extends MobRenderer<HerobrineDragonEntity, 
     @Override
     public @NotNull ResourceLocation getTextureLocation(@NotNull HerobrineDragonEntity dragon) {
         return BODY_TEXTURE;
-    }
-
-    // Let death layer handle rendering during death dissolve
-    @Nullable
-    @Override
-    protected RenderType getRenderType(HerobrineDragonEntity entity, boolean visible, boolean invisToClient, boolean glowing) {
-        return entity.deathTime > 0 ? null : super.getRenderType(entity, visible, invisToClient, glowing);
     }
 
     @Override
@@ -89,24 +121,4 @@ public class HerobrineDragonRenderer extends MobRenderer<HerobrineDragonEntity, 
         }
     }
 
-    private static class DeathLayer extends RenderLayer<HerobrineDragonEntity, ModelHerobrineDragon> {
-        public DeathLayer(HerobrineDragonRenderer parent) {
-            super(parent);
-        }
-
-        @Override
-        public void render(@NotNull PoseStack ps, @NotNull MultiBufferSource buffer, int light,
-                           @NotNull HerobrineDragonEntity dragon,
-                           float limbSwing, float limbSwingAmount, float partialTicks,
-                           float ageInTicks, float netHeadYaw, float headPitch) {
-            if (dragon.deathTime <= 0) return;
-
-            float delta = dragon.deathTime / (float) dragon.getMaxDeathTime();
-            getParentModel().renderToBuffer(ps, buffer.getBuffer(DISSOLVE_TYPE), light, OverlayTexture.NO_OVERLAY,
-                    1f, 1f, 1f, delta);
-
-            getParentModel().renderToBuffer(ps, buffer.getBuffer(RenderType.entityDecal(BODY_TEXTURE)), light,
-                    OverlayTexture.pack(0, true), 1f, 1f, 1f, 1f);
-        }
-    }
 }

@@ -15,7 +15,6 @@ import com.pla.annoyinglib.clazz.ForceTickEntity;
 import com.pla.annoyinglib.rig.RigAnimationController;
 import com.pla.annoyinglib.rig.RigAnimationId;
 import com.pla.annoyinglib.rig.RigStunnableEntity;
-import com.pla.annoyinglib.util.CommonUtil;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -203,7 +202,6 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
                 this.wardenCallingCooldown = this.wardenCallingCooldown - 1;
             }
 
-            CommonUtil.stunImmunity(this,3,3);
             ensureKnockedAnimation();
             if (this.wardenCallingCooldown == 0) {
                 ServerLevel level = (ServerLevel) this.level();
