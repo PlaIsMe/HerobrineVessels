@@ -122,7 +122,8 @@
   "infected_the_most_moisburrit0_say_on_spawn": {
     "sounds": [
       {
-        "name": "herobrine_vessels:entity/armored_herobrine/infected_themostmoistburrit0_voiceline"
+        "name": "herobrine_vessels:entity/armored_herobrine/infected_themostmoistburrit0_voiceline",
+        "stream": true
       }
     ]
   },

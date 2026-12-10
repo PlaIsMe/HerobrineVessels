@@ -86,9 +86,13 @@ public class InfectedChrisEntity extends PathfinderMob implements RigStunnableEn
         }
     }
 
+    @Override
     public boolean isPushable() {
         return false;
     }
+
+    @Override
+    public void push(@NotNull Entity other) {}
 
     protected void doPush(@NotNull Entity entity) {}
 

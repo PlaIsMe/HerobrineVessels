@@ -1,6 +1,7 @@
 package com.pla.herobrine_vessels.entity;
 
 import com.pla.annoyinglib.config.AnnoyingLibConfig;
+import com.pla.annoyinglib.speech.MobSpeech;
 
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
@@ -34,6 +35,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
 
 public class InfectedTheMostMoistBurrit0Entity extends PathfinderMob implements RigStunnableEntity {
+    private static final int SPAWN_VOICE_TICKS = 276; // Original 13.752-second clip at pitch 1.
     private boolean initialSpawn = false;
     public InfectedTheMostMoistBurrit0Entity(SpawnEntity spawnEntity, Level level) {
         this(HerobrineVesselsModEntities.INFECTED_THEMOSTMOISTBURRIT0.get(), level);
@@ -75,8 +77,9 @@ public class InfectedTheMostMoistBurrit0Entity extends PathfinderMob implements 
         super.tick();
         if (!(this.level() instanceof ServerLevel)) return;
         if (this.tickCount == 1 && !this.initialSpawn) {
-            if (AnnoyingLibConfig.TURN_ON_NPC_VOICE.get()) {
-                this.playSound(HerobrineVesselsModSounds.INFECTED_THE_MOSTMOISTBURRIT0_SAY_ON_SPAWN.get(), 0.5F, 1.0F);
+            if (!isSilent() && AnnoyingLibConfig.TURN_ON_NPC_VOICE.get()) {
+                ResourceLocation voice = HerobrineVesselsModSounds.INFECTED_THE_MOSTMOISTBURRIT0_SAY_ON_SPAWN.getId();
+                MobSpeech.play(this, voice, voice, SPAWN_VOICE_TICKS, 0.5F, 1.0F);
             }
             this.initialSpawn = true;
         }
@@ -107,6 +110,17 @@ public class InfectedTheMostMoistBurrit0Entity extends PathfinderMob implements 
         }
         return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
     }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public void push(@NotNull Entity other) {}
+
+    @Override
+    protected void pushEntities() {}
 
     public static Builder createAttributes() {
         Builder builder = Mob.createMobAttributes();

@@ -123,9 +123,13 @@ public class InfectedPlayerNpcEntity extends FakePlayer {
         return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
     }
 
+    @Override
     public boolean isPushable() {
         return false;
     }
+
+    @Override
+    public void push(@NotNull Entity other) {}
 
     protected void doPush(@NotNull Entity entity) {}
 
