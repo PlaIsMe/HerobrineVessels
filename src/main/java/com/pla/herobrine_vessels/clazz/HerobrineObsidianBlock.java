@@ -207,6 +207,7 @@ public class HerobrineObsidianBlock extends Block {
     private void runEntityInsideLogic(@NotNull BlockState blockState, @NotNull ServerLevel serverLevel,
                                       @NotNull BlockPos blockPos, @NotNull Entity entity) {
         if (!conditionEveryTickEntityInside(entity)) return;
+        if (entity instanceof HerobrineMob herobrine && herobrine.hasSpawnProtection()) return;
 
         boolean fromPlayer =
                 blockState.getBlock() instanceof HerobrineObsidianBlock

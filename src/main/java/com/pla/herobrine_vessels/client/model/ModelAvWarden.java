@@ -1,4 +1,5 @@
 package com.pla.herobrine_vessels.client.model;
+import com.pla.annoyinglib.client.animation.rig_animation.living.WardenEatingAnimations;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
 
@@ -151,6 +152,11 @@ public class ModelAvWarden extends HierarchicalModel<AvWarden> {
 	@Override
 	public void setupAnim(@NotNull AvWarden entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		this.root().getAllParts().forEach(ModelPart::resetPose);
+		if (entity.isConsuming() && !entity.hasPose(net.minecraft.world.entity.Pose.DIGGING)) {
+            float elapsed = entity.consumptionAge(Mth.clamp(ageInTicks-entity.tickCount,0,1));
+            SpecialAnimationClientUtil.apply(this, WardenEatingAnimations.WARDEN, elapsed);
+            return;
+        }
 		SpecialClientAnimationState.Active active = SpecialClientAnimationState.getActive(entity, ageInTicks);
 		if (active != null && active.animationId().family() == SpecialAnimationFamily.AV_WARDEN) {
 			float elapsedTicks = active.elapsedTicks(ageInTicks);
@@ -204,6 +210,12 @@ public class ModelAvWarden extends HierarchicalModel<AvWarden> {
 				|| dx * dx + dz * dz > 1.0E-8D
 				|| entity.getDeltaMovement().horizontalDistanceSqr() > 1.0E-8D;
 	}
+
+    public void translateToCore(PoseStack pose) {
+        Root.translateAndRotate(pose);
+        body.translateAndRotate(pose);
+        pose.translate(0, -10D/16, -4.15D/16);
+    }
 
 	public List<ModelPart> getBioluminescentLayerModelParts() {
 		return List.of(this.head, this.body, this.chest, this.arm_up_R, this.arm_down_R, this.arm_up_L, this.arm_down_L, this.leg_up_R, this.leg_down_R, this.leg_up_L, this.leg_down_L);

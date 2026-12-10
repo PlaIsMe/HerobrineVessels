@@ -32,8 +32,13 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.PacketDistributor;
 
+import java.util.UUID;
+
 /** God-only orchestration. Existing obsidian blocks and projectiles retain their own lifecycle. */
 public final class GodAbilities {
+    public static final String CAST_EFFECT_EXPIRY = "GodCastEffectExpiry";
+    public static final String METEOR_OWNER = "GodMeteorOwner";
+
     private GodAbilities() {}
 
     public static void handObsidian(ServerLevel level, HerobrineEntity god, LivingEntity primary, int mode, int duration) {
@@ -135,10 +140,14 @@ public final class GodAbilities {
         }
     }
 
-    public static void blackHole(ServerLevel level, HerobrineEntity god, LivingEntity target) {
-        if (!level.getEntitiesOfClass(BlackHoleEntity.class, god.getBoundingBox().inflate(96),
-                hole -> hole.getOwnerLiving() == god).isEmpty()) return;
-        Vec3 hand = RigPoseSampler.sample(god, RigAnimationId.HEROBRINE_GOD_DROP_BLACK_HOLE, 13,
+    public static void blackHole(ServerLevel level, HerobrineEntity god) {
+        BlackHoleEntity existing = level.getEntitiesOfClass(BlackHoleEntity.class, god.getBoundingBox().inflate(96),
+                hole -> hole.getOwnerLiving() == god).stream().findFirst().orElse(null);
+        if (existing != null) {
+            god.trackCastEffect(existing, Math.max(1, existing.getLifetime() - existing.tickCount + 1));
+            return;
+        }
+        Vec3 hand = RigPoseSampler.sample(god, RigAnimationId.CAST_BACK, HerobrineEntity.BLACK_HOLE_RELEASE_TICK,
                 RigColliderAnchor.LEFT_TOOL).origin();
         Vec3 forward = god.getLookAngle().multiply(1, 0, 1).normalize();
         BlackHoleEntity hole = new BlackHoleEntity(level, god, hand.add(forward.scale(1.2)));
@@ -146,7 +155,17 @@ public final class GodAbilities {
         hole.setSizeMultiplier(2.5F);
         hole.setDamageMultiplier(2);
         hole.setLifetime(180);
-        level.addFreshEntity(hole);
+        if (level.addFreshEntity(hole)) god.trackCastEffect(hole, hole.getLifetime() + 1);
+    }
+
+    public static boolean castEffectExpired(Entity effect) {
+        var tag = effect.getPersistentData();
+        return tag.contains(CAST_EFFECT_EXPIRY) && effect.level().getGameTime() >= tag.getLong(CAST_EFFECT_EXPIRY);
+    }
+
+    public static void finishCastEffect(Entity effect, UUID owner, Entity.RemovalReason reason) {
+        if (reason.shouldDestroy() && owner != null && effect.level() instanceof ServerLevel level
+                && level.getEntity(owner) instanceof HerobrineEntity god) god.finishCastEffect(effect.getUUID());
     }
 
     public static void clones(ServerLevel level, HerobrineEntity god, LivingEntity target) {

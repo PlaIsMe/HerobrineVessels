@@ -44,6 +44,10 @@ public final class RealmCinematic {
         return null;
     }
     public static void queue(ClientboundRealmCinematic message) {
+        if (message.kind() == ClientboundRealmCinematic.WARDEN_EAT) {
+            WardenEatingCinematic.queue(message.shot());
+            return;
+        }
         if (message.kind() == ClientboundRealmCinematic.ELITE_SECOND_FORM) {
             EliteSpiritCinematic.queue(message.shot());
             return;

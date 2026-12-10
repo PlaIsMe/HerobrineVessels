@@ -98,7 +98,7 @@ public class HerobrinePortalUtil {
         entity.noPhysics = false;
         entity.setNoGravity(false);
         entity.setInvulnerable(false);
-        if (entity instanceof Mob mob) {
+        if (entity instanceof Mob mob && !(mob instanceof HerobrineMob herobrine && herobrine.hasSpawnAnimationLock())) {
             mob.setNoAi(false);
         }
     }

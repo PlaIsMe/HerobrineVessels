@@ -1,4 +1,12 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.herobrine_vessels.config.HerobrineVesselsConfig;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.EntityDataAccessor;
 import com.pla.annoyinglib.init.AnnoyingLibModItems;
 
 import com.pla.annoyinglib.config.AnnoyingLibConfig;
@@ -24,8 +32,6 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
@@ -55,8 +61,100 @@ import java.util.*;
 
 public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceTickEntity, RigStunnableEntity {
     private int wardenCallingCooldown;
-    public int eatCount = 0;
     private boolean initialSpawn = false;
+    private boolean wardenCalled;
+    private UUID consumingWarden;
+    private Vec3 consumptionOrigin;
+    private boolean consumptionNoGravity;
+    private boolean consumptionEquipmentBroken;
+    private static final EntityDataAccessor<Long> CONSUMPTION_START =
+            SynchedEntityData.defineId(EliteHerobrineKnockedEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<CompoundTag> CONSUMPTION_ANCHOR =
+            SynchedEntityData.defineId(EliteHerobrineKnockedEntity.class, EntityDataSerializers.COMPOUND_TAG);
+
+    @Override protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(CONSUMPTION_START, -1L);
+        entityData.define(CONSUMPTION_ANCHOR, new CompoundTag());
+    }
+
+    public float consumptionAge(float partial) {
+        long start = entityData.get(CONSUMPTION_START);
+        return start < 0 ? -1 : Math.max(0, level().getGameTime() - start + partial);
+    }
+
+    public void beginConsumption(AvWarden warden, long start) {
+        consumingWarden = warden.getUUID();
+        consumptionOrigin = position();
+        consumptionNoGravity = isNoGravity();
+        syncConsumptionAnchor(warden);
+        entityData.set(CONSUMPTION_START, start);
+        setNoGravity(true);
+        setDeltaMovement(Vec3.ZERO);
+        RigAnimationController.beginChoreographyPose(this, RigAnimationId.WARDEN_CONSUMED_ELITE, AvWarden.CONSUMPTION_TICKS);
+    }
+
+    public void cancelConsumption() {
+        if (consumingWarden == null) return;
+        consumingWarden = null;
+        entityData.set(CONSUMPTION_START, -1L);
+        if (consumptionOrigin != null) setPos(consumptionOrigin);
+        setNoGravity(consumptionNoGravity);
+        RigAnimationController.endChoreographyPose(this);
+        RigAnimationController.playHeldPose(this, RigAnimationId.KNOCKED_ELITE);
+    }
+
+    private void tickConsumption(ServerLevel level) {
+        if (!(level.getEntity(consumingWarden) instanceof AvWarden warden) || !warden.isAlive()) {
+            // Allow the paired entity to finish loading before deciding it is gone.
+            if (tickCount > 20) cancelConsumption();
+            return;
+        }
+        float age = consumptionAge(0);
+        if (!entityData.get(CONSUMPTION_ANCHOR).hasUUID("WardenUuid") || entityData.get(CONSUMPTION_ANCHOR).getInt("WardenId") != warden.getId()) syncConsumptionAnchor(warden);
+        if (!consumptionEquipmentBroken && age >= 107) {
+            consumptionEquipmentBroken = true;
+            boolean broke = false;
+            for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.MAINHAND,EquipmentSlot.OFFHAND,EquipmentSlot.HEAD}) {
+                ItemStack stack = getItemBySlot(slot);
+                if (stack.isEmpty()) continue;
+                level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM,stack.copy()),getX(),getY()+1.1,getZ(),24,.45,.55,.35,.13);
+                setItemSlot(slot,ItemStack.EMPTY);
+                broke = true;
+            }
+            if (broke) level.playSound(null,blockPosition(),SoundEvents.ITEM_BREAK,SoundSource.HOSTILE,1.0F,.75F);
+        }
+        setPos(consumptionPosition(warden,consumptionOrigin,age));
+        setDeltaMovement(Vec3.ZERO);
+        setYRot(warden.getYRot()); yBodyRot = getYRot(); setYHeadRot(getYRot());
+    }
+
+    private static double smooth(double value) { double t = Mth.clamp(value, 0, 1); return t*t*(3-2*t); }
+
+    private void syncConsumptionAnchor(AvWarden warden) {
+        var tag=new CompoundTag();
+        tag.putInt("WardenId",warden.getId());tag.putUUID("WardenUuid",warden.getUUID());
+        tag.putDouble("X",consumptionOrigin.x);tag.putDouble("Y",consumptionOrigin.y);tag.putDouble("Z",consumptionOrigin.z);
+        entityData.set(CONSUMPTION_ANCHOR,tag);
+    }
+
+    /** Presentation uses the authoritative path instead of falling several movement packets behind the hands. */
+    public Vec3 consumptionRenderPosition(float partial) {
+        CompoundTag tag=entityData.get(CONSUMPTION_ANCHOR);
+        if (tag.hasUUID("WardenUuid") && level().getEntity(tag.getInt("WardenId")) instanceof AvWarden warden
+                && warden.getUUID().equals(tag.getUUID("WardenUuid")) && warden.isConsuming()) {
+            return consumptionPosition(warden,new Vec3(tag.getDouble("X"),tag.getDouble("Y"),tag.getDouble("Z")),consumptionAge(partial));
+        }
+        return getPosition(partial);
+    }
+
+    private static Vec3 consumptionPosition(AvWarden warden,Vec3 origin,float age) {
+        Vec3 forward=Vec3.directionFromRotation(0,warden.getYRot());
+        Vec3 grip=warden.position().add(forward.scale(.78)).add(0,.38,0);
+        Vec3 chest=warden.position().add(forward.scale(-.65)).add(0,.45,0);
+        return origin.lerp(grip,smooth((age-123)/18D)).lerp(chest,smooth((age-138)/12D));
+    }
+
 
     public EliteHerobrineKnockedEntity(SpawnEntity spawnEntity, Level level) {
         this(HerobrineVesselsModEntities.ELITE_HEROBRINE_KNOCKED.get(), level);
@@ -64,6 +162,7 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
 
     public EliteHerobrineKnockedEntity(EntityType<EliteHerobrineKnockedEntity> entitytype, Level level) {
         super(entitytype, level);
+        this.wardenCallingCooldown = (int)Math.ceil(HerobrineVesselsConfig.ELITE_KNOCKED_EAT_MINUTES.get() * 1200);
         this.setMaxUpStep(0.6F);
         this.xpReward = 0;
         this.setNoAi(true);
@@ -80,17 +179,31 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag pCompound) {
         super.readAdditionalSaveData(pCompound);
-        wardenCallingCooldown = pCompound.getInt("WardenCallingCooldown");
-        eatCount = pCompound.getInt("EatCount");
+        if (pCompound.contains("WardenCallingCooldown")) wardenCallingCooldown = pCompound.getInt("WardenCallingCooldown");
         initialSpawn = pCompound.getBoolean("InitialSpawn");
+        consumptionEquipmentBroken = pCompound.getBoolean("ConsumptionEquipmentBroken");
+        wardenCalled = pCompound.contains("WardenCalled") ? pCompound.getBoolean("WardenCalled") : wardenCallingCooldown < 0;
+        if (pCompound.hasUUID("ConsumingWarden")) {
+            consumingWarden = pCompound.getUUID("ConsumingWarden");
+            entityData.set(CONSUMPTION_START, pCompound.getLong("ConsumptionStart"));
+            consumptionOrigin = new Vec3(pCompound.getDouble("ConsumptionX"), pCompound.getDouble("ConsumptionY"), pCompound.getDouble("ConsumptionZ"));
+            consumptionNoGravity = pCompound.getBoolean("ConsumptionNoGravity");
+        }
     }
 
     @Override
     public void addAdditionalSaveData(@NotNull CompoundTag pCompound) {
         super.addAdditionalSaveData(pCompound);
         pCompound.putInt("WardenCallingCooldown", wardenCallingCooldown);
-        pCompound.putInt("EatCount", eatCount);
         pCompound.putBoolean("InitialSpawn", this.initialSpawn);
+        pCompound.putBoolean("ConsumptionEquipmentBroken", consumptionEquipmentBroken);
+        pCompound.putBoolean("WardenCalled", wardenCalled);
+        if (consumingWarden != null) {
+            pCompound.putUUID("ConsumingWarden", consumingWarden);
+            pCompound.putLong("ConsumptionStart", entityData.get(CONSUMPTION_START));
+            pCompound.putDouble("ConsumptionX", consumptionOrigin.x); pCompound.putDouble("ConsumptionY", consumptionOrigin.y); pCompound.putDouble("ConsumptionZ", consumptionOrigin.z);
+            pCompound.putBoolean("ConsumptionNoGravity", consumptionNoGravity);
+        }
     }
 
     public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
@@ -114,30 +227,13 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
     }
 
     @Override
+    public boolean allowsRigStun() {
+        return false;
+    }
+
+    @Override
     public boolean hurt(DamageSource pSource, float pAmount) {
-        if (pSource.getEntity() instanceof AvWarden) {
-            eatCount = eatCount + 1;
-            playBeingEatenAnimation();
-            if (this.level() instanceof ServerLevel serverLevel) {
-                if (this.eatCount == 1) {
-                    if (AnnoyingLibConfig.TURN_ON_NPC_VOICE.get()) {
-                        this.playSound(HerobrineVesselsModSounds.KNOCKED_ELITE_HEROBRINE_SAY_ON_BEING_EATEN.get(), 0.5F, 1.0F);
-                    }
-                }
-                serverLevel.playSound(
-                        null,
-                        BlockPos.containing(this.getX(), this.getY(), this.getZ()),
-                        SoundEvents.GENERIC_EAT,
-                        SoundSource.NEUTRAL,
-                        1.0F,
-                        1.0F
-                );
-            }
-            if (eatCount == 10) {
-                this.remove(RemovalReason.DISCARDED);
-            }
-            return super.hurt(pSource, 0.0F);
-        }
+        if (pSource.getEntity() instanceof AvWarden) return false;
         if (pSource.is(DamageTypes.IN_WALL)) return false;
         return super.hurt(pSource, 1.0F);
     }
@@ -178,11 +274,6 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
         }
     }
 
-    private void playBeingEatenAnimation() {
-        RigAnimationId animationId = this.eatCount <= 2 ? RigAnimationId.EATING_ELITE_1 : this.eatCount <= 4 ? RigAnimationId.EATING_ELITE_2 : this.eatCount <= 6 ? RigAnimationId.EATING_ELITE_3 : RigAnimationId.EATING_ELITE_4;
-        RigAnimationController.play(this,animationId);
-    }
-
     private void ensureKnockedAnimation() {
         if (!RigAnimationController.hasActiveAnimation(this)) RigAnimationController.playHeldPose(this,RigAnimationId.KNOCKED_ELITE);
     }
@@ -191,6 +282,7 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
     public void tick() {
         super.tick();
         if (!level().isClientSide()) {
+            if (!isAlive()) return;
             if (this.tickCount == 1 && !this.initialSpawn) {
                 if (AnnoyingLibConfig.TURN_ON_NPC_VOICE.get()) {
                     this.playSound(HerobrineVesselsModSounds.KNOCKED_ELITE_HEROBRINE_SAY_ON_SPAWN.get(), 0.5F, 1.0F);
@@ -202,8 +294,9 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
                 this.wardenCallingCooldown = this.wardenCallingCooldown - 1;
             }
 
+            if (consumingWarden != null) { tickConsumption((ServerLevel) level()); return; }
             ensureKnockedAnimation();
-            if (this.wardenCallingCooldown == 0) {
+            if (!wardenCalled && this.wardenCallingCooldown <= 0) {
                 ServerLevel level = (ServerLevel) this.level();
                 AvWarden warden =
                         new AvWarden(HerobrineVesselsModEntities.AV_WARDEN.get(), level);
@@ -219,6 +312,8 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
                     spawn = spawn.subtract(forward.scale(0.3D));
                 }
 
+                // Retry occupied sites without spawning an actor inside terrain.
+                if (!level.noCollision(warden)) { wardenCallingCooldown = 20; return; }
                 warden.moveTo(spawn.x, this.getY(), spawn.z, this.yBodyRot, 0.0F);
                 warden.yBodyRot = this.yBodyRot;
                 warden.setYHeadRot(this.yBodyRot);
@@ -226,8 +321,11 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
                 warden.finalizeSpawn(level, level.getCurrentDifficultyAt(this.blockPosition()),
                         MobSpawnType.MOB_SUMMONED, null, null);
 
-                warden.setEatingUUID(this.getUUID());
-                level.addFreshEntity(warden);
+                if (level.addFreshEntity(warden)) {
+                    wardenCalled = true;
+                    wardenCallingCooldown = -1;
+                    warden.beginConsumption(this);
+                }
             }
         }
     }
@@ -355,7 +453,7 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
                 pLevel.addFreshEntity(itemEntity3);
             }
 
-            this.wardenCallingCooldown = 1200;
+            this.wardenCallingCooldown = (int)Math.ceil(HerobrineVesselsConfig.ELITE_KNOCKED_EAT_MINUTES.get() * 1200);
         }
         return spawnGroupData;
     }

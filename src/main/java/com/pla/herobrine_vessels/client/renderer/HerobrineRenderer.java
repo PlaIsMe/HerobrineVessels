@@ -1,11 +1,13 @@
 package com.pla.herobrine_vessels.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.pla.annoyinglib.client.animation.RigClientAnimationState;
 import com.pla.annoyinglib.client.animation.rig_animation.god.HerobrineGodAnimations;
 import com.pla.annoyinglib.clazz.RigMobRenderer;
 import com.pla.annoyinglib.client.cape.PhysicsCapeLayer;
 import com.pla.annoyinglib.client.speech.TalkingMouthProfiles;
 import com.pla.annoyinglib.client.speech.RigTalkingMouthLayer;
+import com.pla.annoyinglib.rig.RigAnimationSpecs;
 import com.pla.herobrine_vessels.entity.HerobrineEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -40,6 +42,11 @@ public final class HerobrineRenderer extends RigMobRenderer<HerobrineEntity> {
             if (progress >= 1) return;
             super.render(entity, yaw, partial, pose, type -> type == GodDeathRays.TYPE
                     ? buffers.getBuffer(type) : new GodDissolution(buffers.getBuffer(type), progress), 15728880);
+        } else if (entity.isSustainedCasting()) {
+            var cast = entity.sustainedCastAnimation();
+            float elapsed = Math.min(entity.sustainedCastAge() + partial, RigAnimationSpecs.get(cast).durationTicks());
+            RigClientAnimationState.withPose(entity, cast, elapsed,
+                    () -> super.render(entity, yaw, partial, pose, buffers, light));
         } else super.render(entity, yaw, partial, pose, buffers, light);
     }
 

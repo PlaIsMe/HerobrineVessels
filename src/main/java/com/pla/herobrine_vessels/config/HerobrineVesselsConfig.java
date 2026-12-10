@@ -22,7 +22,11 @@ public class HerobrineVesselsConfig {
     public static ForgeConfigSpec.DoubleValue GOD_STALKING_CHANCE;
     public static ForgeConfigSpec.ConfigValue<List<? extends String>> LOW_HEROBRINE_CLONE_WEAPONS;
 
+    public static ForgeConfigSpec.DoubleValue ELITE_KNOCKED_EAT_MINUTES;
+
     static {
+        ELITE_KNOCKED_EAT_MINUTES = BUILDER.comment("In-game minutes before a newly knocked elite calls its one consuming Warden. Existing saved countdowns finish normally.")
+                .defineInRange("eliteKnockedEatMinutes", 1.0D, 0.01D, 10080.0D);
         GOD_STALKING_MIN_MINUTES = BUILDER.comment("Minimum in-game minutes between harmless sky-sighting rolls. Independent of difficulty; disabled while Herobrine is defeated.")
                 .defineInRange("godStalkingMinMinutes", 3D, .1D, 1440D);
         GOD_STALKING_MAX_MINUTES = BUILDER.comment("Maximum in-game minutes between harmless sky-sighting rolls.")
@@ -43,7 +47,7 @@ public class HerobrineVesselsConfig {
                 .defineInRange("godEventMaxMinutes", 10.0D, 0.25D, 60.0D);
         HEROBRINE_POSSESS_RATE = BUILDER.comment(
                         "Chance for Herobrine to possess a player or a Player NPC (from Smart NPC) into a low clone")
-                .defineInRange("herobrinePossessRate", 0.5, 0, 1);
+                .defineInRange("herobrinePossessRate", 1.0, 0, 1);
 
         HEROBRINE_RECALL_MIN_TIME = BUILDER.comment(
                         "The minimum value (in minutes) for Herobrine's random recall time. This value should be lower than or equal the maximum. " +

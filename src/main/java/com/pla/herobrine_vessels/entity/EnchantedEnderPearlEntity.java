@@ -3,6 +3,7 @@ package com.pla.herobrine_vessels.entity;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModParticleTypes;
+import com.pla.herobrine_vessels.potion.GroundStuckMobEffect;
 
 import java.util.Objects;
 import java.util.Random;
@@ -81,10 +82,7 @@ public class EnchantedEnderPearlEntity extends AbstractArrow implements ItemSupp
         }
 
         if (this.getOwner() != null) {
-            this.getOwner().teleportTo(entityHitResult.getEntity().getBlockX(), entityHitResult.getEntity().getBlockY() + 1.0D, entityHitResult.getEntity().getBlockZ());
-            if (this.getOwner() instanceof ServerPlayer serverPlayer) {
-                serverPlayer.connection.teleport(entityHitResult.getEntity().getBlockX(), entityHitResult.getEntity().getBlockY() + 1.0D, entityHitResult.getEntity().getBlockZ(), serverPlayer.getYRot(), serverPlayer.getXRot());
-            }
+            teleportOwner(entityHitResult.getEntity().getBlockX(), entityHitResult.getEntity().getBlockY() + 1.0D, entityHitResult.getEntity().getBlockZ());
 
             if (this.level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.PORTAL, entityHitResult.getEntity().getBlockX(), entityHitResult.getEntity().getBlockY(), entityHitResult.getEntity().getBlockZ(), 50, 4.0D, 4.0D, 4.0D, 1.0D);
@@ -105,10 +103,7 @@ public class EnchantedEnderPearlEntity extends AbstractArrow implements ItemSupp
         }
 
         if (this.getOwner() != null) {
-            this.getOwner().teleportTo(blockHitResult.getBlockPos().getX(), blockHitResult.getBlockPos().getY() + 1.0D, blockHitResult.getBlockPos().getZ());
-            if (this.getOwner() instanceof ServerPlayer serverPlayer) {
-                serverPlayer.connection.teleport(blockHitResult.getBlockPos().getX(), blockHitResult.getBlockPos().getY() + 1.0D, blockHitResult.getBlockPos().getZ(), serverPlayer.getYRot(), serverPlayer.getXRot());
-            }
+            teleportOwner(blockHitResult.getBlockPos().getX(), blockHitResult.getBlockPos().getY() + 1.0D, blockHitResult.getBlockPos().getZ());
 
             if (this.level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.PORTAL, blockHitResult.getBlockPos().getX(), blockHitResult.getBlockPos().getY(), blockHitResult.getBlockPos().getZ(), 50, 4.0D, 4.0D, 4.0D, 1.0D);
@@ -117,6 +112,15 @@ public class EnchantedEnderPearlEntity extends AbstractArrow implements ItemSupp
                         this.getOwner().getX(), this.getOwner().getY() + 1.0D, this.getOwner().getZ(),
                         16, 0, 0, 0, 0.5);
             }
+        }
+    }
+
+    private void teleportOwner(double x, double y, double z) {
+        var owner = this.getOwner();
+        if (owner instanceof LivingEntity living) GroundStuckMobEffect.releaseForPearlTeleport(living);
+        owner.teleportTo(x, y, z);
+        if (owner instanceof ServerPlayer player) {
+            player.connection.teleport(x, y, z, player.getYRot(), player.getXRot());
         }
     }
 

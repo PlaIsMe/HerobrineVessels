@@ -1,4 +1,8 @@
 package com.pla.herobrine_vessels.entity;
+import com.pla.annoyinglib.speech.MobSpeech;
+import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
+import com.pla.herobrine_vessels.network.ClientboundRealmCinematic;
+import com.pla.herobrine_vessels.world.RealmCinematicShots;
 
 import com.pla.annoyinglib.clazz.ForceTickEntity;
 import com.pla.annoyinglib.mixin.BrainAccessor;
@@ -51,6 +55,65 @@ import java.util.Set;
 import java.util.UUID;
 
 public class AvWarden extends Warden implements ForceTickEntity {
+    public static final int CONSUMPTION_PRELUDE = 40;
+    public static final int CONSUMPTION_SOUND_START = 70;
+    public static final int CONSUMPTION_SOUND_TICKS = 126;
+    public static final int CONSUMPTION_TICKS = CONSUMPTION_SOUND_START + CONSUMPTION_SOUND_TICKS + 12;
+    public static final int CONSUMED_TICK = 150;
+    public static final int CONSUMPTION_DIG_START = 158;
+    private static final EntityDataAccessor<Long> CONSUMPTION_START = SynchedEntityData.defineId(AvWarden.class, EntityDataSerializers.LONG);
+    private boolean consumptionSoundPlayed;
+    private boolean consumed;
+
+    public boolean isConsuming() { return entityData.get(CONSUMPTION_START) >= 0; }
+    public float consumptionAge(float partial) { return isConsuming() ? Math.max(0, level().getGameTime() - entityData.get(CONSUMPTION_START) + partial) : -1; }
+
+    public void beginConsumption(EliteHerobrineKnockedEntity victim) {
+        if (!(level() instanceof ServerLevel server) || isConsuming()) return;
+        eatingUUID = victim.getUUID(); eatingHerobrine = victim;
+        entityData.set(CONSUMPTION_START, level().getGameTime());
+        setNoAi(true); setNoGravity(true); setSilent(true); setPersistenceRequired();
+        setPose(Pose.STANDING); getNavigation().stop(); setDeltaMovement(Vec3.ZERO);
+        victim.beginConsumption(this, level().getGameTime());
+        RealmCinematicShots.focusNearby(server, getId(), getUUID(), position().add(0, 1.4, 0), getYRot(), 48, CONSUMPTION_TICKS, 6, ClientboundRealmCinematic.WARDEN_EAT);
+    }
+
+    private void tickConsumption() {
+        setDeltaMovement(Vec3.ZERO);
+        if (!(level() instanceof ServerLevel server)) return;
+        if (!isAlive()) { discard(); return; }
+        float age = consumptionAge(0);
+        if (eatingHerobrine == null && eatingUUID != null && server.getEntity(eatingUUID) instanceof EliteHerobrineKnockedEntity victim) eatingHerobrine = victim;
+        if (!consumed && (eatingHerobrine == null || !eatingHerobrine.isAlive())) {
+            if (tickCount > 20) discard();
+            return;
+        }
+        if (!consumptionSoundPlayed && age >= CONSUMPTION_SOUND_START) {
+            consumptionSoundPlayed = true;
+            // Reload/late tracking must never replay an elapsed soundtrack from its start.
+            if (age <= CONSUMPTION_SOUND_START + 1) {
+                var sound = HerobrineVesselsModSounds.WARDEN_CONSUMPTION.getId();
+                MobSpeech.play(this, sound, sound, CONSUMPTION_SOUND_TICKS, 2.5F, 1);
+            }
+        }
+        if (!consumed && age >= CONSUMED_TICK) { consumed = true; eatingHerobrine.discard(); eatingHerobrine = null; }
+        if (age >= CONSUMPTION_DIG_START) {
+            burrowThenDespawn();
+            // Saved scenes and late trackers retain the same digging clock.
+            if (!hasPose(Pose.DIGGING)) setPose(Pose.DIGGING);
+            burrowRemoveAt = tickCount + Math.max(0, CONSUMPTION_DIG_START + DIG_TICKS + 1 - (int)age);
+            if (tickCount >= burrowRemoveAt) discard();
+        }
+    }
+
+    @Override public void remove(RemovalReason reason) {
+        if (!level().isClientSide && isConsuming() && reason.shouldDestroy()) {
+            if (!consumed && eatingHerobrine != null && eatingHerobrine.isAlive()) eatingHerobrine.cancelConsumption();
+            MobSpeech.stop(this);
+        }
+        super.remove(reason);
+    }
+
     public final AnimationState idleAnimationState = new AnimationState();
     public final AnimationState eatingAnimationState = new AnimationState();
     private int idleAnimationTimeout = 0;
@@ -83,6 +146,7 @@ public class AvWarden extends Warden implements ForceTickEntity {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_BONE_OPEN, false);
+        this.entityData.define(CONSUMPTION_START, -1L);
         this.entityData.define(DATA_AV_CHASING, false);
         this.entityData.define(DATA_AV_MOVING, false);
     }
@@ -157,6 +221,7 @@ public class AvWarden extends Warden implements ForceTickEntity {
 
     @Override
     protected void customServerAiStep() {
+        if (isConsuming()) return;
         if (!this.level().isClientSide()) configureAvCombatBrain();
         super.customServerAiStep();
         if (this.level().isClientSide()) return;
@@ -216,6 +281,9 @@ public class AvWarden extends Warden implements ForceTickEntity {
     @Override
     public void tick() {
         super.tick();
+        // Migrate an already-saved legacy eating Warden into the single owned performance.
+        if (!level().isClientSide && !isConsuming() && eatingUUID != null && level() instanceof ServerLevel server
+                && server.getEntity(eatingUUID) instanceof EliteHerobrineKnockedEntity victim) beginConsumption(victim);
         if (this.tickCount == 1 && !level().isClientSide() && !infectedSculk) {
             final RandomSource randomSource = this.getRandom();
 
@@ -240,6 +308,7 @@ public class AvWarden extends Warden implements ForceTickEntity {
             }
             infectedSculk = true;
         }
+        if (isConsuming()) { tickConsumption(); return; }
         if (level().isClientSide) {
             this.updateAvClientMovementState();
             this.setupIdleAnimationStates();
@@ -456,6 +525,9 @@ public class AvWarden extends Warden implements ForceTickEntity {
         tag.putBoolean("BurrowStarted", burrowStarted);
         tag.putInt("BurrowRemoveAt", burrowRemoveAt);
         tag.putBoolean("InfectedSculk", infectedSculk);
+        tag.putLong("ConsumptionStart", entityData.get(CONSUMPTION_START));
+        tag.putBoolean("ConsumptionSoundPlayed", consumptionSoundPlayed);
+        tag.putBoolean("Consumed", consumed);
     }
 
     @Override
@@ -467,6 +539,9 @@ public class AvWarden extends Warden implements ForceTickEntity {
         burrowStarted = tag.getBoolean("BurrowStarted");
         burrowRemoveAt = tag.getInt("BurrowRemoveAt");
         infectedSculk = tag.getBoolean("InfectedSculk");
+        entityData.set(CONSUMPTION_START, tag.contains("ConsumptionStart") ? tag.getLong("ConsumptionStart") : -1L);
+        consumptionSoundPlayed = tag.getBoolean("ConsumptionSoundPlayed");
+        consumed = tag.getBoolean("Consumed");
     }
 
     @Override
@@ -476,6 +551,14 @@ public class AvWarden extends Warden implements ForceTickEntity {
             if (this.hasPose(Pose.DIGGING)) {
                 this.diggingAnimationState.start(this.tickCount);
             }
+        }
+
+        // Resume a tracked/reloaded consumption through the ordinary animation-state path.
+        // Ordinary Wardens keep their original pose-triggered start above.
+        if (level().isClientSide && (DATA_POSE.equals(key) || CONSUMPTION_START.equals(key))
+                && isConsuming() && hasPose(Pose.DIGGING)) {
+            int elapsed = (int)consumptionAge(0) - CONSUMPTION_DIG_START;
+            if (elapsed > 0) diggingAnimationState.start(tickCount - elapsed);
         }
 
         if (level().isClientSide() && DATA_BONE_OPEN.equals(key)) {

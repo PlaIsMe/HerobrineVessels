@@ -26,6 +26,9 @@ import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import com.pla.annoyinglib.util.CommonUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -49,6 +52,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class NullEntity extends VesselBossMob implements RigCombatPolicy {
+    private static final EntityDataAccessor<Long> SKELETON_CAST_START = SynchedEntityData.defineId(NullEntity.class, EntityDataSerializers.LONG);
     private boolean flyingForm;
     @Override public boolean allowsRigMelee() { return getState() == 1; }
     @Override public RigLocomotionStyle overrideRigLocomotion() {
@@ -84,7 +88,33 @@ public class NullEntity extends VesselBossMob implements RigCombatPolicy {
 
     private NullSkeletonEntity secondWitherSkeleton;
     private UUID secondWitherSkeletonUuid;
-    private int nullSkeletonSummonCooldown = 0;
+    private int nullSkeletonSummonCooldown  = 0;
+    private long skeletonRebindUntil;
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(SKELETON_CAST_START, -1L);
+    }
+
+    public boolean isSkeletonCasting() { return entityData.get(SKELETON_CAST_START) >= 0; }
+
+    public int skeletonCastAge() {
+        return (int)Math.max(0, level().getGameTime() - entityData.get(SKELETON_CAST_START));
+    }
+
+    public void setSkeletonCastStart(long start) { entityData.set(SKELETON_CAST_START, start); }
+
+    public boolean hasRisingSkeletons() {
+        return (firstWitherSkeleton != null && firstWitherSkeleton.isSummoning())
+                || (secondWitherSkeleton != null && secondWitherSkeleton.isSummoning());
+    }
+
+    public boolean areSkeletonSlotsLoading() {
+        return level().getGameTime() < skeletonRebindUntil
+                && (firstWitherSkeletonUuid != null && firstWitherSkeleton == null
+                || secondWitherSkeletonUuid != null && secondWitherSkeleton == null);
+    }
 
     public boolean isAvailableWitherSkeletonSlot() {
         return firstWitherSkeletonUuid == null || secondWitherSkeletonUuid == null;
@@ -102,14 +132,14 @@ public class NullEntity extends VesselBossMob implements RigCombatPolicy {
         if (firstWitherSkeletonUuid == null) {
             firstWitherSkeletonUuid = witherSkeleton.getUUID();
             firstWitherSkeleton = witherSkeleton;
-        } else {
+        } else if (secondWitherSkeletonUuid == null) {
             secondWitherSkeletonUuid = witherSkeleton.getUUID();
             secondWitherSkeleton = witherSkeleton;
         }
     }
 
     public boolean canSummonNullSkeleton() {
-        return this.getState() == 1 && this.isAvailableWitherSkeletonSlot() && this.nullSkeletonSummonCooldown <= 0;
+        return this.isAvailableWitherSkeletonSlot() && this.nullSkeletonSummonCooldown <= 0;
     }
 
     public void resetNullSkeletonSummonCooldown() {
@@ -312,6 +342,7 @@ public class NullEntity extends VesselBossMob implements RigCombatPolicy {
         }
         tag.putBoolean("SpawnNullWeapon", spawnNullWeapon);
         tag.putInt("NullSkeletonSummonCooldown", this.nullSkeletonSummonCooldown);
+        if (isSkeletonCasting()) tag.putLong("NullSkeletonCastStart", entityData.get(SKELETON_CAST_START));
     }
 
     @Override
@@ -340,6 +371,8 @@ public class NullEntity extends VesselBossMob implements RigCombatPolicy {
         }
         spawnNullWeapon = tag.getBoolean("SpawnNullWeapon");
         this.nullSkeletonSummonCooldown = Math.max(0, tag.getInt("NullSkeletonSummonCooldown"));
+        skeletonRebindUntil = level().getGameTime() + 20;
+        setSkeletonCastStart(tag.contains("NullSkeletonCastStart") ? tag.getLong("NullSkeletonCastStart") : -1L);
     }
 
     private void initialSpawn() {
@@ -410,6 +443,7 @@ public class NullEntity extends VesselBossMob implements RigCombatPolicy {
         updateFormMovement();
         this.freezeDuringSecondFormTransformation();
         super.tick();
+        if (!level().isClientSide && (isElitePhaseTransition() || isRealmActivation())) setSkeletonCastStart(-1L);
         if (isRealmActivation()) return;
         this.freezeDuringSecondFormTransformation();
 
@@ -468,7 +502,7 @@ public class NullEntity extends VesselBossMob implements RigCombatPolicy {
                 Entity entity = ((ServerLevel) this.level()).getEntity(firstWitherSkeletonUuid);
                 if (entity instanceof NullSkeletonEntity witherSkeleton) {
                     this.firstWitherSkeleton = witherSkeleton;
-                } else {
+                } else if (level().getGameTime() >= skeletonRebindUntil) {
                     this.firstWitherSkeletonUuid = null;
                 }
             }
@@ -476,23 +510,19 @@ public class NullEntity extends VesselBossMob implements RigCombatPolicy {
                 Entity entity = ((ServerLevel) this.level()).getEntity(secondWitherSkeletonUuid);
                 if (entity instanceof NullSkeletonEntity witherSkeleton) {
                     this.secondWitherSkeleton = witherSkeleton;
-                } else {
+                } else if (level().getGameTime() >= skeletonRebindUntil) {
                     this.secondWitherSkeletonUuid = null;
                 }
             }
 
-            boolean skeletonSlotOpened = false;
             if (firstWitherSkeleton != null && !firstWitherSkeleton.isAlive()) {
                 firstWitherSkeleton = null;
                 firstWitherSkeletonUuid = null;
-                skeletonSlotOpened = true;
             }
             if (secondWitherSkeleton != null && !secondWitherSkeleton.isAlive()) {
                 secondWitherSkeleton = null;
                 secondWitherSkeletonUuid = null;
-                skeletonSlotOpened = true;
             }
-            if (skeletonSlotOpened && this.getState() == 1) this.resetNullSkeletonSummonCooldown();
             if (this.nullSkeletonSummonCooldown > 0) this.nullSkeletonSummonCooldown--;
         }
     }

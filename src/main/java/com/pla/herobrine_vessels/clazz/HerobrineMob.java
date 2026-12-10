@@ -187,7 +187,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
     public boolean hasUsedElitePhase() { return elitePhaseUsed; }
     private boolean canBeginElitePhase() {
-        return !elitePhaseUsed && !sacrificing && getState() == 0 && isAlive()
+        return !elitePhaseUsed && !sacrificing && !hasSpawnProtection() && getState() == 0 && isAlive()
                 && (this instanceof AegisHerobrineEntity || this instanceof SledgehammerHerobrineEntity
                 || this instanceof SwordsmanHerobrineEntity || this instanceof ReaperHerobrineEntity
                 || this instanceof GlaiveHerobrineEntity || this instanceof NullEntity || this instanceof ShadowHerobrineEntity);
@@ -287,6 +287,8 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     private boolean neverRecall = false;
     private UUID gregUUID = null;
     private boolean initialSpawn = true;
+    private long spawnAnimationEndTick = -1L;
+    private boolean spawnAnimationPriorNoAi;
     private BlockPos lastFeetPos = null;
     private EliteHerobrineKnockedEntity protectEntity;
     private UUID protectUUID;
@@ -740,7 +742,10 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
 
     public boolean hurt(@NotNull DamageSource damageSource, float f) {
-        if (!damageSource.is(DamageTypes.GENERIC_KILL) && !(isElitePhaseTransition() && damageSource.is(DamageTypes.FELL_OUT_OF_WORLD)) && (this.getPersistentData().getBoolean(NBT_RISING) || this.getPersistentData().getBoolean(NBT_SINKING) || this.sacrificing || isRealmActivation())) {
+        if (!damageSource.is(DamageTypes.GENERIC_KILL)
+                && !(isElitePhaseTransition() && damageSource.is(DamageTypes.FELL_OUT_OF_WORLD))
+                && (hasSpawnProtection() || this.getPersistentData().getBoolean(NBT_SINKING)
+                || this.sacrificing || isRealmActivation())) {
             if (this.level() instanceof ServerLevel serverLevel) {
                 CommonUtil.damageBlocked(damageSource, this, serverLevel);
             }
@@ -817,6 +822,8 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
             gregUUID = pCompound.getUUID("GregUUID");
         }
         initialSpawn = pCompound.getBoolean("InitialSpawn");
+        spawnAnimationEndTick = pCompound.contains("SpawnAnimationEndTick") ? pCompound.getLong("SpawnAnimationEndTick") : -1L;
+        spawnAnimationPriorNoAi = pCompound.getBoolean("SpawnAnimationPriorNoAi");
         if (pCompound.hasUUID("ProtectUUID")) {
             protectUUID = pCompound.getUUID("ProtectUUID");
         }
@@ -881,6 +888,10 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
             pCompound.putUUID("GregUUID", gregUUID);
         }
         pCompound.putBoolean("InitialSpawn", initialSpawn);
+        if (hasSpawnAnimationLock()) {
+            pCompound.putLong("SpawnAnimationEndTick", spawnAnimationEndTick);
+            pCompound.putBoolean("SpawnAnimationPriorNoAi", spawnAnimationPriorNoAi);
+        }
         if (protectUUID != null) {
             pCompound.putUUID("ProtectUUID", protectUUID);
         }
@@ -1138,19 +1149,43 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
 
     private void playInitAnimation() {
+        if (this instanceof GlaiveHerobrineEntity) {
+            this.spinningWeaponInitActive = true;
+            RigAnimationController.playHeldPose(this, RigAnimationId.SPINNING_WEAPON);
+        } else if (this instanceof TransporterHerobrineCloneEntity) {
+            RigAnimationController.play(this, RigAnimationId.PORTAL_SUMMON);
+        } else if (!(this instanceof SledgehammerHerobrineEntity)
+                && !(this instanceof SwordsmanHerobrineEntity)
+                && !(this instanceof AegisHerobrineEntity)
+                && !(this instanceof ReaperHerobrineEntity)) {
+            int duration = RigAnimationSpecs.get(RigAnimationId.HEROBRINE_ANIMATE).durationTicks();
+            spawnAnimationPriorNoAi = isNoAi() && !getPersistentData().getBoolean(NBT_RISING);
+            spawnAnimationEndTick = level().getGameTime() + duration;
+            RigAnimationController.beginChoreographyPose(this, RigAnimationId.HEROBRINE_ANIMATE, duration);
+        }
+        this.setNoAi(true);
+    }
 
-        if (!this.level().isClientSide()) {
-            if (this instanceof GlaiveHerobrineEntity) {
-                this.spinningWeaponInitActive = true;
-                RigAnimationController.playHeldPose(this,RigAnimationId.SPINNING_WEAPON);
-            } else if (this instanceof TransporterHerobrineCloneEntity) {
-                RigAnimationController.play(this, RigAnimationId.PORTAL_SUMMON);
-            } else if (!(this instanceof SledgehammerHerobrineEntity)
-                    && !(this instanceof SwordsmanHerobrineEntity)
-                    && !(this instanceof AegisHerobrineEntity)
-                    && !(this instanceof ReaperHerobrineEntity)) {
-                RigAnimationController.play(this, RigAnimationId.HEROBRINE_ANIMATE);
-            }
+    public boolean hasSpawnAnimationLock() {
+        return spawnAnimationEndTick >= 0;
+    }
+
+    public boolean hasSpawnProtection() {
+        return hasSpawnAnimationLock() || getPersistentData().getBoolean(NBT_RISING) || ShrineIntro.pending(this);
+    }
+
+    @Override
+    public boolean allowsRigStun() {
+        return !hasSpawnProtection();
+    }
+
+    private void tickSpawnAnimationLock() {
+        if (!hasSpawnAnimationLock() || level().getGameTime() < spawnAnimationEndTick) return;
+
+        spawnAnimationEndTick = -1L;
+        RigAnimationController.endChoreographyPose(this);
+        if (!getPersistentData().getBoolean(NBT_RISING) && !getPersistentData().getBoolean(NBT_SINKING)) {
+            setNoAi(spawnAnimationPriorNoAi);
         }
     }
 
@@ -1170,7 +1205,10 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
 
     @Override
     public void tick() {
-        if (!level().isClientSide && dodgeCooldown > 0) dodgeCooldown--;
+        if (!level().isClientSide) {
+            if (dodgeCooldown > 0) dodgeCooldown--;
+            tickSpawnAnimationLock();
+        }
         boolean shrineIntro = ShrineIntro.tick(this);
         if (isElitePhaseTransition() || isRealmActivation()) setDeltaMovement(Vec3.ZERO);
         super.tick();
@@ -1250,7 +1288,6 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
                     this.renderPortal = false;
                 }
                 if (this.initialSpawn) {
-                    this.setNoAi(true);
                     playInitAnimation();
                     this.initialSpawn = false;
                 }
@@ -1299,6 +1336,9 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     @Override
     public void remove(@NotNull RemovalReason reason) {
         if (this.escapeHoleGoal != null) this.escapeHoleGoal.forceCancel();
+        if (!level().isClientSide && hasSpawnAnimationLock()) {
+            RigAnimationController.endChoreographyPose(this);
+        }
         if ((isElitePhaseTransition() || isRealmActivation()) && level() instanceof ServerLevel phaseServer
                 && (reason == RemovalReason.KILLED || reason == RemovalReason.DISCARDED)) {
             RigAnimationController.endChoreographyPose(this); cleanupEliteHelpers(phaseServer);

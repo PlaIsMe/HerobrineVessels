@@ -93,8 +93,8 @@ public class GroundStuckMobEffect extends MobEffect {
 
         // Keep the old escape/forced-move behavior for mobs. A ServerPlayer is different:
         // client movement packets can move its server position away from a plain setPos(),
-        // so it must be corrected instead of clearing the effect. Ender pearls still clear
-        // Ground Stuck explicitly in GroundStuckEvent before their teleport happens.
+        // so it must be corrected instead of clearing the effect. Both pearl impact
+        // paths release their anchor before moving the entity to the destination.
         if (!(entity instanceof ServerPlayer) && anchorDistanceSqr > 6.25D) {
             clear(entity);
             return;
@@ -157,6 +157,13 @@ public class GroundStuckMobEffect extends MobEffect {
             entity.removeEffect(HerobrineVesselsModMobEffects.GROUND_STUCK.get());
         }
         clearData(entity);
+    }
+
+    /** Let the pearl own the destination instead of sending the player back to the old surface. */
+    public static void releaseForPearlTeleport(LivingEntity entity) {
+        if (entity.level().isClientSide()) return;
+        clearData(entity);
+        entity.removeEffect(HerobrineVesselsModMobEffects.GROUND_STUCK.get());
     }
 
     public static void clearData(LivingEntity entity) {

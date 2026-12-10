@@ -44,6 +44,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.DifficultyInstance;
@@ -58,6 +60,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
@@ -73,6 +76,8 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /** The original Herobrine is a finite world event, not an ordinary killable vessel. */
@@ -81,6 +86,11 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(HerobrineEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DISSOLVE = SynchedEntityData.defineId(HerobrineEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> REWARD_ENTITY = SynchedEntityData.defineId(HerobrineEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> SUSTAINED_ABILITY = SynchedEntityData.defineId(HerobrineEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> SUSTAINED_CAST_START = SynchedEntityData.defineId(HerobrineEntity.class, EntityDataSerializers.LONG);
+    private static final int METEOR_RAIN = 1;
+    private static final int BLACK_HOLE = 9;
+    public static final int BLACK_HOLE_RELEASE_TICK = 13;
     private static final int DEPARTURE_CUBE_START = 26;
     private static final int DEPARTURE_LAYER_INTERVAL = 5;
     private static final int DEPARTURE_HIDE_TICK = DEPARTURE_CUBE_START + 3 * DEPARTURE_LAYER_INTERVAL;
@@ -108,6 +118,8 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
     private long eventDeadline;
     private int eventDuration, meteorsRemaining, legacyWarningTicks = 600;
     private Vec3 meteorTarget;
+    private boolean sustainedCastReleased;
+    private final Map<UUID, Long> sustainedEffects = new HashMap<>();
     // Server choreography: 0 airborne, 1 descending to a safe surface, 2 walking.
     private int groundMode, movementTicks = 180, retreatCooldown;
     private Vec3 landingPosition;
@@ -139,7 +151,25 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
     }
 
     @Override protected void registerGoals() { /* Event choreography owns flight and targeting. */ }
-    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(PHASE, -1); entityData.define(REALM_BOSS, false); entityData.define(DISSOLVE, 0); entityData.define(REWARD_ENTITY, -1); }
+    @Override protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(PHASE, -1);
+        entityData.define(REALM_BOSS, false);
+        entityData.define(DISSOLVE, 0);
+        entityData.define(REWARD_ENTITY, -1);
+        entityData.define(SUSTAINED_ABILITY, -1);
+        entityData.define(SUSTAINED_CAST_START, -1L);
+    }
+
+    public boolean isSustainedCasting() { return entityData.get(SUSTAINED_ABILITY) >= 0; }
+
+    public RigAnimationId sustainedCastAnimation() {
+        return entityData.get(SUSTAINED_ABILITY) == BLACK_HOLE ? RigAnimationId.CAST_BACK : RigAnimationId.CAST_TOP;
+    }
+
+    public int sustainedCastAge() {
+        return (int)Math.max(0, level().getGameTime() - entityData.get(SUSTAINED_CAST_START));
+    }
     public int phase() { return entityData.get(PHASE); }
     // Only the synchronized closed-cube phase hides the departing God.
     @Override public boolean isInvisible() {
@@ -304,7 +334,6 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
             eventAge = HerobrineSpeech.ASCENT_TICKS;
         }
         if (eliteSummonTicks > 0) { --eliteSummonTicks; setDeltaMovement(Vec3.ZERO); return; }
-        tickMeteorRain(level);
         eventAge++;
         if (eventAge == 10) {
             HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.TRACKING_ENTITY.with(() -> this),
@@ -344,10 +373,14 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
             return;
         }
         if (eventAge == HerobrineSpeech.INTRO_TICKS + 1) ShrineIntro.releaseFacing(this);
-        if (eventAge % 20 == 0 && castTicks == 0 && groundAttackTicks == 0) selectVictim(level);
+        if (eventAge % 20 == 0 && castTicks == 0 && groundAttackTicks == 0 && !isSustainedCasting()) selectVictim(level);
         LivingEntity victim = victimId == null ? null : level.getEntity(victimId) instanceof LivingEntity living ? living : null;
         if (victim != null && !validVictim(victim)) victim = null;
         setTarget(victim);
+        if (isSustainedCasting()) {
+            tickSustainedCast(level, victim);
+            return;
+        }
         if (takeoffTicks > 0) {
             move(MoverType.SELF, new Vec3(0, .16, 0));
             setDeltaMovement(Vec3.ZERO);
@@ -391,14 +424,23 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
     }
 
     private void beginCast(ServerLevel level, LivingEntity victim, int ability) {
+        if (isSustainedCasting()) return;
         if (realmBoss && ability == 10) ability = 5;
         if (ability == 3 && (groundMode != 2 || !GodExecution.begin(this, victim))) return;
         groundAbilityItem = null;
+        if (ability == METEOR_RAIN || ability == BLACK_HOLE) {
+            entityData.set(SUSTAINED_ABILITY, ability);
+            entityData.set(SUSTAINED_CAST_START, level.getGameTime());
+            sustainedCastReleased = false;
+            flightAnimation = null;
+            setDeltaMovement(Vec3.ZERO);
+            RigAnimationController.beginChoreographyPose(this, sustainedCastAnimation(), Integer.MAX_VALUE);
+            return;
+        }
         pendingAbility = ability;
         if (ability == 4) teleportBehind(level, victim);
         RigAnimationId gesture = switch (ability) {
-            case 1, 7, 8, 14 -> RigAnimationId.HEROBRINE_GOD_SWING_HANDS;
-            case 9 -> RigAnimationId.HEROBRINE_GOD_DROP_BLACK_HOLE;
+            case 7, 8, 14 -> RigAnimationId.HEROBRINE_GOD_SWING_HANDS;
             case 3 -> RigAnimationId.GOD_STRANGE_ABILITY;
             case 0, 2, 6, 10, 13 -> RigAnimationId.POINT_LEFT_HAND_MIDDLE;
             case 5, 11 -> RigAnimationId.POINT_LEFT_HAND_UP;
@@ -407,9 +449,49 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
         RigAnimationController.play(this, gesture);
         flightAnimation = null;
         castDuration = castTicks = RigAnimationSpecs.get(gesture).durationTicks();
-        castTrigger = ability == 9 ? 13 : ability == 1 ? castDuration : ability == 3 || ability == 8 || ability == 7 || ability == 14 ? -1 : 5;
+        castTrigger = ability == 3 || ability == 8 || ability == 7 || ability == 14 ? -1 : 5;
         if (ability == 8) GodAbilities.weapons(level, this, victim);
         if (ability == 7 || ability == 14) GodAbilities.handObsidian(level, this, victim, ability == 7 ? 0 : 1, castDuration);
+    }
+
+    private void tickSustainedCast(ServerLevel level, LivingEntity victim) {
+        if (!RigAnimationController.hasChoreographyPose(this)) {
+            RigAnimationController.beginChoreographyPose(this, sustainedCastAnimation(), Integer.MAX_VALUE);
+        }
+        setDeltaMovement(Vec3.ZERO);
+        if (!sustainedCastReleased) {
+            if (victim != null) face(victim);
+            int ability = entityData.get(SUSTAINED_ABILITY);
+            int windup = ability == BLACK_HOLE ? BLACK_HOLE_RELEASE_TICK
+                    : RigAnimationSpecs.get(RigAnimationId.HEROBRINE_GOD_SWING_HANDS).durationTicks();
+            if (sustainedCastAge() < windup) return;
+            if (victim != null) performAbility(level, victim, ability);
+            sustainedCastReleased = true;
+        }
+        sustainedEffects.values().removeIf(expiry -> expiry <= level.getGameTime());
+        tickMeteorRain(level);
+        if (meteorsRemaining == 0 && sustainedEffects.isEmpty()) endSustainedCast();
+    }
+
+    private void endSustainedCast() {
+        if (!isSustainedCasting()) return;
+        RigAnimationController.endChoreographyPose(this);
+        entityData.set(SUSTAINED_ABILITY, -1);
+        entityData.set(SUSTAINED_CAST_START, -1L);
+        sustainedCastReleased = false;
+        sustainedEffects.clear();
+        meteorTarget = null;
+        meteorsRemaining = 0;
+    }
+
+    public void trackCastEffect(Entity effect, int lifetime) {
+        long expiry = level().getGameTime() + lifetime;
+        effect.getPersistentData().putLong(GodAbilities.CAST_EFFECT_EXPIRY, expiry);
+        sustainedEffects.put(effect.getUUID(), expiry);
+    }
+
+    public void finishCastEffect(UUID effect) {
+        sustainedEffects.remove(effect);
     }
 
     private void face(LivingEntity victim) {
@@ -532,7 +614,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
     }
 
     public void reactToAttack() {
-        if (!(level() instanceof ServerLevel level) || phase() != 1 || retreatCooldown > 0
+        if (!(level() instanceof ServerLevel level) || phase() != 1 || retreatCooldown > 0 || isSustainedCasting()
                 || groundMode != 2 && !onGround()) return;
         for (int attempt = 0; attempt < 8; attempt++) {
             Vec3 sky = position().add((random.nextDouble() - .5) * 12, 14 + random.nextInt(9), (random.nextDouble() - .5) * 12);
@@ -548,7 +630,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
     private void performAbility(ServerLevel level, LivingEntity victim, int ability) {
         switch (ability) {
             case 0 -> obsidianCube(level, victim.blockPosition());
-            case 1 -> rain(level, victim.position());
+            case METEOR_RAIN -> rain(victim.position());
             case 2 -> crucifix(level, victim.blockPosition());
             case 3 -> { /* GodExecution owns the held victim and the tick-26 neck crack. */ }
             case 4 -> {
@@ -560,7 +642,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
                     HerobrineVesselsModBlocks.SHADOW_OBSIDIAN_BLOCK.get().defaultBlockState());
             case 7, 14 -> { /* The two hand entities own volley/thrust timing. */ }
             case 8 -> GodAbilities.weapons(level, this, victim);
-            case 9 -> GodAbilities.blackHole(level, this, victim);
+            case BLACK_HOLE -> GodAbilities.blackHole(level, this);
             case 10 -> GodAbilities.clones(level, this, victim);
             case 11 -> GodAbilities.stomp(level, this, victim);
             case 12 -> GodAbilities.spikes(level, this, victim, 1);
@@ -621,17 +703,14 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
         return false;
     }
 
-    private void rain(ServerLevel level, Vec3 target) {
+    private void rain(Vec3 target) {
         meteorTarget = target;
         meteorsRemaining = 36;
     }
 
     private void tickMeteorRain(ServerLevel level) {
         if (meteorsRemaining <= 0 || meteorTarget == null || eventAge % 4 != 0) return;
-        long active = level.getEntitiesOfClass(HerobrineMeteoriteEntity.class, getBoundingBox().inflate(160),
-                meteor -> meteor.getPersistentData().hasUUID("GodMeteorOwner")
-                        && meteor.getPersistentData().getUUID("GodMeteorOwner").equals(getUUID())).size();
-        for (int i = 0; i < 2 && meteorsRemaining > 0 && active < 12; i++, active++) {
+        for (int i = 0; i < 2 && meteorsRemaining > 0 && sustainedEffects.size() < 12; i++) {
             Vec3 aim = meteorTarget.add((random.nextDouble() - 0.5) * 12, 0.5, (random.nextDouble() - 0.5) * 12);
             Vec3 from = aim.add((random.nextDouble() - 0.5) * 32,
                     40 + random.nextDouble() * 24, (random.nextDouble() - 0.5) * 32);
@@ -641,9 +720,9 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
             if (meteor == null) break;
             meteor.moveTo(from.x, from.y, from.z, 0, 0);
             meteor.setPosToAim(aim);
-            meteor.getPersistentData().putUUID("GodMeteorOwner", getUUID());
+            meteor.getPersistentData().putUUID(GodAbilities.METEOR_OWNER, getUUID());
             meteor.finalizeSpawn(level, level.getCurrentDifficultyAt(meteor.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
-            level.addFreshEntity(meteor);
+            if (level.addFreshEntity(meteor)) trackCastEffect(meteor, 100);
             meteorsRemaining--;
         }
     }
@@ -689,7 +768,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
         entityData.set(PHASE, 2);
         setInvisible(false);
         eventBar.removeAllPlayers();
-        meteorsRemaining = 0;
+        endSustainedCast();
         GodAbilities.dismiss(level, this);
         super.setHealth(getMaxHealth());
         deathTime = 0;
@@ -748,6 +827,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
             if (dead) return;
             super.die(source);
             if (!dead) return;
+            endSustainedCast();
             GodExecution.release(this);
             eventBar.removeAllPlayers();
             if (level() instanceof ServerLevel level) {
@@ -802,6 +882,10 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
         if (!realmBoss && initialized && !finalRemoval && !level().isClientSide && (reason==RemovalReason.KILLED || reason==RemovalReason.DISCARDED)) { beginWithdrawal(); return; }
         if (arrivalTimerBound && reason.shouldDestroy() && level() instanceof ServerLevel level)
             WorldEventQueue.get(level).cancel(level, getUUID());
+        if (!level().isClientSide && isSustainedCasting()) {
+            if (reason.shouldDestroy()) endSustainedCast();
+            else RigAnimationController.endChoreographyPose(this);
+        }
         GodExecution.release(this);
         eventBar.removeAllPlayers();
         super.remove(reason);
@@ -819,6 +903,28 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
         tag.putLong("GodDeadline", eventDeadline); tag.putInt("GodDuration", eventDuration);
         tag.putInt("GodPreludeDuration", legacyWarningTicks);
         if(anchor!=null) {tag.putDouble("GodAnchorX",anchor.x);tag.putDouble("GodAnchorY",anchor.y);tag.putDouble("GodAnchorZ",anchor.z);}
+        if (isSustainedCasting()) {
+            var cast = new CompoundTag();
+            cast.putInt("Ability", entityData.get(SUSTAINED_ABILITY));
+            cast.putLong("Start", entityData.get(SUSTAINED_CAST_START));
+            cast.putBoolean("Released", sustainedCastReleased);
+            if (victimId != null) cast.putUUID("Victim", victimId);
+            if (meteorTarget != null) {
+                cast.putDouble("MeteorX", meteorTarget.x);
+                cast.putDouble("MeteorY", meteorTarget.y);
+                cast.putDouble("MeteorZ", meteorTarget.z);
+                cast.putInt("Remaining", meteorsRemaining);
+            }
+            ListTag effects = new ListTag();
+            sustainedEffects.forEach((id, expiry) -> {
+                var effect = new CompoundTag();
+                effect.putUUID("Id", id);
+                effect.putLong("Expiry", expiry);
+                effects.add(effect);
+            });
+            cast.put("Effects", effects);
+            tag.put("GodSustainedCast", cast);
+        }
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         fightModeRequested = tag.getBoolean("FightMode");
@@ -837,5 +943,21 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
         if (phase() == 2 && obsidianDeparture && departureTicks >= DEPARTURE_HIDE_TICK) entityData.set(PHASE, 3);
         setInvisible(phase() < 0 || phase() == 3);
         if(tag.contains("GodAnchorX")) anchor=new Vec3(tag.getDouble("GodAnchorX"),tag.getDouble("GodAnchorY"),tag.getDouble("GodAnchorZ"));
+        var cast = tag.getCompound("GodSustainedCast");
+        int ability = cast.getInt("Ability");
+        if (phase() == 1 && (ability == METEOR_RAIN || ability == BLACK_HOLE)) {
+            entityData.set(SUSTAINED_ABILITY, ability);
+            entityData.set(SUSTAINED_CAST_START, cast.getLong("Start"));
+            sustainedCastReleased = cast.getBoolean("Released");
+            if (cast.hasUUID("Victim")) victimId = cast.getUUID("Victim");
+            if (cast.contains("MeteorX")) {
+                meteorTarget = new Vec3(cast.getDouble("MeteorX"), cast.getDouble("MeteorY"), cast.getDouble("MeteorZ"));
+                meteorsRemaining = Math.max(0, cast.getInt("Remaining"));
+            }
+            for (Tag entry : cast.getList("Effects", Tag.TAG_COMPOUND)) {
+                CompoundTag effect = (CompoundTag)entry;
+                if (effect.hasUUID("Id")) sustainedEffects.put(effect.getUUID("Id"), effect.getLong("Expiry"));
+            }
+        }
     }
 }

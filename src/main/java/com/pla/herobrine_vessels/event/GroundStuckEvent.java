@@ -57,11 +57,9 @@ public class GroundStuckEvent {
         GroundStuckMobEffect.playGroundHitReaction(target);
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onEnderPearl(EntityTeleportEvent.EnderPearl event) {
-        if (event.getPlayer().hasEffect(HerobrineVesselsModMobEffects.GROUND_STUCK.get())) {
-            GroundStuckMobEffect.clear(event.getPlayer());
-        }
+        GroundStuckMobEffect.releaseForPearlTeleport(event.getPlayer());
     }
 
     @SubscribeEvent

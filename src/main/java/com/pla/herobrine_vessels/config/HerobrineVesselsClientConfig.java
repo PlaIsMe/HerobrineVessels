@@ -17,6 +17,8 @@ public final class HerobrineVesselsClientConfig {
     public static final ForgeConfigSpec.BooleanValue TRANSPORTER_TELEPORT;
     public static final ForgeConfigSpec.BooleanValue ELITE_HEROBRINE_SECOND_FORM;
 
+    public static final ForgeConfigSpec.BooleanValue HEROBRINE_WARDEN_EAT;
+
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         builder.comment("Automatic cinematic camera entry, per player. True = enter automatically; false = keep normal control.",
@@ -34,6 +36,7 @@ public final class HerobrineVesselsClientConfig {
         VESSELS_REALM_ARRIVE = builder.define("vessels_realm_arrive", true);
         TRANSPORTER_TELEPORT = builder.define("transporter_teleport", true);
         ELITE_HEROBRINE_SECOND_FORM = builder.define("elite_herobrine_second_form", true);
+        HEROBRINE_WARDEN_EAT = builder.define("herobrine_warden_eat", false);
         builder.pop();
         SPEC = builder.build();
     }

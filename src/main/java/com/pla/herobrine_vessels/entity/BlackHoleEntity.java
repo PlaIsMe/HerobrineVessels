@@ -1,4 +1,6 @@
 package com.pla.herobrine_vessels.entity;
+
+import com.pla.herobrine_vessels.util.GodAbilities;
 import com.pla.annoyinglib.entity.ItemProjectile;
 import com.pla.herobrine_vessels.util.CapeCombat;
 import com.pla.herobrine_vessels.world.VesselsRealm;
@@ -150,6 +152,7 @@ public class BlackHoleEntity extends Entity {
         }
 
         if (!(this.level() instanceof ServerLevel serverLevel)) return;
+        if (GodAbilities.castEffectExpired(this)) { discard(); return; }
 
         if (!this.spawnBlocksCleared) {
             if (!godSuction && serverLevel.dimension() != VesselsRealm.KEY) this.destroyBlocksAtSpawn(serverLevel);
@@ -348,6 +351,12 @@ public class BlackHoleEntity extends Entity {
     @Override
     public boolean hurt(@NotNull DamageSource source, float amount) {
         return false;
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        GodAbilities.finishCastEffect(this, ownerUUID, reason);
+        super.remove(reason);
     }
 
     @Override

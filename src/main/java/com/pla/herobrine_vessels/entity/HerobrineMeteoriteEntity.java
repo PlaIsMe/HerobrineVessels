@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.entity;
 
+import com.pla.herobrine_vessels.util.GodAbilities;
+
 import com.pla.annoyinglib.init.AnnoyingLibModParticleTypes;
 import com.pla.annoyinglib.init.AnnoyingLibModSounds;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
@@ -187,6 +189,7 @@ public class HerobrineMeteoriteEntity extends PathfinderMob {
     public void baseTick() {
         super.baseTick();
         if (this.level() instanceof ServerLevel serverLevel) {
+            if (GodAbilities.castEffectExpired(this)) { discard(); return; }
             double d0 = this.getX();
             double d1 = this.getY();
             double d2 = this.getZ();
@@ -390,6 +393,15 @@ public class HerobrineMeteoriteEntity extends PathfinderMob {
                         0, 0.0D, 0.01D, 0.0D, 0.0D);
             }
         }
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        var tag = getPersistentData();
+        if (tag.hasUUID(GodAbilities.METEOR_OWNER)) {
+            GodAbilities.finishCastEffect(this, tag.getUUID(GodAbilities.METEOR_OWNER), reason);
+        }
+        super.remove(reason);
     }
 
     public static void init() {}

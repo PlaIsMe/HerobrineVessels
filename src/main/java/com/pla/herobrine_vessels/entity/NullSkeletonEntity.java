@@ -1,6 +1,7 @@
 package com.pla.herobrine_vessels.entity;
 
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
+import com.pla.herobrine_vessels.util.HerobrinePortalUtil;
 
 import com.pla.annoyinglib.util.TeamUtil;
 import net.minecraft.nbt.CompoundTag;
@@ -40,6 +41,10 @@ public class NullSkeletonEntity extends AbstractSkeleton {
 
     protected UUID playerUUID;
     protected Player player;
+
+    public boolean isSummoning() {
+        return isAlive() && getPersistentData().getBoolean(HerobrinePortalUtil.NBT_RISING);
+    }
 
     public NullSkeletonEntity(PlayMessages.SpawnEntity spawnEntity, Level level) {
         this(HerobrineVesselsModEntities.NULL_SKELETON.get(), level);
@@ -237,6 +242,7 @@ public class NullSkeletonEntity extends AbstractSkeleton {
 
     @Override
     public void tick() {
+        if (!level().isClientSide && isSummoning()) noPhysics = true;
         super.tick();
         if (this.level() instanceof ServerLevel serverLevel) {
             if (this.tickCount == 1) {
@@ -305,6 +311,7 @@ public class NullSkeletonEntity extends AbstractSkeleton {
 
     @Override
     public boolean hurt(@NotNull DamageSource pSource, float pAmount) {
+        if (isSummoning() && !pSource.is(DamageTypes.GENERIC_KILL)) return false;
         if (player != null && pSource.getEntity() == player) return false;
         if (nullEntity != null && pSource.getEntity() == nullEntity) return false;
         if (!pSource.is(DamageTypes.FELL_OUT_OF_WORLD)) {

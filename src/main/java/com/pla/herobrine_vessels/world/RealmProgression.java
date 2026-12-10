@@ -396,8 +396,12 @@ public final class RealmProgression extends SavedData {
             stage++; guardianKilled = false; guardianId = null; summonTicks = 0; setDirty();
         }
         if (guardianId == null && !guardianKilled) {
-            if (summonTicks == 0) { boss.beginEliteSummon(); summonTicks = RigAnimationSpecs.get(RigAnimationId.HEROBRINE_GOD_SWING_HANDS).durationTicks() + 1; }
-            else if (--summonTicks == 0) spawnGuardian(realm, boss);
+            if (summonTicks == 0) {
+                if (!boss.isSustainedCasting()) {
+                    boss.beginEliteSummon();
+                    summonTicks = RigAnimationSpecs.get(RigAnimationId.HEROBRINE_GOD_SWING_HANDS).durationTicks() + 1;
+                }
+            } else if (--summonTicks == 0) spawnGuardian(realm, boss);
         }
         if (--waveTicks <= 0) { spawnWave(realm, fighters); waveTicks = 1200; setDirty(); }
     }

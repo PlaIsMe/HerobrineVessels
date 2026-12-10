@@ -1,4 +1,5 @@
 {
+  "warden_consumption": {"subtitle": "subtitles.herobrine_vessels.warden_consumption", "sounds": [{"name": "herobrine_vessels:entity/warden/consumption", "stream": true}]},
   "portal_summon": {
     "sounds": [
       {
