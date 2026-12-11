@@ -13,6 +13,7 @@ import com.pla.herobrine_vessels.block.ShadowObsidianMiddlePillarBlock;
 import com.pla.herobrine_vessels.block.ShadowObsidianShortPillarBlock;
 
 import com.pla.annoyinglib.block.*;
+import com.pla.herobrine_vessels.block.VoidSlashSpaceBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -25,6 +26,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 public class HerobrineVesselsModBlocks {
 
     public static final DeferredRegister<Block> REGISTRY = DeferredRegister.create(BuiltInRegistries.BLOCK, HerobrineVessels.MOD_ID);
+    public static final DeferredHolder<Block, VoidSlashSpaceBlock> VOID_SLASH_SPACE = REGISTRY.register("void_slash_space", VoidSlashSpaceBlock::new);
     public static final DeferredHolder<Block, Block> REALM_FIRE = REGISTRY.register("realm_fire", RealmFireBlock::new);
     public static final DeferredHolder<Block, Block> VESSEL_FLOOR = REGISTRY.register("vessel_floor",
             VesselFloorBlock::new);

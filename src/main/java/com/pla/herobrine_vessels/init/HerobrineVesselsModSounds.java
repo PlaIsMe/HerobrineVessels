@@ -12,6 +12,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 public class HerobrineVesselsModSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS =
             DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, HerobrineVessels.MOD_ID);
+    public static final DeferredHolder<SoundEvent, SoundEvent> LASER_BLAST_2 = register("laser_blast_2");
     public static final DeferredHolder<SoundEvent, SoundEvent> WARDEN_CONSUMPTION = register("warden_consumption");
     public static final DeferredHolder<SoundEvent, SoundEvent> ELITE_FORM_TRANSFORM = register("elite_form_transform");
     public static final DeferredHolder<SoundEvent, SoundEvent> ELITE_PHASE_GATHER = register("elite_phase_gather");

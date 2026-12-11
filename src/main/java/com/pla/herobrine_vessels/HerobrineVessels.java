@@ -118,7 +118,7 @@ public class HerobrineVessels
     }
 
     private void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("28");
+        var registrar = event.registrar("29");
         registrar.playToClient(ClientboundPlayerPossession.TYPE, ClientboundPlayerPossession.STREAM_CODEC, ClientboundPlayerPossession::handle);
         registrar.playToServer(ServerboundReleasePossession.TYPE, ServerboundReleasePossession.STREAM_CODEC, ServerboundReleasePossession::handle);
         registrar.playToClient(ClientboundGroundStuckKnockoutFx.TYPE, ClientboundGroundStuckKnockoutFx.STREAM_CODEC, ClientboundGroundStuckKnockoutFx::handle);
@@ -133,6 +133,7 @@ public class HerobrineVessels
         registrar.playToServer(ServerboundCapeInput.TYPE, ServerboundCapeInput.STREAM_CODEC, ServerboundCapeInput::handle);
         registrar.playToClient(ClientboundShrineCinematic.TYPE, ClientboundShrineCinematic.STREAM_CODEC, ClientboundShrineCinematic::handle);
         registrar.playToClient(ClientboundRealmCinematic.TYPE, ClientboundRealmCinematic.STREAM_CODEC, ClientboundRealmCinematic::handle);
+        registrar.playToClient(ClientboundVoidMobCut.TYPE, ClientboundVoidMobCut.STREAM_CODEC, ClientboundVoidMobCut::handle);
         registrar.playToClient(ClientboundEnderEyePillars.TYPE, ClientboundEnderEyePillars.STREAM_CODEC, ClientboundEnderEyePillars::handle);
     }
 }

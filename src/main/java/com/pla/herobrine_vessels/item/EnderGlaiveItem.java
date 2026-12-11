@@ -9,7 +9,7 @@ import com.pla.annoyinglib.item.LegacyTier;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 
-import com.pla.herobrine_vessels.entity.VacuumSliceEntity;
+import com.pla.herobrine_vessels.entity.VoidSlashEntity;
 import com.pla.annoyinglib.rig.RigCombatProfileProvider;
 import com.pla.annoyinglib.rig.RigCombatStyle;
 import com.pla.annoyinglib.util.VanillaWeaponAbilityUtil;
@@ -32,8 +32,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 
 public class EnderGlaiveItem extends LegacySwordItem implements RigCombatProfileProvider {
-    private static final double DEFAULT_SPEED = 1.60D;
-    private static final double DEFAULT_DOWN_ANGLE_DEGREES = 24.0D;
+    private static final double DEFAULT_SPEED = 0.50D;
     private static final int VANILLA_ABILITY_COOLDOWN_TICKS = 20 * 30;
     public static final float DEFAULT_DAMAGE = 10.0F;
 
@@ -55,7 +54,7 @@ public class EnderGlaiveItem extends LegacySwordItem implements RigCombatProfile
         ItemStack stack = player.getItemInHand(hand);
         if (!VanillaWeaponAbilityUtil.abilitiesEnabled() || hand != InteractionHand.MAIN_HAND || player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.pass(stack);
         if (!level.isClientSide() && level instanceof ServerLevel serverLevel) {
-            spawnVacuumSlice(serverLevel, player, DEFAULT_DAMAGE);
+            spawnVoidSlash(serverLevel, player, DEFAULT_DAMAGE);
             VanillaWeaponAbilityUtil.swingMainHand(player, VanillaWeaponAbilityUtil.BETTER_COMBAT_TWO_HANDED_SLASH_HORIZONTAL_LEFT);
             player.getCooldowns().addCooldown(this, VANILLA_ABILITY_COOLDOWN_TICKS);
         }
@@ -66,39 +65,39 @@ public class EnderGlaiveItem extends LegacySwordItem implements RigCombatProfile
         super.inventoryTick(itemstack, level, entity, i, flag);
     }
 
-    public static void spawnVacuumSlice(ServerLevel level, LivingEntity owner) {
-        spawnVacuumSlice(level, owner, DEFAULT_SPEED, DEFAULT_DOWN_ANGLE_DEGREES, DEFAULT_DAMAGE);
+    public static void spawnVoidSlash(ServerLevel level, LivingEntity owner) {
+        spawnVoidSlash(level, owner, DEFAULT_DAMAGE);
     }
 
-    public static void spawnVacuumSlice(ServerLevel level, LivingEntity owner, float damage) {
-        spawnVacuumSlice(level, owner, DEFAULT_SPEED, DEFAULT_DOWN_ANGLE_DEGREES, damage);
-    }
-
-    public static void spawnVacuumSlice(ServerLevel level, LivingEntity owner, double speed, double downwardAngleDegrees, float damage) {
-        VacuumSliceEntity slice = HerobrineVesselsModEntities.VACUUM_SLICE.get().create(level);
+    public static void spawnVoidSlash(ServerLevel level, LivingEntity owner, float damage) {
+        VoidSlashEntity slice = HerobrineVesselsModEntities.VOID_SLASH.get().create(level);
         if (slice == null) return;
-        Vec3 horizontalDirection = getHorizontalDirection(owner);
-        double angleRadians = Math.toRadians(Mth.clamp(downwardAngleDegrees, 0.0D, 89.0D));
-        Vec3 velocity = horizontalDirection.scale(Math.cos(angleRadians) * speed).add(0.0D, -Math.sin(angleRadians) * speed, 0.0D);
-        Vec3 spawnPosition = owner.getBoundingBox().getCenter();
+        // Capture pitch and yaw at release. Later target movement never steers the slash.
+        Vec3 velocity = owner.getLookAngle().normalize().scale(DEFAULT_SPEED);
+        Vec3 spawnPosition = owner.getEyePosition().add(0, -0.25, 0);
         slice.setOwner(owner);
         slice.captureWeaponEnchantments(owner.getMainHandItem());
         slice.setDamage(damage);
-        slice.setPos(spawnPosition.x, spawnPosition.y, spawnPosition.z);
+        slice.setPos(spawnPosition);
         slice.setDeltaMovement(velocity);
         setInitialRotation(slice, velocity);
         level.addFreshEntity(slice);
     }
 
-    private static Vec3 getHorizontalDirection(LivingEntity owner) {
-        Vec3 look = owner.getLookAngle();
-        Vec3 horizontal = new Vec3(look.x, 0.0D, look.z);
-        if (horizontal.lengthSqr() >= 1.0E-7D) return horizontal.normalize();
-        float yaw = owner.getYRot() * Mth.DEG_TO_RAD;
-        return new Vec3(-Mth.sin(yaw), 0.0D, Mth.cos(yaw));
+    /** Kept for existing AnnoyingLib ability hooks and optional addons. */
+    public static void spawnVacuumSlice(ServerLevel level, LivingEntity owner) {
+        spawnVoidSlash(level, owner);
     }
 
-    private static void setInitialRotation(VacuumSliceEntity slice, Vec3 velocity) {
+    public static void spawnVacuumSlice(ServerLevel level, LivingEntity owner, float damage) {
+        spawnVoidSlash(level, owner, damage);
+    }
+
+    public static void spawnVacuumSlice(ServerLevel level, LivingEntity owner, double speed, double downwardAngleDegrees, float damage) {
+        spawnVoidSlash(level, owner, damage);
+    }
+
+    private static void setInitialRotation(VoidSlashEntity slice, Vec3 velocity) {
         double horizontalSpeed = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
         slice.setYRot((float)(Mth.atan2(-velocity.x, velocity.z) * Mth.RAD_TO_DEG));
         slice.setXRot((float)(Mth.atan2(-velocity.y, horizontalSpeed) * Mth.RAD_TO_DEG));
@@ -107,11 +106,11 @@ public class EnderGlaiveItem extends LegacySwordItem implements RigCombatProfile
     }
 
     public static void spawnVacumSlise(ServerLevel level, LivingEntity owner) {
-        spawnVacuumSlice(level, owner);
+        spawnVoidSlash(level, owner);
     }
 
     public static void spawnVacumSlise(ServerLevel level, LivingEntity owner, float damage) {
-        spawnVacuumSlice(level, owner, damage);
+        spawnVoidSlash(level, owner, damage);
     }
 
     @Override

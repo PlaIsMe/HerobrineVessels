@@ -43,7 +43,8 @@ import com.pla.herobrine_vessels.entity.SledgehammerHerobrineEntity;
 import com.pla.herobrine_vessels.entity.SnakeBladeEntity;
 import com.pla.herobrine_vessels.entity.SwordsmanHerobrineEntity;
 import com.pla.herobrine_vessels.entity.TransporterHerobrineCloneEntity;
-import com.pla.herobrine_vessels.entity.VacuumSliceEntity;
+import com.pla.herobrine_vessels.entity.VoidSlashEntity;
+import com.pla.herobrine_vessels.entity.VoidSlashTerrainEntity;
 
 import com.pla.annoyinglib.entity.*;
 import net.minecraft.world.entity.Entity;
@@ -82,7 +83,12 @@ public class HerobrineVesselsModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<InfectedChrisEntity>> INFECTED_CHRIS = register("infected_chris", Builder.<InfectedChrisEntity>of(InfectedChrisEntity::new, MobCategory.CREATURE).setShouldReceiveVelocityUpdates(true).setTrackingRange(64).setUpdateInterval(3).sized(0.6F, 1.8F));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EnderAegisProjectile>> ENDER_AEGIS_PROJECTILE = register("ender_aegis_projectile", Builder.<EnderAegisProjectile>of(EnderAegisProjectile::new, MobCategory.MISC).setShouldReceiveVelocityUpdates(true).setTrackingRange(64).setUpdateInterval(1).sized(0.5F, 0.5F));
-    public static final DeferredHolder<EntityType<?>, EntityType<VacuumSliceEntity>> VACUUM_SLICE = REGISTRY.register("vacuum_slice",() -> EntityType.Builder.of(VacuumSliceEntity::new,MobCategory.MISC).sized(1.0F,0.5F).clientTrackingRange(10).updateInterval(1).setShouldReceiveVelocityUpdates(true).noSave().fireImmune().build("vacuum_slice"));
+    public static final DeferredHolder<EntityType<?>, EntityType<VoidSlashEntity>> VOID_SLASH =
+            register("void_slash", Builder.of(VoidSlashEntity::new, MobCategory.MISC)
+                    .sized(1F, 0.5F).clientTrackingRange(10).updateInterval(1).setShouldReceiveVelocityUpdates(true).noSave().fireImmune());
+    public static final DeferredHolder<EntityType<?>, EntityType<VoidSlashTerrainEntity>> VOID_SLASH_TERRAIN =
+            register("void_slash_terrain", Builder.of(VoidSlashTerrainEntity::new, MobCategory.MISC)
+                    .sized(1F, 1F).clientTrackingRange(8).updateInterval(20).noSave().fireImmune());
     public static final DeferredHolder<EntityType<?>, EntityType<EnchantedEnderPearlEntity>> ENCHANTED_ENDER_PEARL_PROJECTILE = register("projectile_enchanted_ender_pearl", Builder.<EnchantedEnderPearlEntity>of(EnchantedEnderPearlEntity::new, MobCategory.MISC).setShouldReceiveVelocityUpdates(true).setTrackingRange(64).setUpdateInterval(1).sized(0.5F, 0.5F));
 
     public static final DeferredHolder<EntityType<?>, EntityType<HerobrineCloneEntity>> HEROBRINE_CLONE = register("herobrine_clone", Builder.<HerobrineCloneEntity>of(HerobrineCloneEntity::new, MobCategory.MONSTER).setShouldReceiveVelocityUpdates(true).setTrackingRange(64).setUpdateInterval(3).fireImmune().sized(0.6F, 1.8F));

@@ -6,6 +6,8 @@
 
   "plugin": "com.pla.herobrine_vessels.mixin.plugin.CompatMixinPlugin",
   "mixins": [
+    "VoidCutPlayerMovementMixin",
+    "VoidCutServerPlayerTickMixin",
     "ServerLevelEntitiesAccessor",
     "EntitySectionsAccessor",
     "RealmResidentForceTickMixin",
@@ -16,6 +18,10 @@
     "ServerPlayerPossessionMixin"
   ],
   "client": [
+    "client.VoidCutCameraAccessor",
+    "client.VoidCutCameraMixin",
+    "client.VoidCutClientPlayerTickMixin",
+    "client.VoidCutEntityRenderMixin",
     "client.HerobrineCinematicFocusMixin",
     "client.ShrineRigModelMixin",
     "client.PossessionMountHintMixin",
