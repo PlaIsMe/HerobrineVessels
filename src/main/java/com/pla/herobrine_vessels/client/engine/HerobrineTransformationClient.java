@@ -147,9 +147,9 @@ public final class HerobrineTransformationClient {
             try {
                 renderSource(transition, event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(),
                         event.getPartialTick(), 1.0F - progress, pulse, progress);
-                renderEntity(transition.target, event.getPoseStack(),
-                        new TransformationBufferSource(event.getMultiBufferSource(), progress, pulse * 0.55F),
-                        event.getPackedLight(), event.getPartialTick());
+                try (var fade = new TransformationBufferSource(event.getMultiBufferSource(), progress, pulse * 0.55F)) {
+                    renderEntity(transition.target, event.getPoseStack(), fade, event.getPackedLight(), event.getPartialTick());
+                }
             } finally {
                 rendering = false;
                 renderingSource = false;
@@ -206,7 +206,9 @@ public final class HerobrineTransformationClient {
             if (health <= 0.0F) source.setHealth(1.0F);
             source.yBodyRot = source.yBodyRotO = transition.target == null ? transition.sourceBodyYaw
                     : Mth.rotLerp(progress, transition.sourceBodyYaw, transition.target.yBodyRot);
-            renderEntity(source, pose, new TransformationBufferSource(buffer, alpha, pulse), light, partialTick);
+            try (var fade = new TransformationBufferSource(buffer, alpha, pulse)) {
+                renderEntity(source, pose, fade, light, partialTick);
+            }
         } finally {
             source.setInvisible(invisible);
             source.deathTime = deathTime;

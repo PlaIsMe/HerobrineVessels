@@ -73,6 +73,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -215,10 +216,15 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         this.noPhysics = false;
         this.setNoGravity(false);
         this.setInvulnerable(false);
+        this.getNavigation().stop();
+        this.setTarget(null);
         if (!this.onGround()) {
             this.hookedLeftGround = true;
         }
-        if (this.hookedLeftGround && this.onGround()) {
+        // A reel across level ground may never lift him off the ground.
+        if (this.onGround() && (this.hookedLeftGround || this.getDeltaMovement().horizontalDistanceSqr() < 0.0025D)
+                && this.level().getEntitiesOfClass(FishingHook.class, this.getBoundingBox().inflate(3),
+                hook -> hook.getHookedIn() == this).isEmpty()) {
             this.hookedWaitingForGround = false;
             this.hookedLeftGround = false;
             this.enforceHookedNoAiLock();
@@ -429,7 +435,9 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
     }
 
     public boolean canFishingHookCancelEscape() {
-        return this.escapeTiming >= 0 || this.getPersistentData().getBoolean(HerobrinePortalUtil.NBT_SINKING);
+        return this.isAlive() && !this.isHooked() && (this.escapeTiming >= 0
+                || this.getPersistentData().getBoolean("InvasionRecallCast")
+                || this.getPersistentData().getBoolean(HerobrinePortalUtil.NBT_SINKING));
     }
 
     public boolean tryFishingHookCancelEscape() {
@@ -447,19 +455,20 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         this.recallTime = -1;
         this.fishingHookCancelledEscape = true;
         HerobrineInvasion.detachGreg(this);
+        this.getPersistentData().remove("InvasionRecallCast");
         this.hookedWaitingForGround = true;
         this.hookedLeftGround = !this.onGround();
         this.setHooked(true);
+        if (this.getPersistentData().getBoolean(HerobrinePortalUtil.NBT_SINKING)) {
+            double surfaceY = this.getY() + this.getPersistentData().getInt(HerobrinePortalUtil.NBT_SINK_TICKS)
+                    * this.getPersistentData().getDouble(HerobrinePortalUtil.NBT_SINK_SPEED);
+            HerobrinePortalUtil.moveTransitionEntity(this, this.getX(), surfaceY, this.getZ());
+        }
         HerobrinePortalUtil.cancelSinkTransition(this);
-        cancelPortalSummonAnimation();
+        RigAnimationController.stop(this, RigAnimationId.PORTAL_SUMMON);
         this.restoreGregHookedEscapeAppearance();
         this.releaseHookedPhysicsUntilGround();
-        this.getNavigation().stop();
         return true;
-    }
-
-    private void cancelPortalSummonAnimation() {
-        // Vanilla portal feedback is instant, so there is no long-running animation state to cancel.
     }
 
     private void restoreGregHookedEscapeAppearance() {
@@ -1108,6 +1117,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         this.floatOnAnyFluid();
         this.checkInsideBlocks();
         if (!this.level().isClientSide) {
+            if (!this.isAlive()) return;
             this.tickCombatLowCloneSupportSlots();
             this.tickCombatActionCooldowns();
             if (this.isHooked()) {
@@ -1164,7 +1174,26 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
                 } else this.summonTimestamp = -1;
             }
 
-            if (this.getHealth() <= 2 && this.summonTiming == -1) {
+            boolean rising = this.getPersistentData().getBoolean(HerobrinePortalUtil.NBT_RISING);
+            boolean sinking = this.getPersistentData().getBoolean(HerobrinePortalUtil.NBT_SINKING);
+            if (this.combatMode && this.summoning && this.summonTiming == -2
+                    && this.escapeTiming < 0 && !rising && !sinking) {
+                // Greg's own rise can finish even when no full-size companion spawned.
+                this.summoning = false;
+                this.setInvulnerable(false);
+                this.setNoAi(false);
+            }
+
+            if (this.getHealth() <= 2 && this.combatMode && this.escapeTiming < 0 && !rising && !sinking) {
+                HerobrineInvasion.detachGreg(this);
+                this.recallTime = -1;
+                this.summoning = false;
+                this.escapeTiming = 61;
+                this.setHealth(1);
+                this.setNoAi(true);
+                this.setInvulnerable(true);
+                this.getNavigation().stop();
+            } else if (this.getHealth() <= 2 && this.summonTiming == -1) {
                 // Stopping Greg before arrival cancels tonight's event; his original defensive summon remains separate.
                 cancelQueuedInvasion();
                 this.summonTimestamp = -2;
@@ -1759,24 +1788,16 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         if (pSource.is(DamageTypes.FELL_OUT_OF_WORLD)) {
             return super.hurt(pSource, f);
         }
-        if (this.shouldBlockPortalSummonDamage()) {
+        if (this.fishingHookCancelledEscape) {
+            return super.hurt(pSource, Math.min(f, 1.0F));
+        }
+        if (this.summoning || this.getHealth() <= 1 || this.escapeTiming >= 0
+                || this.getPersistentData().getBoolean(HerobrinePortalUtil.NBT_RISING)
+                || this.getPersistentData().getBoolean(HerobrinePortalUtil.NBT_SINKING)) {
             this.blockPortalSummonDamage(pSource);
             return false;
         }
-        if (this.fishingHookCancelledEscape) {
-            return super.hurt(pSource, 1.0F);
-        }
-        if (this.getHealth() == 1 || this.combatMode) {
-            if (this.level() instanceof ServerLevel serverLevel) {
-                CommonUtil.damageBlocked(pSource, this, serverLevel);
-            }
-            return false;
-        }
-        return super.hurt(pSource, 1.0F);
-    }
-
-    private boolean shouldBlockPortalSummonDamage() {
-        return this.summoning;
+        return super.hurt(pSource, Math.min(f, 1.0F));
     }
 
     private void blockPortalSummonDamage(DamageSource source) {
@@ -1790,7 +1811,6 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         cancelQueuedInvasion();
         this.hookedWaitingForGround = false;
         this.hookedLeftGround = false;
-        this.setHooked(false);
         this.setNoAi(false);
         this.setInvulnerable(false);
         super.die(damageSource);
@@ -1867,9 +1887,9 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         setWhiteEye(pCompound.getBoolean("WhiteEye"));
         setUseHerobrineTexture(pCompound.getBoolean("UseHerobrineTexture"));
         summoning = pCompound.getBoolean("Summoning");
-        summonTiming = pCompound.getInt("SummonTiming");
-        escapeTiming = pCompound.getInt("EscapeTiming");
-        summonTimestamp = pCompound.getInt("SummonTimestamp");
+        summonTiming = pCompound.contains("SummonTiming") ? pCompound.getInt("SummonTiming") : -1;
+        escapeTiming = pCompound.contains("EscapeTiming") ? pCompound.getInt("EscapeTiming") : -1;
+        summonTimestamp = pCompound.contains("SummonTimestamp") ? pCompound.getInt("SummonTimestamp") : -1;
         combatMode = pCompound.getBoolean("CombatMode");
         recallTime = pCompound.getInt("RecallTime");
         fishingHookCancelledEscape = pCompound.getBoolean("FishingHookCancelledEscape");

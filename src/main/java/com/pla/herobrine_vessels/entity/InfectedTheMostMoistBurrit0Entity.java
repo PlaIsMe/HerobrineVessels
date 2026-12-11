@@ -106,6 +106,9 @@ public class InfectedTheMostMoistBurrit0Entity extends PathfinderMob implements 
     public void push(@NotNull Entity other) {}
 
     @Override
+    public void knockback(double strength, double x, double z) {}
+
+    @Override
     protected void pushEntities() {}
 
     public static Builder createAttributes() {
