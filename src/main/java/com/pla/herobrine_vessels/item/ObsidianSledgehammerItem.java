@@ -1,5 +1,11 @@
 package com.pla.herobrine_vessels.item;
 
+import net.minecraft.world.item.Item;
+
+import com.pla.annoyinglib.item.LegacySwordItem;
+
+import com.pla.annoyinglib.item.LegacyTier;
+
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import com.pla.annoyinglib.client.particle.smoke_wave.SmokeWaveOptions;
 import com.pla.annoyinglib.rig.RigCombatProfileProvider;
@@ -22,10 +28,10 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import java.util.List;
 
-public class ObsidianSledgehammerItem extends SwordItem implements RigCombatProfileProvider {
+public class ObsidianSledgehammerItem extends LegacySwordItem implements RigCombatProfileProvider {
 
     public ObsidianSledgehammerItem() {
-        super(new Tier() {
+        super(new LegacyTier() {
             public int getUses() {
                 return 1561;
             }
@@ -124,7 +130,7 @@ public class ObsidianSledgehammerItem extends SwordItem implements RigCombatProf
     }
 
     @Override
-    public void appendHoverText(@NotNull ItemStack itemstack, Level level, @NotNull List<Component> list, @NotNull TooltipFlag tooltipflag) {
+    public void appendHoverText(@NotNull ItemStack itemstack, Item.TooltipContext level, @NotNull List<Component> list, @NotNull TooltipFlag tooltipflag) {
         super.appendHoverText(itemstack, level, list, tooltipflag);
         list.add(Component.translatable("tooltip.herobrine_vessels.obsidian_sledgehammer"));
     }

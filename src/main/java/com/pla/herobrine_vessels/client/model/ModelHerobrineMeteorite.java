@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.client.model;
 
+import net.minecraft.util.FastColor.ARGB32;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -34,8 +36,9 @@ public class ModelHerobrineMeteorite<T extends Entity> extends EntityModel<T> {
         return LayerDefinition.create(meshdefinition, 64, 64);
     }
 
-    public void renderToBuffer(@NotNull PoseStack poseStack, @NotNull VertexConsumer vertexConsumer, int i, int j, float f, float f1, float f2, float f3) {
-        this.bone.render(poseStack, vertexConsumer, i, j, f, f1, f2, f3);
+    public void renderToBuffer(@NotNull PoseStack poseStack, @NotNull VertexConsumer vertexConsumer, int i, int j, int color) {
+        float f2 = ARGB32.blue(color) / 255.0F;
+        this.bone.render(poseStack, vertexConsumer, i, j, color);
     }
 
     public void setupAnim(@NotNull T t0, float f, float f1, float f2, float f3, float f4) {

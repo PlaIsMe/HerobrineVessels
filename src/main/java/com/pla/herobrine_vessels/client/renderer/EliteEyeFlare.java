@@ -71,7 +71,6 @@ public final class EliteEyeFlare extends RenderType {
     private static void point(VertexConsumer v,PoseStack pose,float x,float y,float a) {
         // The optical halo sits just in front of the outer hood (4.5 pixels), so the hood
         // cannot clip its bloom. ONE/ONE additive blending needs premultiplied RGB falloff.
-        v.vertex(pose.last().pose(),x/16,y/16,-4.56F/16).color(a,a,a,a).uv(.5F,.5F)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0).normal(pose.last().normal(),0,0,-1).endVertex();
+        v.addVertex(pose.last().pose(),x/16,y/16,-4.56F/16).setColor(a,a,a,a).setUv(.5F,.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(pose.last(),0,0,-1);
     }
 }

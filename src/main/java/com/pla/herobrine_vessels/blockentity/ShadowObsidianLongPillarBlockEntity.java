@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.blockentity;
 
+import net.minecraft.core.HolderLookup;
+
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlockEntities;
 
 import net.minecraft.core.BlockPos;
@@ -29,20 +31,20 @@ public class ShadowObsidianLongPillarBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(@NotNull CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
         if (owner != null) tag.putUUID("Owner", owner);
     }
 
     @Override
-    public void load(@NotNull CompoundTag tag) {
-        super.load(tag);
+    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
     }
 
     @Override
-    public @NotNull CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
         if (owner != null) tag.putUUID("Owner", owner);
         return tag;
     }

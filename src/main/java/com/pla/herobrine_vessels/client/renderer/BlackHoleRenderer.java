@@ -79,9 +79,7 @@ public class BlackHoleRenderer extends EntityRenderer<BlackHoleEntity> {
     }
 
     private static void rimVertex(VertexConsumer out, PoseStack.Pose pose, float angle, float radius, int alpha) {
-        out.vertex(pose.pose(), Mth.cos(angle) * radius, Mth.sin(angle) * radius, .01F)
-                .color(128, 96, 164, alpha).uv(.5F, .5F).overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0, 0, 1).endVertex();
+        out.addVertex(pose.pose(), Mth.cos(angle) * radius, Mth.sin(angle) * radius, .01F).setColor(128, 96, 164, alpha).setUv(.5F, .5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 0, 1);
     }
 
     private void renderRays(BlackHoleEntity entity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int alpha) {
@@ -155,13 +153,8 @@ public class BlackHoleRenderer extends EntityRenderer<BlackHoleEntity> {
     }
 
     private static void vertex(VertexConsumer consumer, Matrix4f matrix, Matrix3f normalMatrix, float x, float y, float z, float u, float v, int alpha) {
-        consumer.vertex(matrix, x, y, z)
-                .color(0, 0, 0, alpha)
-                .uv(u, v)
-                .overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(LightTexture.FULL_BRIGHT)
-                .normal(normalMatrix, 0.0F, 1.0F, 0.0F)
-                .endVertex();
+        var unitNormal = normalMatrix.transform(new org.joml.Vector3f(0.0F, 1.0F, 0.0F)).normalize();
+        consumer.addVertex(matrix, x, y, z).setColor(0, 0, 0, alpha).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(unitNormal.x, unitNormal.y, unitNormal.z);
     }
 
     private static float getSmoothScale(BlackHoleEntity entity, float partialTick) {

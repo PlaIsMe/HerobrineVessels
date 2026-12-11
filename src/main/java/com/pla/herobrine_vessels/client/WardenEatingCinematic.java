@@ -1,5 +1,9 @@
 package com.pla.herobrine_vessels.client;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.annoyinglib.client.camera.CinematicCameraController;
 import com.pla.annoyinglib.client.camera.CinematicCameraController.ShotFrame;
 import com.pla.annoyinglib.client.camera.CinematicCameraController.ShotPath;
@@ -10,11 +14,9 @@ import com.pla.herobrine_vessels.entity.AvWarden;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -22,7 +24,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /** Camera preference never owns the encounter or its audio. Every view samples the original server clock. */
-@Mod.EventBusSubscriber(modid=HerobrineVessels.MOD_ID,value=Dist.CLIENT)
+@EventBusSubscriber(modid=HerobrineVessels.MOD_ID,value=Dist.CLIENT)
 public final class WardenEatingCinematic {
     private record Pending(ClientboundCinematicCamera shot,long received) {}
     private static final Map<UUID, Pending> pending = new HashMap<>();
@@ -33,8 +35,8 @@ public final class WardenEatingCinematic {
         if (level!=null && !offered.contains(shot.subjectUuid())) pending.putIfAbsent(shot.subjectUuid(),new Pending(shot,level.getGameTime()));
     }
 
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
+
         var mc = Minecraft.getInstance();
         if (mc.level != lastLevel) { clear(); lastLevel=mc.level; }
         if (mc.level == null || mc.player == null) return;
@@ -77,7 +79,7 @@ public final class WardenEatingCinematic {
             if(t<7.8667) return Mth.lerp(Mth.clamp((t-5.3667)/2.5,0,1),-5,-2);
             return -2;
         }
-        private double seconds() { return actor.consumptionAge(Minecraft.getInstance().getFrameTime())/20D; }
+        private double seconds() { return actor.consumptionAge(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false))/20D; }
         // scene seconds, forward distance, side distance, camera Y, aim Y, aim forward.
         private static final double[][] KEYS={
                 {0,6.4,2.6,1.7,1.05,.6},{1,6,2,1.7,1.25,.5},{1.99,5.6,1.1,1.25,1.25,.4},
@@ -96,7 +98,7 @@ public final class WardenEatingCinematic {
             double distance=Mth.lerp(t,a[1],b[1]),side=Mth.lerp(t,a[2],b[2]);
             double height=Mth.lerp(t,a[3],b[3]),aim=Mth.lerp(t,a[4],b[4]),front=Mth.lerp(t,a[5],b[5]);
             double yaw=Math.toRadians(shot.facingYaw()); Vec3 f=new Vec3(-Math.sin(yaw),0,Math.cos(yaw)),r=new Vec3(f.z,0,-f.x);
-            Vec3 origin=actor.getPosition(Minecraft.getInstance().getFrameTime());
+            Vec3 origin=actor.getPosition(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
             return new ShotFrame(origin.add(f.scale(front)).add(0,aim,0),origin.add(f.scale(distance)).add(r.scale(side)).add(0,height,0));
         }
     }

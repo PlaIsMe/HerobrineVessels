@@ -1,5 +1,9 @@
 package com.pla.herobrine_vessels.entity;
 
+import net.minecraft.world.damagesource.DamageSource;
+
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 
 import java.util.Objects;
@@ -11,8 +15,6 @@ import com.pla.annoyinglib.util.CommonUtil;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
 import com.pla.annoyinglib.rig.RigStunController;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -30,45 +32,51 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages.SpawnEntity;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.NotNull;
 
 @OnlyIn(value = Dist.CLIENT, _interface = ItemSupplier.class)
 public class EnderAegisProjectile extends AbstractArrow implements ItemSupplier {
+    private int knockback;
+
+    public void setKnockback(int knockback) {
+        this.knockback = knockback;
+    }
+
+    @Override
+    protected void doKnockback(LivingEntity target, DamageSource source) {
+        if (knockback <= 0) return;
+        double resistance = Math.max(0, 1 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+        Vec3 velocity = getDeltaMovement().multiply(1, 0, 1).normalize().scale(knockback * 0.6 * resistance);
+        if (velocity.lengthSqr() > 0) target.push(velocity.x, 0.1, velocity.z);
+    }
+
     private static final int SLAM_PULSE_INTERVAL_TICKS = 20;
     private static final int ELITE_FX_INTERVAL_TICKS = 4;
     private static final int MAX_LIFETIME_TICKS = 100;
 
-    public EnderAegisProjectile(SpawnEntity spawnentity, Level level) {
-        super(HerobrineVesselsModEntities.ENDER_AEGIS_PROJECTILE.get(), level);
-    }
 
     public EnderAegisProjectile(EntityType<? extends EnderAegisProjectile> entitytype, Level level) {
         super(entitytype, level);
     }
 
     public EnderAegisProjectile(EntityType<? extends EnderAegisProjectile> entitytype, double d0, double d1, double d2, Level level) {
-        super(entitytype, d0, d1, d2, level);
+        super(entitytype, d0, d1, d2, level, ItemStack.EMPTY, null);
     }
 
     public EnderAegisProjectile(EntityType<? extends EnderAegisProjectile> entitytype, LivingEntity livingentity, Level level) {
-        super(entitytype, livingentity, level);
+        super(entitytype, livingentity, level, ItemStack.EMPTY, null);
     }
 
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
 
     @OnlyIn(Dist.CLIENT)
     public @NotNull ItemStack getItem() {
         return new ItemStack(Blocks.AIR);
     }
 
-    public @NotNull ItemStack getPickupItem() {
+    public @NotNull ItemStack getDefaultPickupItem() {
         return ItemStack.EMPTY;
     }
 
@@ -108,7 +116,7 @@ public class EnderAegisProjectile extends AbstractArrow implements ItemSupplier 
         enderAegisProjectile.setBaseDamage(d0);
         enderAegisProjectile.setKnockback(i);
         level.addFreshEntity(enderAegisProjectile);
-        level.playSound(null, livingentity.getX(), livingentity.getY(), livingentity.getZ(), Objects.requireNonNull(ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft","entity.arrow.shoot"))), SoundSource.PLAYERS, 1.0F, 1.0F / (random.nextFloat() * 0.5F + 1.0F) + f / 2.0F);
+        level.playSound(null, livingentity.getX(), livingentity.getY(), livingentity.getZ(), Objects.requireNonNull(BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath("minecraft","entity.arrow.shoot"))), SoundSource.PLAYERS, 1.0F, 1.0F / (random.nextFloat() * 0.5F + 1.0F) + f / 2.0F);
         return enderAegisProjectile;
     }
 
@@ -124,7 +132,7 @@ public class EnderAegisProjectile extends AbstractArrow implements ItemSupplier 
         enderAegisProjectile.setKnockback(7);
         enderAegisProjectile.setCritArrow(false);
         livingentity.level().addFreshEntity(enderAegisProjectile);
-        livingentity.level().playSound(null, livingentity.getX(), livingentity.getY(), livingentity.getZ(), Objects.requireNonNull(ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.arrow.shoot"))), SoundSource.PLAYERS, 1.0F, 1.0F / ((new Random()).nextFloat() * 0.5F + 1.0F));
+        livingentity.level().playSound(null, livingentity.getX(), livingentity.getY(), livingentity.getZ(), Objects.requireNonNull(BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.arrow.shoot"))), SoundSource.PLAYERS, 1.0F, 1.0F / ((new Random()).nextFloat() * 0.5F + 1.0F));
         return enderAegisProjectile;
     }
 

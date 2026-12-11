@@ -1,5 +1,11 @@
 package com.pla.herobrine_vessels.client.engine;
 
+import net.neoforged.neoforge.common.util.TriState;
+
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.network.ClientboundHerobrineTransformation;
@@ -16,15 +22,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.event.RenderLivingEvent;
-import net.minecraftforge.client.event.RenderNameTagEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.neoforged.neoforge.client.event.RenderNameTagEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.joml.Vector3f;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,7 +37,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /** Keeps only renderer references to outgoing entities, never adds an entity or changes a server animation. */
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
 public final class HerobrineTransformationClient {
     private static final Map<UUID, Transition> TRANSITIONS = new LinkedHashMap<>();
     private static ClientLevel level;
@@ -93,8 +96,8 @@ public final class HerobrineTransformationClient {
     }
 
     @SubscribeEvent
-    public static void onTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onTick(ClientTickEvent.Post event) {
+
         ClientLevel current = Minecraft.getInstance().level;
         if (current != level) { clear(); return; }
         if (current == null) return;
@@ -175,8 +178,8 @@ public final class HerobrineTransformationClient {
             rendering = true;
             try {
                 renderSource(transition, pose, minecraft.renderBuffers().bufferSource(),
-                        minecraft.getEntityRenderDispatcher().getPackedLightCoords(transition.source, event.getPartialTick()),
-                        event.getPartialTick(), 1.0F, 0.0F, 0.0F);
+                        minecraft.getEntityRenderDispatcher().getPackedLightCoords(transition.source, event.getPartialTick().getGameTimeDeltaPartialTick(false)),
+                        event.getPartialTick().getGameTimeDeltaPartialTick(false), 1.0F, 0.0F, 0.0F);
             } finally {
                 pose.popPose();
                 rendering = false;
@@ -223,7 +226,7 @@ public final class HerobrineTransformationClient {
 
     @SubscribeEvent
     public static void onName(RenderNameTagEvent event) {
-        if (renderingSource) event.setResult(Event.Result.DENY);
+        if (renderingSource) event.setCanRender(TriState.FALSE);
     }
 
     @SubscribeEvent

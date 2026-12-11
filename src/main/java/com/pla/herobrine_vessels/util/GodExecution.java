@@ -1,5 +1,11 @@
 package com.pla.herobrine_vessels.util;
 
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.annoyinglib.rig.RigAnimationController;
 import com.pla.annoyinglib.rig.RigAnimationId;
 import com.pla.annoyinglib.rig.RigColliderAnchor;
@@ -16,21 +22,18 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 /** Short, interruptible grab; no persistent AI/gravity flags are changed on its victim. */
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
 public final class GodExecution {
     private record Hold(HerobrineEntity god, LivingEntity victim, long started) {}
     private static final Map<UUID, Hold> HELD = new HashMap<>();
@@ -86,13 +89,14 @@ public final class GodExecution {
         HELD.clear();
     }
 
-    @SubscribeEvent public static void livingTick(LivingEvent.LivingTickEvent event) {
-        if (!event.getEntity().level().isClientSide && event.getEntity() instanceof Mob
-                && HELD.containsKey(event.getEntity().getUUID())) event.setCanceled(true);
+    @SubscribeEvent public static void livingTick(EntityTickEvent.Pre event) {
+        if (!(event.getEntity() instanceof LivingEntity livingEntity)) return;
+        if (!livingEntity.level().isClientSide && livingEntity instanceof Mob
+                && HELD.containsKey(livingEntity.getUUID())) event.setCanceled(true);
     }
 
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    @SubscribeEvent public static void tick(ServerTickEvent.Post event) {
+
         var iterator = HELD.values().iterator();
         while (iterator.hasNext()) {
             Hold hold = iterator.next();

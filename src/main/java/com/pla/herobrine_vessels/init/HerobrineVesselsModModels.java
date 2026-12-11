@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.init;
 
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.client.model.ModelAvWarden;
 import com.pla.herobrine_vessels.client.model.ModelHerobrineMeteorite;
@@ -10,12 +12,11 @@ import com.pla.herobrine_vessels.client.model.ModelSnakeBlade;
 import com.pla.herobrine_vessels.client.model.ModelSnakeBladeFragment;
 
 import com.pla.annoyinglib.client.model.*;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = {Dist.CLIENT})
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = {Dist.CLIENT})
 public class HerobrineVesselsModModels {
     @SubscribeEvent
     public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions registerlayerdefinitions) {

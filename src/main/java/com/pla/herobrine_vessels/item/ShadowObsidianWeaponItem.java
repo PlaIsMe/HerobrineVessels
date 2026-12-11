@@ -1,5 +1,11 @@
 package com.pla.herobrine_vessels.item;
 
+import net.minecraft.world.item.Item;
+
+import com.pla.annoyinglib.item.LegacySwordItem;
+
+import com.pla.annoyinglib.item.LegacyTier;
+
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
 
 import com.pla.herobrine_vessels.clazz.HerobrineObsidianBlock;
@@ -15,8 +21,6 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
@@ -26,11 +30,11 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-public class ShadowObsidianWeaponItem extends SwordItem implements RigCombatProfileProvider {
+public class ShadowObsidianWeaponItem extends LegacySwordItem implements RigCombatProfileProvider {
     public static final int VANILLA_ABILITY_COOLDOWN_TICKS = 20 * 30;
 
     public ShadowObsidianWeaponItem() {
-        super(new Tier() {
+        super(new LegacyTier() {
             public int getUses() { return 3000; }
             public float getSpeed() { return 50.0F; }
             public float getAttackDamageBonus() { return 2.0F; }
@@ -76,7 +80,7 @@ public class ShadowObsidianWeaponItem extends SwordItem implements RigCombatProf
     }
 
     @Override
-    public void appendHoverText(@NotNull ItemStack itemstack, Level level, @NotNull List<Component> list, @NotNull TooltipFlag tooltipflag) {
+    public void appendHoverText(@NotNull ItemStack itemstack, Item.TooltipContext level, @NotNull List<Component> list, @NotNull TooltipFlag tooltipflag) {
         super.appendHoverText(itemstack, level, list, tooltipflag);
         list.add(Component.translatable("tooltip.herobrine_vessels.obsidian_weapon"));
     }

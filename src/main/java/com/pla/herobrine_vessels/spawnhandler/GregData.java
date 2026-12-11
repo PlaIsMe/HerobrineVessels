@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.spawnhandler;
 
+import net.minecraft.core.HolderLookup;
+
 import com.pla.herobrine_vessels.entity.HerobrineGregEntity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -21,7 +23,7 @@ public class GregData extends SavedData {
     }
 
     public static GregData get(ServerLevel serverLevel) {
-        return serverLevel.getDataStorage().computeIfAbsent(GregData::load, GregData::new, ID);
+        return serverLevel.getDataStorage().computeIfAbsent(new SavedData.Factory<>(GregData::new, (tag, registries) -> GregData.load(tag), null), ID);
     }
 
     public static GregData load(CompoundTag compoundTag) {
@@ -36,7 +38,7 @@ public class GregData extends SavedData {
     }
 
     @Override
-    public @NotNull CompoundTag save(@NotNull CompoundTag compoundTag) {
+    public @NotNull CompoundTag save(@NotNull CompoundTag compoundTag, HolderLookup.Provider registries) {
         if (activeId != null) {
             compoundTag.putUUID("activeId", activeId);
         }

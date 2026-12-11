@@ -1,5 +1,8 @@
 package com.pla.herobrine_vessels.client.engine;
 
+import net.neoforged.fml.common.EventBusSubscriber;
+
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.pla.herobrine_vessels.HerobrineVessels;
@@ -9,13 +12,12 @@ import com.pla.herobrine_vessels.client.renderer.PhaseVfxShaders;
 import com.pla.herobrine_vessels.client.renderer.WorldVfxPass;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
 /** Spatial black filaments and luminous white strands belonging to the physical transition. */
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
 public final class ElitePhaseThreads {
     private ElitePhaseThreads() {}
     @SubscribeEvent public static void render(RenderLevelStageEvent event) {
@@ -26,9 +28,9 @@ public final class ElitePhaseThreads {
                 && (actor.isElitePhaseTransition() || actor.isRealmActivation()) && actor.isAlive() && actor.distanceToSqr(event.getCamera().getPosition())<80*80
                 && event.getFrustum().isVisible(actor.getBoundingBox().inflate(5))) {
             boolean activation=actor.isRealmActivation();
-            float t=((activation?actor.realmActivationElapsed():actor.elitePhaseElapsed())+event.getPartialTick())/20F;
+            float t=((activation?actor.realmActivationElapsed():actor.elitePhaseElapsed())+event.getPartialTick().getGameTimeDeltaPartialTick(false))/20F;
             PoseStack pose=pass.pose; pose.pushPose();
-            Vec3 base=actor.getPosition(event.getPartialTick()).subtract(event.getCamera().getPosition()).add(0,1.25,0);
+            Vec3 base=actor.getPosition(event.getPartialTick().getGameTimeDeltaPartialTick(false)).subtract(event.getCamera().getPosition()).add(0,1.25,0);
             pose.translate(base.x,base.y,base.z);
             draw(pose,t,activation?3F:HerobrineMob.ELITE_PHASE_TOTAL_TICKS/20F,(actor.getUUID().getLeastSignificantBits()&65535)*.001,base.scale(-1));
             pose.popPose();
@@ -48,14 +50,16 @@ public final class ElitePhaseThreads {
         return grow*(1-ease((time-(duration-retract))/retract));
     }
     private static void draw(PoseStack pose,float t,float duration,double seed,Vec3 eye) {
-        if(t<=0 || t>=duration)return;
+        if(t<=0 || t>=duration || PhaseVfxShaders.strands==null || PhaseVfxShaders.strandGlow==null)return;
         RenderSystem.enableDepthTest();RenderSystem.depthMask(false);RenderSystem.disableCull();RenderSystem.enableBlend();
         try {
             for(int pass=0;pass<3;pass++) {
                 boolean dark=pass==0;
                 RenderSystem.setShader(() -> dark ? PhaseVfxShaders.strands : PhaseVfxShaders.strandGlow);
-                if(dark)RenderSystem.defaultBlendFunc();else RenderSystem.blendFunc(770,1);
-                var b=Tesselator.getInstance().getBuilder();b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_COLOR);
+                RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
+                        dark ? GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA : GlStateManager.DestFactor.ONE,
+                        GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+                var b=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_COLOR);
                 int count=dark?BLACK_STRANDS:WHITE_STRANDS;
                 for(int strand=0;strand<count;strand++) {
                     float length=extension(t,duration,dark,strand);if(length<.002F)continue;
@@ -83,7 +87,8 @@ public final class ElitePhaseThreads {
                         }
                     }
                 }
-                BufferUploader.drawWithShader(b.end());
+                var mesh = b.build();
+                if (mesh != null) BufferUploader.drawWithShader(mesh);
             }
         } finally {
             RenderSystem.defaultBlendFunc();RenderSystem.disableBlend();RenderSystem.enableCull();RenderSystem.depthMask(true);
@@ -166,7 +171,6 @@ public final class ElitePhaseThreads {
         vertex(b,pose,z.add(sz.scale(y)),color,zy);vertex(b,pose,a.add(sa.scale(y)),color,ay);
     }
     private static void vertex(BufferBuilder b,PoseStack pose,Vec3 point,int color,float alpha) {
-        b.vertex(pose.last().pose(),(float)point.x,(float)point.y,(float)point.z)
-                .color(color,color,color,(int)(Mth.clamp(alpha,0,1)*255)).endVertex();
+        b.addVertex(pose.last().pose(),(float)point.x,(float)point.y,(float)point.z).setColor(color,color,color,(int)(Mth.clamp(alpha,0,1)*255));
     }
 }

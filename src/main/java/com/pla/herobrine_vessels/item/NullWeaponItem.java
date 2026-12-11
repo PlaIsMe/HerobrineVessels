@@ -1,5 +1,13 @@
 package com.pla.herobrine_vessels.item;
 
+import net.minecraft.world.item.Item;
+
+import com.pla.annoyinglib.item.LegacySwordItem;
+
+import com.pla.annoyinglib.item.LegacyTier;
+
+import com.pla.annoyinglib.util.ItemStackData;
+
 import com.pla.annoyinglib.util.ResettableWeaponCooldown;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -18,8 +26,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
@@ -29,12 +35,12 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-public class NullWeaponItem extends SwordItem implements RigCombatProfileProvider, ResettableWeaponCooldown {
+public class NullWeaponItem extends LegacySwordItem implements RigCombatProfileProvider, ResettableWeaponCooldown {
     @Override public void resetWeaponCooldown(ServerPlayer player,ItemStack stack) {
         if(player.level() instanceof ServerLevel level)
             for(NullWeapon weapon:getOwnedWeapons(level,player))weapon.stopRelease();
-        stack.getOrCreateTag().remove(RELEASE_UNTIL_TAG);
-        stack.getOrCreateTag().remove(RECOVERY_UNTIL_TAG);
+        ItemStackData.update(stack, data -> data.remove(RELEASE_UNTIL_TAG));
+        ItemStackData.update(stack, data -> data.remove(RECOVERY_UNTIL_TAG));
     }
 
     private static final String CHARGE_TAG = "AVNullWeaponCharge";
@@ -47,7 +53,7 @@ public class NullWeaponItem extends SwordItem implements RigCombatProfileProvide
     private static final String[] OWNED_KEYS = {"NullPickaxeUUID", "NullHoeUUID", "NullAxeUUID", "NullShovelUUID", "NullSwordUUID"};
 
     public NullWeaponItem() {
-        super(new Tier() {
+        super(new LegacyTier() {
             public int getUses() { return 1561; }
             public float getSpeed() { return 4.0F; }
             public float getAttackDamageBonus() { return 3.0F; }
@@ -96,20 +102,20 @@ public class NullWeaponItem extends SwordItem implements RigCombatProfileProvide
         if (weapons.isEmpty()) return false;
         LivingEntity target = VanillaWeaponAbilityUtil.findCommandTarget(player, 24.0D);
         for (NullWeapon weapon : weapons) weapon.releaseForTicks(target, RELEASE_DURATION_TICKS);
-        stack.getOrCreateTag().putLong(RELEASE_UNTIL_TAG, player.level().getGameTime() + RELEASE_DURATION_TICKS);
-        stack.getOrCreateTag().remove(RECOVERY_UNTIL_TAG);
+        ItemStackData.update(stack, data -> data.putLong(RELEASE_UNTIL_TAG, player.level().getGameTime() + RELEASE_DURATION_TICKS));
+        ItemStackData.update(stack, data -> data.remove(RECOVERY_UNTIL_TAG));
         VanillaWeaponAbilityUtil.swingOffHand(player);
         VanillaWeaponAbilityUtil.damageHeldItem(player, InteractionHand.OFF_HAND, 1);
         player.getCooldowns().addCooldown(item, RELEASE_DURATION_TICKS);
-        long releaseDeadline=stack.getOrCreateTag().getLong(RELEASE_UNTIL_TAG);
+        long releaseDeadline=ItemStackData.read(stack).getLong(RELEASE_UNTIL_TAG);
         new DelayedTask(RELEASE_DURATION_TICKS) {
             @Override public void run() {
-                if (!player.isAlive() || player.isRemoved() || stack.getOrCreateTag().getLong(RELEASE_UNTIL_TAG)!=releaseDeadline) return;
+                if (!player.isAlive() || player.isRemoved() || ItemStackData.read(stack).getLong(RELEASE_UNTIL_TAG)!=releaseDeadline) return;
                 if (player.level() instanceof ServerLevel level) {
                     for (NullWeapon weapon : getOwnedWeapons(level, player)) weapon.stopRelease();
                     setCharge(stack, 0);
-                    stack.getOrCreateTag().remove(RELEASE_UNTIL_TAG);
-                    stack.getOrCreateTag().putLong(RECOVERY_UNTIL_TAG, player.level().getGameTime() + RECOVERY_COOLDOWN_TICKS);
+                    ItemStackData.update(stack, data -> data.remove(RELEASE_UNTIL_TAG));
+                    ItemStackData.update(stack, data -> data.putLong(RECOVERY_UNTIL_TAG, player.level().getGameTime() + RECOVERY_COOLDOWN_TICKS));
                     if (player.getOffhandItem() == stack) syncOwnedWeapons(level, player, stack);
                     else discardOwnedWeapons(level, player);
                 }
@@ -129,15 +135,16 @@ public class NullWeaponItem extends SwordItem implements RigCombatProfileProvide
             return;
         }
         long now = level.getGameTime();
-        long releaseUntil = stack.getOrCreateTag().getLong(RELEASE_UNTIL_TAG);
-        long recoveryUntil = stack.getOrCreateTag().getLong(RECOVERY_UNTIL_TAG);
+        long releaseUntil = ItemStackData.read(stack).getLong(RELEASE_UNTIL_TAG);
+        long recoveryUntil = ItemStackData.read(stack).getLong(RECOVERY_UNTIL_TAG);
         if (releaseUntil > 0L && now >= releaseUntil) {
-            stack.getOrCreateTag().remove(RELEASE_UNTIL_TAG);
+            ItemStackData.update(stack, data -> data.remove(RELEASE_UNTIL_TAG));
             setCharge(stack, 0);
             for (NullWeapon weapon : getOwnedWeapons(serverLevel, player)) weapon.stopRelease();
             if (recoveryUntil <= now) {
                 recoveryUntil = now + RECOVERY_COOLDOWN_TICKS;
-                stack.getOrCreateTag().putLong(RECOVERY_UNTIL_TAG, recoveryUntil);
+                long recoveryDeadline = recoveryUntil;
+                ItemStackData.update(stack, data -> data.putLong(RECOVERY_UNTIL_TAG, recoveryDeadline));
             }
         }
         long cooldownUntil = releaseUntil > now ? releaseUntil : recoveryUntil;
@@ -145,7 +152,7 @@ public class NullWeaponItem extends SwordItem implements RigCombatProfileProvide
         if (remaining > 0L && player.getCooldowns().getCooldownPercent(stack.getItem(), 0.0F) <= 0.0F) {
             player.getCooldowns().addCooldown(stack.getItem(), (int)Math.min(Integer.MAX_VALUE, remaining));
         } else if (recoveryUntil > 0L && recoveryUntil <= now) {
-            stack.getOrCreateTag().remove(RECOVERY_UNTIL_TAG);
+            ItemStackData.update(stack, data -> data.remove(RECOVERY_UNTIL_TAG));
         }
         if (player.getOffhandItem() != stack) {
             setCharge(stack, 0);
@@ -226,7 +233,7 @@ public class NullWeaponItem extends SwordItem implements RigCombatProfileProvide
     public boolean isFoil(@NotNull ItemStack stack) { return true; }
 
     @Override
-    public void appendHoverText(@NotNull ItemStack itemstack, Level level, @NotNull List<Component> list, @NotNull TooltipFlag tooltipflag) {
+    public void appendHoverText(@NotNull ItemStack itemstack, Item.TooltipContext level, @NotNull List<Component> list, @NotNull TooltipFlag tooltipflag) {
         super.appendHoverText(itemstack, level, list, tooltipflag);
         list.add(Component.translatable("tooltip.herobrine_vessels.null_weapon_full"));
     }

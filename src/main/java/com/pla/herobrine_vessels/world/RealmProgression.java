@@ -1,7 +1,18 @@
 package com.pla.herobrine_vessels.world;
 
+import net.minecraft.world.level.portal.DimensionTransition;
+
+import net.minecraft.world.item.Items;
+
+import net.minecraft.core.HolderLookup;
+
+import com.pla.annoyinglib.util.EnchantmentUtil;
+
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.annoyinglib.init.AnnoyingLibModItems;
-import com.pla.annoyinglib.rig.RigAnimationController;
 import com.pla.annoyinglib.rig.RigAnimationId;
 import com.pla.annoyinglib.rig.RigAnimationSpecs;
 import com.pla.herobrine_vessels.HerobrineVessels;
@@ -55,28 +66,26 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.event.TickEvent;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineWorldEvents;
 import com.pla.annoyinglib.world.WorldEventQueue;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.server.ServerLifecycleHooks;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.*;
 
 /** One server-wide, persisted campaign. Wall-clock expiry is independent of loaded mobs/chunks. */
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
 public final class RealmProgression extends SavedData {
     public static final String ENCOUNTER = "VesselsRealmEncounter";
     public static final String BOSS_ENTRY = "VesselsBossEntry";
@@ -96,7 +105,7 @@ public final class RealmProgression extends SavedData {
     private static final Set<UUID> ALLOWED_TRANSFERS = new HashSet<>();
 
     public static RealmProgression get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(RealmProgression::load, RealmProgression::new, "herobrine_realm_progression");
+        return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(RealmProgression::new, (tag, registries) -> RealmProgression.load(tag), null), "herobrine_realm_progression");
     }
     public static boolean inRealm(Entity entity) { return entity.level().dimension() == VesselsRealm.KEY; }
     public static boolean realmMob(Entity entity) { return inRealm(entity) && entity instanceof Mob && (HerobrineUtil.isHerobrineFaction(entity) || entity instanceof HerobrineDragonEntity); }
@@ -150,7 +159,7 @@ public final class RealmProgression extends SavedData {
         // Reconnect grace starts when the server resumes, not during its downtime.
         return data;
     }
-    @Override public CompoundTag save(CompoundTag tag) {
+    @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putLong("VulnerableUntil", vulnerableUntil); tag.putLong("NextArrivalAt", nextArrivalAt); tag.putLong("RitualCooldown", ritualCooldown);
         tag.putBoolean("Defeated", defeated); tag.putBoolean("Battle", battle); tag.putBoolean("PendingBattle", pendingBattle);
         tag.putInt("Stage", stage); tag.putInt("WaveTicks", waveTicks); tag.putBoolean("GuardianKilled", guardianKilled); tag.putBoolean("GodKilled", godKilled);
@@ -193,9 +202,9 @@ public final class RealmProgression extends SavedData {
         data.setDirty();
     }
 
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event) {
+    @SubscribeEvent public static void tick(ServerTickEvent.Post event) {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (event.phase != TickEvent.Phase.END || server == null) return;
+        if (server == null) return;
         get(server).tick(server);
     }
     private void tick(MinecraftServer server) {
@@ -269,7 +278,7 @@ public final class RealmProgression extends SavedData {
             if (clone == null || !placeClone(realm, clone, player)) continue;
             clone.getPersistentData().putBoolean("VesselRealmResident", true);
             HerobrineUtil.equipLowCloneGear(clone, realm.random);
-            clone.finalizeSpawn(realm, realm.getCurrentDifficultyAt(clone.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+            clone.finalizeSpawn(realm, realm.getCurrentDifficultyAt(clone.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
             clone.setTarget(player); realm.addFreshEntity(clone);
         }
     }
@@ -294,7 +303,7 @@ public final class RealmProgression extends SavedData {
         return spawnArrival(level, at, yaw, warningTicks, true);
     }
     public boolean spawnArrival(ServerLevel level, Vec3 at, float yaw, int warningTicks, boolean announceWarning) {
-        if (!canSpawnGod()) return false;
+        if (isPeaceful(level) || !canSpawnGod()) return false;
         UUID id = UUID.randomUUID();
         godId = id;
         setDirty();
@@ -407,12 +416,12 @@ public final class RealmProgression extends SavedData {
     }
 
     private void spawnGuardian(ServerLevel realm, HerobrineEntity boss) {
-        EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, ELITES[stage]));
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, ELITES[stage]));
         if (type == null || !(type.create(realm) instanceof HerobrineMob elite)) return;
         elite.moveTo(boss.getX(), Math.min(realm.getMaxBuildHeight() - 4, boss.getY() + 1.5), boss.getZ(), boss.getYRot(), 0);
         elite.getPersistentData().putUUID(ENCOUNTER, encounterId);
         elite.getPersistentData().putInt("RealmGuardianDescent", 120);
-        elite.finalizeSpawn(realm, realm.getCurrentDifficultyAt(elite.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+        elite.finalizeSpawn(realm, realm.getCurrentDifficultyAt(elite.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
         elite.moveTo(boss.getX(), Math.min(realm.getMaxBuildHeight() - 4, boss.getY() + 1.5), boss.getZ(), boss.getYRot(), 0);
         elite.setYBodyRot(boss.getYRot()); elite.setYHeadRot(boss.getYRot());
         elite.setRenderPortal(false); elite.enterRealmSecondForm();
@@ -443,7 +452,7 @@ public final class RealmProgression extends SavedData {
             if (clone == null) continue;
             if (!placeClone(realm, clone, target)) continue;
             clone.getPersistentData().putUUID(ENCOUNTER, encounterId); HerobrineUtil.equipLowCloneGear(clone, realm.random);
-            clone.finalizeSpawn(realm, realm.getCurrentDifficultyAt(clone.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+            clone.finalizeSpawn(realm, realm.getCurrentDifficultyAt(clone.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
             clone.setTarget(target); clone.setPersistenceRequired(); realm.addFreshEntity(clone);
         }
     }
@@ -545,7 +554,7 @@ public final class RealmProgression extends SavedData {
     }
 
     private static void award(ServerPlayer player, String id) {
-        var advancement = player.server.getAdvancements().getAdvancement(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, id));
+        var advancement = player.server.getAdvancements().get(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, id));
         if (advancement != null) for (String criterion : player.getAdvancements().getOrStartProgress(advancement).getRemainingCriteria()) player.getAdvancements().award(advancement, criterion);
     }
 
@@ -554,7 +563,7 @@ public final class RealmProgression extends SavedData {
         Vec3 at = null;
         if (bed != null && player.getRespawnDimension() == Level.OVERWORLD) {
             overworld.getChunkAt(bed);
-            at = Player.findRespawnPositionAndUseSpawnBlock(overworld, bed, player.getRespawnAngle(), player.isRespawnForced(), true).orElse(null);
+            at = player.findRespawnPositionAndUseSpawnBlock(true, DimensionTransition.DO_NOTHING).pos();
         }
         if (at == null) {
             BlockPos spawn = overworld.getSharedSpawnPos(); overworld.getChunkAt(spawn);
@@ -591,11 +600,11 @@ public final class RealmProgression extends SavedData {
         if (inRealm(entity) && entity instanceof NullWeapon weapon && !weapon.getMainHandItem().isEnchanted()
                 && weapon.getOrbitOwner() instanceof NullEntity owner && owner.getState() == 1) {
             ItemStack tool = weapon.getMainHandItem();
-            if (weapon instanceof NullSwordEntity) { tool.enchant(Enchantments.SHARPNESS, 5); tool.enchant(Enchantments.SWEEPING_EDGE, 5); }
-            else if (weapon instanceof NullAxeEntity) { tool.enchant(Enchantments.SMITE, 5); tool.enchant(Enchantments.FIRE_ASPECT, 2); }
-            else if (weapon instanceof NullPickaxeEntity) { tool.enchant(Enchantments.BLOCK_EFFICIENCY, 5); tool.enchant(Enchantments.UNBREAKING, 3); }
-            else if (weapon instanceof NullShovelEntity) { tool.enchant(Enchantments.UNBREAKING, 5); tool.enchant(Enchantments.MENDING, 1); }
-            else if (weapon instanceof NullHoeEntity) { tool.enchant(Enchantments.KNOCKBACK, 5); tool.enchant(Enchantments.BLOCK_EFFICIENCY, 1); }
+            if (weapon instanceof NullSwordEntity) { EnchantmentUtil.enchant(tool, Enchantments.SHARPNESS, 5); EnchantmentUtil.enchant(tool, Enchantments.SWEEPING_EDGE, 5); }
+            else if (weapon instanceof NullAxeEntity) { EnchantmentUtil.enchant(tool, Enchantments.SMITE, 5); EnchantmentUtil.enchant(tool, Enchantments.FIRE_ASPECT, 2); }
+            else if (weapon instanceof NullPickaxeEntity) { EnchantmentUtil.enchant(tool, Enchantments.EFFICIENCY, 5); EnchantmentUtil.enchant(tool, Enchantments.UNBREAKING, 3); }
+            else if (weapon instanceof NullShovelEntity) { EnchantmentUtil.enchant(tool, Enchantments.UNBREAKING, 5); EnchantmentUtil.enchant(tool, Enchantments.MENDING, 1); }
+            else if (weapon instanceof NullHoeEntity) { EnchantmentUtil.enchant(tool, Enchantments.KNOCKBACK, 5); EnchantmentUtil.enchant(tool, Enchantments.EFFICIENCY, 1); }
         }
         if (realmMob(entity) && entity instanceof HerobrineMob mob) {
             mob.setNeverRecall(true);
@@ -654,9 +663,9 @@ public final class RealmProgression extends SavedData {
         if (data.defeated) PlayerPossession.restoreAfterVictory(player);
     }
     // Vanilla buckets bypass Forge's normal block-placement snapshots.
-    @SubscribeEvent public static void emptyBucket(net.minecraftforge.event.entity.player.FillBucketEvent event) {
-        if (inRealm(event.getEntity()) && event.getEmptyBucket().getItem() instanceof net.minecraft.world.item.BucketItem bucket
-                && bucket.getFluid() != net.minecraft.world.level.material.Fluids.EMPTY) event.setCanceled(true);
+    @SubscribeEvent public static void emptyBucket(PlayerInteractEvent.RightClickBlock event) {
+        if (inRealm(event.getEntity()) && event.getItemStack().getItem() instanceof net.minecraft.world.item.BucketItem
+                && !event.getItemStack().is(Items.BUCKET)) event.setCanceled(true);
     }
 
     @SubscribeEvent public static void placement(BlockEvent.EntityPlaceEvent event) {
@@ -757,7 +766,7 @@ public final class RealmProgression extends SavedData {
             mob.moveTo(center.x, center.y, center.z, cameraYaw, 0);
             mob.setInitialSpawn(false);
             ShrineIntro.prepare(mob);
-            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
             ShrineIntro.faceCamera(mob);
             if (!level.addFreshEntity(mob)) return false;
         }
@@ -767,7 +776,7 @@ public final class RealmProgression extends SavedData {
 
     private void finishShrine(ServerPlayer player, InteractionHand hand, ItemStack tool, BlockPos flame) {
         ServerLevel level = player.serverLevel();
-        player.broadcastBreakEvent(hand);
+        player.onEquippedItemBroken(tool.getItem(), LivingEntity.getSlotForHand(hand));
         tool.shrink(1);
         level.setBlockAndUpdate(flame, Blocks.FIRE.defaultBlockState());
         ritualCooldown = System.currentTimeMillis() + 60_000;

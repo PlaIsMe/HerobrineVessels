@@ -1,5 +1,9 @@
 package com.pla.herobrine_vessels.item;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
@@ -25,11 +29,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Collections;
 import java.util.Comparator;
@@ -39,7 +41,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
 public class HerobrineEnderEyeItem extends Item {
     private static final Set<LivingEntity> PILLAR_WINDUP = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<ServerPlayer> PREVIEW_COOLDOWN = Collections.newSetFromMap(new WeakHashMap<>());
@@ -56,7 +58,7 @@ public class HerobrineEnderEyeItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack itemstack, Level level, List<Component> list, TooltipFlag tooltipflag) {
+    public void appendHoverText(ItemStack itemstack, Item.TooltipContext level, List<Component> list, TooltipFlag tooltipflag) {
         super.appendHoverText(itemstack, level, list, tooltipflag);
         list.add(Component.translatable("tooltip.herobrine_vessels.herobrine_ender_eye"));
     }
@@ -135,13 +137,12 @@ public class HerobrineEnderEyeItem extends Item {
     }
 
     @SubscribeEvent
-    public static void syncPillarPreview(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+    public static void syncPillarPreview(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         boolean cooldown = previewCoolingDown(player);
         boolean changed = cooldown ? PREVIEW_COOLDOWN.add(player) : PREVIEW_COOLDOWN.remove(player);
         if (changed) {
-            HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
-                    new ClientboundEnderEyePillars(player.getId(), cooldown));
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new ClientboundEnderEyePillars(player.getId(), cooldown));
         }
     }
 
@@ -149,16 +150,14 @@ public class HerobrineEnderEyeItem extends Item {
     public static void syncPillarPreviewToTracker(PlayerEvent.StartTracking event) {
         if (event.getEntity() instanceof ServerPlayer viewer && event.getTarget() instanceof ServerPlayer player
                 && previewCoolingDown(player)) {
-            HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> viewer),
-                    new ClientboundEnderEyePillars(player.getId(), true));
+            PacketDistributor.sendToPlayer(viewer, new ClientboundEnderEyePillars(player.getId(), true));
         }
     }
 
     @SubscribeEvent
     public static void syncPillarPreviewAfterTravel(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player),
-                    new ClientboundEnderEyePillars(player.getId(), previewCoolingDown(player)));
+            PacketDistributor.sendToPlayer(player, new ClientboundEnderEyePillars(player.getId(), previewCoolingDown(player)));
         }
     }
 

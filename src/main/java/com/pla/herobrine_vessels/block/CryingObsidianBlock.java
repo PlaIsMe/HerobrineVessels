@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.block;
 
+import net.minecraft.world.item.Item;
+
 import com.pla.annoyinglib.client.particle.HitParticleType;
 import com.pla.annoyinglib.init.AnnoyingLibModParticleTypes;
 import com.pla.annoyinglib.init.AnnoyingLibModSounds;
@@ -23,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.common.util.ForgeSoundType;
+import net.neoforged.neoforge.common.util.DeferredSoundType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,7 +35,7 @@ import java.util.Random;
 public class CryingObsidianBlock extends HerobrineObsidianBlock implements EntityBlock {
     public CryingObsidianBlock() {
         super(Properties.of()
-                .sound(new ForgeSoundType(1.0F, 1.0F,
+                .sound(new DeferredSoundType(1.0F, 1.0F,
                         () -> SoundEvents.STONE_BREAK,
                         () -> SoundEvents.STONE_STEP,
                         () -> SoundEvents.STONE_PLACE,
@@ -48,7 +50,7 @@ public class CryingObsidianBlock extends HerobrineObsidianBlock implements Entit
                 .isRedstoneConductor((blockstate, blockgetter, blockpos) -> false));
     }
 
-    public void appendHoverText(@NotNull ItemStack itemstack, BlockGetter blockgetter, @NotNull List<Component> list, @NotNull TooltipFlag tooltipflag) {
+    public void appendHoverText(@NotNull ItemStack itemstack, Item.TooltipContext blockgetter, @NotNull List<Component> list, @NotNull TooltipFlag tooltipflag) {
         super.appendHoverText(itemstack, blockgetter, list, tooltipflag);
         list.add(Component.literal("Obsidian Fired by Elite Herobrine"));
     }

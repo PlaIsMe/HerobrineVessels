@@ -2,7 +2,7 @@ package com.pla.herobrine_vessels.item;
 
 import com.pla.herobrine_vessels.client.renderer.HerobrineCapeItemRenderer;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import java.util.function.Consumer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;

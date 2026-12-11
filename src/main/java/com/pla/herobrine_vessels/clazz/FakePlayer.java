@@ -1,13 +1,15 @@
 package com.pla.herobrine_vessels.clazz;
 
+import com.pla.annoyinglib.util.ProfileData;
+import net.minecraft.core.UUIDUtil;
+
+import net.minecraft.network.RegistryFriendlyByteBuf;
+
 import com.mojang.authlib.GameProfile;
 import com.pla.herobrine_vessels.world.VesselsRealm;
-import java.nio.charset.StandardCharsets;
 import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -24,7 +26,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import org.jetbrains.annotations.NotNull;
-import net.minecraftforge.entity.IEntityAdditionalSpawnData;
+import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 
 import javax.annotation.Nullable;
 import java.util.ArrayDeque;
@@ -33,10 +35,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Queue;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-public class FakePlayer extends PathfinderMob implements IEntityAdditionalSpawnData {
+public class FakePlayer extends PathfinderMob implements IEntityWithComplexSpawn {
     private static final EntityDataAccessor<String> NAME = SynchedEntityData.defineId(FakePlayer.class, EntityDataSerializers.STRING);
     private static final List<FakePlayerName> HARDCODED_NAMES = List.of(
             new FakePlayerName("Gory_Moon"),
@@ -106,9 +107,9 @@ public class FakePlayer extends PathfinderMob implements IEntityAdditionalSpawnD
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(NAME, "");
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(NAME, "");
     }
 
     @Override
@@ -167,8 +168,8 @@ public class FakePlayer extends PathfinderMob implements IEntityAdditionalSpawnD
     }
 
     @Override
-    public @Nullable SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor level, @NotNull DifficultyInstance difficulty, @NotNull MobSpawnType spawnType, @Nullable SpawnGroupData groupData, @Nullable CompoundTag tag) {
-        SpawnGroupData result = super.finalizeSpawn(level, difficulty, spawnType, groupData, tag);
+    public @Nullable SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor level, @NotNull DifficultyInstance difficulty, @NotNull MobSpawnType spawnType, @Nullable SpawnGroupData groupData) {
+        SpawnGroupData result = super.finalizeSpawn(level, difficulty, spawnType, groupData);
         MinecraftServer server = level.getLevel().getServer();
         if (server == null || server.isSameThread()) {
             this.ensureHardcodedUsername();
@@ -182,11 +183,14 @@ public class FakePlayer extends PathfinderMob implements IEntityAdditionalSpawnD
         if (this.hasUsername()) {
             tag.putString("Username", this.getUsername().getCombinedNames());
         }
-        if (this.profile != null && this.profile.isComplete()) {
-            tag.put("Profile", NbtUtils.writeGameProfile(new CompoundTag(), this.profile));
+        GameProfile currentProfile = this.profile;
+        if (currentProfile != null && !currentProfile.getName().isBlank()
+                && (!currentProfile.getProperties().isEmpty()
+                || !UUIDUtil.createOfflinePlayerUUID(currentProfile.getName()).equals(currentProfile.getId()))) {
+            tag.put("Profile", ProfileData.write(currentProfile));
         }
         if (this.possessionProfile != null) {
-            tag.put("PossessionProfile", NbtUtils.writeGameProfile(new CompoundTag(), this.possessionProfile));
+            tag.put("PossessionProfile", ProfileData.write(this.possessionProfile));
         }
     }
 
@@ -198,10 +202,10 @@ public class FakePlayer extends PathfinderMob implements IEntityAdditionalSpawnD
             this.setUsername(username);
         }
         if (tag.contains("Profile", CompoundTag.TAG_COMPOUND)) {
-            this.setProfile(NbtUtils.readGameProfile(tag.getCompound("Profile")));
+            this.setProfile(ProfileData.read(tag.getCompound("Profile")).orElse(null));
         }
         if (tag.contains("PossessionProfile", CompoundTag.TAG_COMPOUND)) {
-            this.setPossessionProfile(NbtUtils.readGameProfile(tag.getCompound("PossessionProfile")));
+            this.setPossessionProfile(ProfileData.read(tag.getCompound("PossessionProfile")).orElse(null));
         }
     }
 
@@ -281,7 +285,7 @@ public class FakePlayer extends PathfinderMob implements IEntityAdditionalSpawnD
     public @Nullable GameProfile getProfile() {
         if (this.possessionProfile != null) return this.possessionProfile;
         if (this.profile == null && this.hasUsername()) {
-            this.profile = new GameProfile(null, this.getUsername().getSkinName());
+            this.profile = UUIDUtil.createOfflineProfile(this.getUsername().getSkinName());
             requestProfileUpdate(this);
         }
         return this.profile;
@@ -298,9 +302,8 @@ public class FakePlayer extends PathfinderMob implements IEntityAdditionalSpawnD
     /** Preserve a resolved possession identity against stale name-lookup completions and initial metadata. */
     public void setPossessionProfile(@Nullable GameProfile profile) {
         this.profileRevision++;
-        // An unresolved source has no UUID yet: keep its real name and allow that identity to resolve normally.
         this.possessionProfile = profile != null && (profile.getId() != null || profile.getProperties().containsKey("textures"))
-                ? NbtUtils.readGameProfile(NbtUtils.writeGameProfile(new CompoundTag(), profile)) : null;
+                ? ProfileData.read(ProfileData.write(profile)).orElse(null) : null;
         this.possessionProfileUsername = this.possessionProfile == null ? null : this.entityData.get(NAME);
         this.profile = this.possessionProfile == null ? profile : this.possessionProfile;
         this.profileUpdateQueued = false;
@@ -309,23 +312,23 @@ public class FakePlayer extends PathfinderMob implements IEntityAdditionalSpawnD
     }
 
     @Override
-    public void writeSpawnData(FriendlyByteBuf buffer) {
+    public void writeSpawnData(RegistryFriendlyByteBuf buffer) {
         CompoundTag identity = this.getPersistentData().getCompound("PossessionIdentity").copy();
         if (this.possessionProfile != null) {
             identity.putString("Username", this.entityData.get(NAME));
-            identity.put("Profile", NbtUtils.writeGameProfile(new CompoundTag(), this.possessionProfile));
+            identity.put("Profile", ProfileData.write(this.possessionProfile));
         }
         buffer.writeNbt(identity);
     }
 
     @Override
-    public void readSpawnData(FriendlyByteBuf buffer) {
+    public void readSpawnData(RegistryFriendlyByteBuf buffer) {
         CompoundTag identity = buffer.readNbt();
         if (identity == null || identity.isEmpty()) return;
         this.getPersistentData().put("PossessionIdentity", identity.copy());
         if (!identity.getString("Username").isBlank()) this.setUsername(identity.getString("Username"));
         if (identity.contains("Profile", CompoundTag.TAG_COMPOUND)) {
-            this.setPossessionProfile(NbtUtils.readGameProfile(identity.getCompound("Profile")));
+            this.setPossessionProfile(ProfileData.read(identity.getCompound("Profile")).orElse(null));
         }
     }
 
@@ -398,9 +401,7 @@ public class FakePlayer extends PathfinderMob implements IEntityAdditionalSpawnD
             // Realm crowds use local skins, avoiding hundreds of concurrent SkullBlockEntity
             // profile/cache callbacks. A real possessed player's supplied profile wins.
             if (entity.possessionProfile == null && entity.profile != null) {
-                String name = entity.profile.getName();
-                entity.setPossessionProfile(new GameProfile(UUID.nameUUIDFromBytes(
-                        ("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8)), name));
+                entity.setPossessionProfile(UUIDUtil.createOfflineProfile(entity.profile.getName()));
             }
             return;
         }
@@ -429,11 +430,11 @@ public class FakePlayer extends PathfinderMob implements IEntityAdditionalSpawnD
             }
             try {
                 FakePlayer target = entity;
-                SkullBlockEntity.updateGameprofile(currentProfile, resolved -> {
+                SkullBlockEntity.fetchGameProfile(currentProfile.getName()).whenCompleteAsync((resolved, error) -> {
                     if (target.possessionProfile == null && target.profileRevision == revision && target.profile == currentProfile) {
-                        target.setProfile(resolved);
+                        target.setProfile(error == null ? resolved.orElse(currentProfile) : currentProfile);
                     }
-                });
+                }, SkullBlockEntity.CHECKED_MAIN_THREAD_EXECUTOR);
             } catch (Exception ignored) {
                 entity.profileUpdateQueued = false;
             }

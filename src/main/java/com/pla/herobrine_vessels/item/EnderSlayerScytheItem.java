@@ -1,5 +1,13 @@
 package com.pla.herobrine_vessels.item;
 
+import net.minecraft.world.item.Item;
+
+import com.pla.annoyinglib.item.LegacySwordItem;
+
+import com.pla.annoyinglib.item.LegacyTier;
+
+import com.pla.annoyinglib.util.ItemStackData;
+
 import com.pla.annoyinglib.util.ResettableWeaponCooldown;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -23,8 +31,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
@@ -37,12 +43,12 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.UUID;
 
-public class EnderSlayerScytheItem extends SwordItem implements RigCombatProfileProvider, ResettableWeaponCooldown {
+public class EnderSlayerScytheItem extends LegacySwordItem implements RigCombatProfileProvider, ResettableWeaponCooldown {
     @Override public void resetWeaponCooldown(ServerPlayer player,ItemStack stack) {
         discardTrackedDragon(player,false);
         player.getPersistentData().remove(RECOVERY_EXPIRES_TAG);
-        stack.getOrCreateTag().remove(RECOVERY_EXPIRES_TAG);
-        stack.getOrCreateTag().remove(ACTIVE_SCYTHE_TAG);
+        ItemStackData.update(stack, data -> data.remove(RECOVERY_EXPIRES_TAG));
+        ItemStackData.update(stack, data -> data.remove(ACTIVE_SCYTHE_TAG));
     }
 
     public static final String DRAGON_UUID_TAG = "DragonUUID";
@@ -58,7 +64,7 @@ public class EnderSlayerScytheItem extends SwordItem implements RigCombatProfile
     private static final double SUMMON_RISE_DISTANCE = 15.0D;
 
     public EnderSlayerScytheItem() {
-        super(new Tier() {
+        super(new LegacyTier() {
             public int getUses() { return 1561; }
             public float getSpeed() { return 4.0F; }
             public float getAttackDamageBonus() { return 4.0F; }
@@ -83,17 +89,17 @@ public class EnderSlayerScytheItem extends SwordItem implements RigCombatProfile
             return true;
         }
 
-        long recoveryUntil = Math.max(player.getPersistentData().getLong(RECOVERY_EXPIRES_TAG), stack.getOrCreateTag().getLong(RECOVERY_EXPIRES_TAG));
+        long recoveryUntil = Math.max(player.getPersistentData().getLong(RECOVERY_EXPIRES_TAG), ItemStackData.read(stack).getLong(RECOVERY_EXPIRES_TAG));
         if (player.level().getGameTime() < recoveryUntil) return false;
         clearDragonTracking(player);
         player.getPersistentData().remove(RECOVERY_EXPIRES_TAG);
-        stack.getOrCreateTag().remove(RECOVERY_EXPIRES_TAG);
+        ItemStackData.update(stack, data -> data.remove(RECOVERY_EXPIRES_TAG));
         dragon = spawnEnderDragon(player, serverLevel);
         if (dragon == null) return false;
 
         player.getPersistentData().putUUID(DRAGON_UUID_TAG, dragon.getUUID());
         player.getPersistentData().putLong(DRAGON_EXPIRES_TAG, player.level().getGameTime() + DRAGON_LIFETIME_TICKS);
-        stack.getOrCreateTag().putBoolean(ACTIVE_SCYTHE_TAG, true);
+        ItemStackData.update(stack, data -> data.putBoolean(ACTIVE_SCYTHE_TAG, true));
         player.getCooldowns().addCooldown(item, DRAGON_LIFETIME_TICKS);
         VanillaWeaponAbilityUtil.damageHeldItem(player, InteractionHand.MAIN_HAND, 1);
         VanillaWeaponAbilityUtil.swingMainHand(player, VanillaWeaponAbilityUtil.BETTER_COMBAT_FIST_ATTACK);
@@ -138,7 +144,7 @@ public class EnderSlayerScytheItem extends SwordItem implements RigCombatProfile
     public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slot, boolean selected) {
         super.inventoryTick(stack, level, entity, slot, selected);
         if (level.isClientSide() || !(entity instanceof Player player) || !VanillaWeaponAbilityUtil.abilitiesEnabled()) return;
-        CompoundTag tag = stack.getTag();
+        CompoundTag tag = ItemStackData.read(stack);
         if (tag == null) return;
 
         long recoveryUntil = Math.max(tag.getLong(RECOVERY_EXPIRES_TAG), player.getPersistentData().getLong(RECOVERY_EXPIRES_TAG));
@@ -210,8 +216,8 @@ public class EnderSlayerScytheItem extends SwordItem implements RigCombatProfile
 
     private static void markScytheRecovering(ItemStack stack, long recoveryUntil) {
         if (!(stack.getItem() instanceof EnderSlayerScytheItem) || !isDragonActive(stack)) return;
-        stack.getOrCreateTag().remove(ACTIVE_SCYTHE_TAG);
-        stack.getOrCreateTag().putLong(RECOVERY_EXPIRES_TAG, recoveryUntil);
+        ItemStackData.update(stack, data -> data.remove(ACTIVE_SCYTHE_TAG));
+        ItemStackData.update(stack, data -> data.putLong(RECOVERY_EXPIRES_TAG, recoveryUntil));
     }
 
     private static void startRecoveryCooldown(Player player) {
@@ -231,7 +237,7 @@ public class EnderSlayerScytheItem extends SwordItem implements RigCombatProfile
     }
 
     private static boolean isDragonActive(ItemStack stack) {
-        return stack.hasTag() && stack.getTag() != null && stack.getTag().getBoolean(ACTIVE_SCYTHE_TAG);
+        return ItemStackData.hasData(stack) && ItemStackData.read(stack).getBoolean(ACTIVE_SCYTHE_TAG);
     }
 
     private static boolean isValidDragonCommandTarget(Player player, HerobrineDragonEntity dragon, @Nullable LivingEntity target) {
@@ -319,7 +325,7 @@ public class EnderSlayerScytheItem extends SwordItem implements RigCombatProfile
     }
 
     @Override
-    public void appendHoverText(@NotNull ItemStack itemstack, Level level, @NotNull List<Component> list, @NotNull TooltipFlag tooltipflag) {
+    public void appendHoverText(@NotNull ItemStack itemstack, Item.TooltipContext level, @NotNull List<Component> list, @NotNull TooltipFlag tooltipflag) {
         super.appendHoverText(itemstack, level, list, tooltipflag);
         list.add(Component.translatable("tooltip.herobrine_vessels.ender_slayer_scythe"));
     }

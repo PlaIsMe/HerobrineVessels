@@ -1,5 +1,13 @@
 package com.pla.herobrine_vessels.item;
 
+import net.minecraft.world.item.Item;
+
+import com.pla.annoyinglib.item.LegacySwordItem;
+
+import com.pla.annoyinglib.item.LegacyTier;
+
+import com.pla.annoyinglib.util.ItemStackData;
+
 import com.pla.herobrine_vessels.init.HerobrineVesselsModCapabilities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
@@ -34,8 +42,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ClipContext;
@@ -44,7 +50,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class DemoniacVoltageReaverItem extends SwordItem implements RigCombatProfileProvider, ResettableWeaponCooldown {
+public class DemoniacVoltageReaverItem extends LegacySwordItem implements RigCombatProfileProvider, ResettableWeaponCooldown {
     @Override
     public void resetWeaponCooldown(ServerPlayer player, ItemStack stack) {
         List<SnakeBladeEntity> owned = new java.util.ArrayList<>();
@@ -55,9 +61,9 @@ public class DemoniacVoltageReaverItem extends SwordItem implements RigCombatPro
         setLastFragment(player, null);
         releaseSnakeProfileAttackLock(player);
         clearSnakeAnimation(stack);
-        stack.removeTagKey("SecondForm");
-        stack.removeTagKey(VANILLA_AWAKEN_EXPIRES_TAG);
-        stack.removeTagKey(VANILLA_RECOVERY_UNTIL_TAG);
+        ItemStackData.remove(stack, "SecondForm");
+        ItemStackData.remove(stack, VANILLA_AWAKEN_EXPIRES_TAG);
+        ItemStackData.remove(stack, VANILLA_RECOVERY_UNTIL_TAG);
     }
 
     private static final String TAG_PREFERRED_PORTAL_GROUP = "PreferredPortalGroup";
@@ -71,7 +77,7 @@ public class DemoniacVoltageReaverItem extends SwordItem implements RigCombatPro
     private static final int VANILLA_RECOVERY_DURATION_TICKS = 20 * 60;
 
     public DemoniacVoltageReaverItem() {
-        super(new Tier() {
+        super(new LegacyTier() {
             public int getUses() {
                 return 1561;
             }
@@ -122,21 +128,21 @@ public class DemoniacVoltageReaverItem extends SwordItem implements RigCombatPro
     }
 
     public static boolean hasSnakeAnimation(ItemStack stack) {
-        return stack.hasTag() && stack.getTag() != null && stack.getTag().getBoolean("SnakeAnimation");
+        return ItemStackData.hasData(stack) && ItemStackData.read(stack).getBoolean("SnakeAnimation");
     }
 
     public static void clearSnakeAnimation(ItemStack stack) {
-        if (!stack.hasTag()) {
+        if (!ItemStackData.hasData(stack)) {
             return;
         }
-        stack.removeTagKey("SnakeAnimation");
+        ItemStackData.remove(stack, "SnakeAnimation");
         clearPreferredPortalTarget(stack);
     }
 
     public static boolean tryStartSnakeAnimation(ItemStack stack, LivingEntity livingEntity, boolean guard) {
         boolean launched = guard ? processGuard(stack, livingEntity) : process(stack, livingEntity);
         if (launched || getLastFragment(livingEntity) != null) {
-            stack.getOrCreateTag().putBoolean("SnakeAnimation", true);
+            ItemStackData.update(stack, data -> data.putBoolean("SnakeAnimation", true));
             acquireSnakeProfileAttackLock(livingEntity);
             return true;
         }
@@ -255,30 +261,30 @@ public class DemoniacVoltageReaverItem extends SwordItem implements RigCombatPro
             return;
         }
 
-        stack.getOrCreateTag().putUUID(TAG_PREFERRED_PORTAL_GROUP, portalGroupUuid);
+        ItemStackData.update(stack, data -> data.putUUID(TAG_PREFERRED_PORTAL_GROUP, portalGroupUuid));
         if (portalOwnerUuid != null) {
-            stack.getOrCreateTag().putUUID(TAG_PREFERRED_PORTAL_OWNER, portalOwnerUuid);
-        } else if (stack.hasTag()) {
-            stack.getTag().remove(TAG_PREFERRED_PORTAL_OWNER);
+            ItemStackData.update(stack, data -> data.putUUID(TAG_PREFERRED_PORTAL_OWNER, portalOwnerUuid));
+        } else if (ItemStackData.hasData(stack)) {
+            ItemStackData.update(stack, data -> data.remove(TAG_PREFERRED_PORTAL_OWNER));
         }
     }
 
     public static void clearPreferredPortalTarget(ItemStack stack) {
-        if (!stack.hasTag()) {
+        if (!ItemStackData.hasData(stack)) {
             return;
         }
-        stack.removeTagKey(TAG_PREFERRED_PORTAL_GROUP);
-        stack.removeTagKey(TAG_PREFERRED_PORTAL_OWNER);
+        ItemStackData.remove(stack, TAG_PREFERRED_PORTAL_GROUP);
+        ItemStackData.remove(stack, TAG_PREFERRED_PORTAL_OWNER);
     }
 
     private static PortalEntity findPreferredPortalTarget(ItemStack stack, LivingEntity attacker) {
-        if (!stack.hasTag() || !stack.getTag().hasUUID(TAG_PREFERRED_PORTAL_GROUP)) {
+        if (!ItemStackData.hasData(stack) || !ItemStackData.read(stack).hasUUID(TAG_PREFERRED_PORTAL_GROUP)) {
             return null;
         }
 
-        UUID preferredGroup = stack.getTag().getUUID(TAG_PREFERRED_PORTAL_GROUP);
-        UUID preferredOwner = stack.getTag().hasUUID(TAG_PREFERRED_PORTAL_OWNER)
-                ? stack.getTag().getUUID(TAG_PREFERRED_PORTAL_OWNER)
+        UUID preferredGroup = ItemStackData.read(stack).getUUID(TAG_PREFERRED_PORTAL_GROUP);
+        UUID preferredOwner = ItemStackData.read(stack).hasUUID(TAG_PREFERRED_PORTAL_OWNER)
+                ? ItemStackData.read(stack).getUUID(TAG_PREFERRED_PORTAL_OWNER)
                 : null;
         PortalEntity bestPortal = null;
 
@@ -579,19 +585,19 @@ public class DemoniacVoltageReaverItem extends SwordItem implements RigCombatPro
     }
 
     public static boolean isVanillaAwakened(ItemStack stack, Level level) {
-        return stack.hasTag() && stack.getTag() != null && stack.getTag().getBoolean("SecondForm") && level.getGameTime() < stack.getTag().getLong(VANILLA_AWAKEN_EXPIRES_TAG);
+        return ItemStackData.hasData(stack) && ItemStackData.read(stack).getBoolean("SecondForm") && level.getGameTime() < ItemStackData.read(stack).getLong(VANILLA_AWAKEN_EXPIRES_TAG);
     }
 
     public static boolean isVanillaRecovering(ItemStack stack, Level level) {
-        return stack.hasTag() && stack.getTag() != null && stack.getTag().contains(VANILLA_RECOVERY_UNTIL_TAG) && level.getGameTime() < stack.getTag().getLong(VANILLA_RECOVERY_UNTIL_TAG);
+        return ItemStackData.hasData(stack) && ItemStackData.read(stack).contains(VANILLA_RECOVERY_UNTIL_TAG) && level.getGameTime() < ItemStackData.read(stack).getLong(VANILLA_RECOVERY_UNTIL_TAG);
     }
 
     public static boolean activateVanillaSpecial(Player player) {
         if (!VanillaWeaponAbilityUtil.abilitiesEnabled() || player.level().isClientSide()) return false;
         ItemStack stack = player.getMainHandItem();
         if (!(stack.getItem() instanceof DemoniacVoltageReaverItem) || isVanillaAwakened(stack, player.level()) || isVanillaRecovering(stack, player.level())) return false;
-        stack.getOrCreateTag().putBoolean("SecondForm", true);
-        stack.getOrCreateTag().putLong(VANILLA_AWAKEN_EXPIRES_TAG, player.level().getGameTime() + VANILLA_AWAKEN_DURATION_TICKS);
+        ItemStackData.update(stack, data -> data.putBoolean("SecondForm", true));
+        ItemStackData.update(stack, data -> data.putLong(VANILLA_AWAKEN_EXPIRES_TAG, player.level().getGameTime() + VANILLA_AWAKEN_DURATION_TICKS));
         VanillaWeaponAbilityUtil.damageHeldItem(player, InteractionHand.MAIN_HAND, 1);
         VanillaWeaponAbilityUtil.swingMainHand(player, VanillaWeaponAbilityUtil.BETTER_COMBAT_FIST_ATTACK);
         HerobrineUtil.spawnEliteEffect(player.level(), player.getX(), player.getY(), player.getZ(), player);
@@ -620,7 +626,7 @@ public class DemoniacVoltageReaverItem extends SwordItem implements RigCombatPro
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 
-    public void appendHoverText(@NotNull ItemStack itemstack, Level level, @NotNull List<Component> list, @NotNull TooltipFlag tooltipflag) {
+    public void appendHoverText(@NotNull ItemStack itemstack, Item.TooltipContext level, @NotNull List<Component> list, @NotNull TooltipFlag tooltipflag) {
         super.appendHoverText(itemstack, level, list, tooltipflag);
         list.add(Component.translatable("tooltip.herobrine_vessels.demoniac_voltage_reaver"));
     }
@@ -630,28 +636,28 @@ public class DemoniacVoltageReaverItem extends SwordItem implements RigCombatPro
 
     public void inventoryTick(@NotNull ItemStack itemstack, @NotNull Level level, @NotNull Entity entity, int i, boolean flag) {
         super.inventoryTick(itemstack, level, entity, i, flag);
-        if (VanillaWeaponAbilityUtil.abilitiesEnabled() && !level.isClientSide() && itemstack.hasTag() && itemstack.getTag() != null && itemstack.getTag().getBoolean("SecondForm") && (!itemstack.getTag().contains(VANILLA_AWAKEN_EXPIRES_TAG) || level.getGameTime() >= itemstack.getTag().getLong(VANILLA_AWAKEN_EXPIRES_TAG))) {
-            itemstack.getTag().remove("SecondForm");
-            itemstack.getTag().remove(VANILLA_AWAKEN_EXPIRES_TAG);
-            itemstack.getOrCreateTag().putLong(VANILLA_RECOVERY_UNTIL_TAG, level.getGameTime() + VANILLA_RECOVERY_DURATION_TICKS);
+        if (VanillaWeaponAbilityUtil.abilitiesEnabled() && !level.isClientSide() && ItemStackData.hasData(itemstack) && ItemStackData.read(itemstack).getBoolean("SecondForm") && (!ItemStackData.read(itemstack).contains(VANILLA_AWAKEN_EXPIRES_TAG) || level.getGameTime() >= ItemStackData.read(itemstack).getLong(VANILLA_AWAKEN_EXPIRES_TAG))) {
+            ItemStackData.update(itemstack, data -> data.remove("SecondForm"));
+            ItemStackData.update(itemstack, data -> data.remove(VANILLA_AWAKEN_EXPIRES_TAG));
+            ItemStackData.update(itemstack, data -> data.putLong(VANILLA_RECOVERY_UNTIL_TAG, level.getGameTime() + VANILLA_RECOVERY_DURATION_TICKS));
             if (entity instanceof Player player) player.getCooldowns().addCooldown(itemstack.getItem(), VANILLA_RECOVERY_DURATION_TICKS);
             clearSnakeAnimation(itemstack);
             if (entity instanceof Player player) releaseSnakeProfileAttackLock(player);
         }
-        if (VanillaWeaponAbilityUtil.abilitiesEnabled() && !level.isClientSide() && entity instanceof Player player && itemstack.hasTag() && itemstack.getTag() != null) {
+        if (VanillaWeaponAbilityUtil.abilitiesEnabled() && !level.isClientSide() && entity instanceof Player player && ItemStackData.hasData(itemstack)) {
             long cooldownUntil = isVanillaAwakened(itemstack, level)
-                    ? itemstack.getTag().getLong(VANILLA_AWAKEN_EXPIRES_TAG)
-                    : itemstack.getTag().getLong(VANILLA_RECOVERY_UNTIL_TAG);
+                    ? ItemStackData.read(itemstack).getLong(VANILLA_AWAKEN_EXPIRES_TAG)
+                    : ItemStackData.read(itemstack).getLong(VANILLA_RECOVERY_UNTIL_TAG);
             long remaining = cooldownUntil - level.getGameTime();
             if (remaining > 0L && player.getCooldowns().getCooldownPercent(itemstack.getItem(), 0.0F) <= 0.0F) {
                 player.getCooldowns().addCooldown(itemstack.getItem(), (int)Math.min(Integer.MAX_VALUE, remaining));
             }
-            if (!isVanillaAwakened(itemstack, level) && itemstack.getTag().contains(VANILLA_RECOVERY_UNTIL_TAG) && remaining <= 0L) {
-                itemstack.getTag().remove(VANILLA_RECOVERY_UNTIL_TAG);
+            if (!isVanillaAwakened(itemstack, level) && ItemStackData.read(itemstack).contains(VANILLA_RECOVERY_UNTIL_TAG) && remaining <= 0L) {
+                ItemStackData.update(itemstack, data -> data.remove(VANILLA_RECOVERY_UNTIL_TAG));
             }
         }
         if (VanillaWeaponAbilityUtil.abilitiesEnabled() && flag && entity instanceof Player player && isVanillaAwakened(itemstack, level)) HerobrineUtil.spawnEliteEffect(level, entity.getX(), entity.getY(), entity.getZ(), entity);
-        if (VanillaWeaponAbilityUtil.abilitiesEnabled() && entity instanceof Player player && !flag && itemstack.hasTag() && itemstack.getTag().getBoolean("SnakeAnimation")) {
+        if (VanillaWeaponAbilityUtil.abilitiesEnabled() && entity instanceof Player player && !flag && ItemStackData.hasData(itemstack) && ItemStackData.read(itemstack).getBoolean("SnakeAnimation")) {
             clearSnakeAnimation(itemstack);
             releaseSnakeProfileAttackLock(player);
         }

@@ -1,5 +1,9 @@
 package com.pla.herobrine_vessels.block;
 
+import net.minecraft.world.level.LevelReader;
+
+import com.mojang.serialization.MapCodec;
+
 import com.pla.herobrine_vessels.util.EndFireUtil;
 
     import net.minecraft.core.BlockPos;
@@ -20,6 +24,12 @@ import com.pla.herobrine_vessels.util.EndFireUtil;
     import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
     public class EndFireBlock extends BaseFireBlock {
+    public static final MapCodec<EndFireBlock> CODEC = simpleCodec(EndFireBlock::new);
+
+    @Override
+    protected MapCodec<EndFireBlock> codec() {
+        return CODEC;
+    }
         public static final IntegerProperty AGE = BlockStateProperties.AGE_15;
 
         public EndFireBlock(Properties properties) {
@@ -33,7 +43,7 @@ import com.pla.herobrine_vessels.util.EndFireUtil;
             builder.add(AGE);
         }
 
-        @Override public ItemStack getCloneItemStack(BlockGetter g, BlockPos p, BlockState s) {
+        @Override public ItemStack getCloneItemStack(LevelReader g, BlockPos p, BlockState s) {
             return ItemStack.EMPTY;
         }
 
@@ -54,7 +64,7 @@ import com.pla.herobrine_vessels.util.EndFireUtil;
                 EndFireUtil.setEndFireBurning(entity, true);
 
                 if (!level.isClientSide && entity.getRemainingFireTicks() < 160) {
-                    entity.setSecondsOnFire(8);
+                    entity.igniteForSeconds(8);
                 }
             }
 

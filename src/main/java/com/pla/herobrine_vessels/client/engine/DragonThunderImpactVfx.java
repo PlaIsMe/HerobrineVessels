@@ -1,5 +1,9 @@
 package com.pla.herobrine_vessels.client.engine;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.pla.herobrine_vessels.HerobrineVessels;
@@ -12,19 +16,17 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Bounded strike scars: refresh while struck, then fade after the discharge moves away. */
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
 public final class DragonThunderImpactVfx {
     private record Key(BlockPos pos, Direction face) {}
     private static final class Patch {
@@ -52,8 +54,8 @@ public final class DragonThunderImpactVfx {
         if (currentLevel != level) { PATCHES.clear(); currentLevel = level; }
     }
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { reset(null); }
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
+
         reset(Minecraft.getInstance().level);
         if (currentLevel != null) PATCHES.values().removeIf(p -> currentLevel.getGameTime() - p.touched > 32);
     }
@@ -71,8 +73,8 @@ public final class DragonThunderImpactVfx {
         for (var entry : PATCHES.entrySet()) {
             Patch patch = entry.getValue();
             if (patch.position.distanceToSqr(camera) > 128 * 128) continue;
-            float age = currentLevel.getGameTime() - patch.born + event.getPartialTick();
-            float sinceTouch = currentLevel.getGameTime() - patch.touched + event.getPartialTick();
+            float age = currentLevel.getGameTime() - patch.born + event.getPartialTick().getGameTimeDeltaPartialTick(false);
+            float sinceTouch = currentLevel.getGameTime() - patch.touched + event.getPartialTick().getGameTimeDeltaPartialTick(false);
             float strength = Mth.clamp((age + 1) / 4F, 0, 1) * Mth.clamp(1 - sinceTouch / 32F, 0, 1);
             Vec3 normal = Vec3.atLowerCornerOf(entry.getKey().face().getNormal());
             Vec3 x = Math.abs(normal.y) > .5 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
@@ -135,6 +137,6 @@ public final class DragonThunderImpactVfx {
     }
 
     private static void vertex(VertexConsumer out, Matrix4f pose, Vec3 p, float u, float v, float alpha) {
-        out.vertex(pose, (float) p.x, (float) p.y, (float) p.z).color(1F, .08F, .85F, alpha).uv(u, v).endVertex();
+        out.addVertex(pose, (float) p.x, (float) p.y, (float) p.z).setColor(1F, .08F, .85F, alpha).setUv(u, v);
     }
 }

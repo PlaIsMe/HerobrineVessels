@@ -2,17 +2,10 @@ package com.pla.herobrine_vessels.capabilities;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
 
-import com.pla.herobrine_vessels.init.HerobrineVesselsModCapabilities;
 
-import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ICapabilitySerializable;
-import net.minecraftforge.common.util.INBTSerializable;
-import net.minecraftforge.common.util.LazyOptional;
 
-import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.UUID;
 
@@ -26,7 +19,7 @@ public final class SnakeBladeCapability {
 
     private SnakeBladeCapability() {}
 
-    public interface ISnakeBladeCapability extends INBTSerializable<CompoundTag> {
+    public interface ISnakeBladeCapability {
         void setHasSnakeBlade(boolean hasSnakeBlade);
         boolean hasSnakeBlade();
 
@@ -72,7 +65,6 @@ public final class SnakeBladeCapability {
             this.lastSnakeBladeUuid = uuid;
         }
 
-        @Override
         public CompoundTag serializeNBT() {
             CompoundTag tag = new CompoundTag();
             tag.putBoolean(NBT_HAS_SNAKE_BLADE, hasSnakeBlade);
@@ -83,7 +75,6 @@ public final class SnakeBladeCapability {
             return tag;
         }
 
-        @Override
         public void deserializeNBT(CompoundTag nbt) {
             hasSnakeBlade = nbt.getBoolean(NBT_HAS_SNAKE_BLADE);
             lastSnakeBladeId = nbt.contains(NBT_LAST_ID) ? nbt.getInt(NBT_LAST_ID) : -1;
@@ -91,26 +82,4 @@ public final class SnakeBladeCapability {
         }
     }
 
-    public static final class SnakeBladeProvider implements ICapabilitySerializable<CompoundTag> {
-        private final SnakeBladeCapabilityImp impl = new SnakeBladeCapabilityImp();
-        private final LazyOptional<ISnakeBladeCapability> optional = LazyOptional.of(() -> impl);
-
-        @Override
-        public CompoundTag serializeNBT() {
-            return impl.serializeNBT();
-        }
-
-        @Override
-        public void deserializeNBT(CompoundTag nbt) {
-            impl.deserializeNBT(nbt);
-        }
-
-        @Nonnull
-        @Override
-        public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> cap, @Nullable Direction side) {
-            return cap == HerobrineVesselsModCapabilities.SNAKE_BLADE_CAPABILITY
-                    ? optional.cast()
-                    : LazyOptional.empty();
-        }
-    }
 }

@@ -1,18 +1,22 @@
 package com.pla.herobrine_vessels.client;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
+import net.neoforged.neoforge.network.PacketDistributor;
+
 import com.pla.annoyinglib.init.AnnoyingLibModKeyMappings;
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.network.ServerboundCapeInput;
 import com.pla.herobrine_vessels.world.HerobrineCape;
 import com.pla.herobrine_vessels.util.CapeFlightMovement;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
-@Mod.EventBusSubscriber(modid=HerobrineVessels.MOD_ID, value=Dist.CLIENT)
+@EventBusSubscriber(modid=HerobrineVessels.MOD_ID, value=Dist.CLIENT)
 public final class CapeInput {
     private static boolean right, special, jump;
     private static int boostTicks, nextBoostTick;
@@ -21,12 +25,12 @@ public final class CapeInput {
         return mc.player!=null && mc.screen==null && mc.player.isAlive() && !mc.player.isSpectator()
                 && HerobrineCape.usable(mc.player) && mc.player.getMainHandItem().isEmpty();
     }
-    private static void send(int action) { HerobrineVessels.PACKET_HANDLER.sendToServer(new ServerboundCapeInput(action)); }
+    private static void send(int action) { PacketDistributor.sendToServer(new ServerboundCapeInput(action)); }
     @SubscribeEvent public static void interact(InputEvent.InteractionKeyMappingTriggered event) {
         if(active() && event.isUseItem()) { event.setCanceled(true); event.setSwingHand(false); }
     }
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
-        if(event.phase!=TickEvent.Phase.END) return;
+    @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
+
         Minecraft mc=Minecraft.getInstance();
         boolean flight = mc.player != null && mc.screen == null && mc.player.isAlive()
                 && !mc.player.isCreative() && !mc.player.isSpectator() && HerobrineCape.usable(mc.player);

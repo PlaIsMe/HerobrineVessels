@@ -26,7 +26,7 @@ public final class HerobrineCapeItemRenderer extends BlockEntityWithoutLevelRend
             // The item entity spins a paper-thin cape edge-on twice per turn.
             // Present its textured face to the camera for the reward close-up.
             var mc = Minecraft.getInstance();
-            float partial = mc.getFrameTime();
+            float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
             var towardViewer = mc.gameRenderer.getMainCamera().getPosition().subtract(reward.getPosition(partial));
             float angle = (float)Math.atan2(towardViewer.x, towardViewer.z);
             pose.mulPose(Axis.YP.rotation(angle - reward.getSpin(partial)));

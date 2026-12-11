@@ -5,12 +5,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraftforge.event.ForgeEventFactory;
+import net.neoforged.neoforge.event.EventHooks;
 
 /** Bounded surface conversion. Summoned cage blocks keep their existing lifetime behavior. */
 public final class GodDeparture {
     public static void corruptSurface(ServerLevel level, HerobrineEntity god, int age) {
-        if (!ForgeEventFactory.getMobGriefingEvent(level, god)) return;
+        if (!EventHooks.canEntityGrief(level, god)) return;
         // Spread a sparse, irregular scar below him over time; never force-load columns.
         double radius = Math.min(16, 3 + (age - 53) * .45);
         for (int i = 0; i < 8; i++) {

@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.client.model;
 
+import net.minecraft.util.FastColor.ARGB32;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -354,9 +356,12 @@ public class ModelHerobrineDragon extends EntityModel<HerobrineDragonEntity>
     }
 
     @Override
-    public void renderToBuffer(PoseStack ps, VertexConsumer vertices, int pPackedLight, int pPackedOverlay, float pRed, float pGreen, float pBlue, float pAlpha)
-    {
-        body.render(ps, vertices, pPackedLight, pPackedOverlay, pRed, pGreen, pBlue, pAlpha);
+    public void renderToBuffer(PoseStack ps, VertexConsumer vertices, int pPackedLight, int pPackedOverlay, int color) {
+        float pRed = ARGB32.red(color) / 255.0F;
+        float pGreen = ARGB32.green(color) / 255.0F;
+        float pBlue = ARGB32.blue(color) / 255.0F;
+        float pAlpha = ARGB32.alpha(color) / 255.0F;
+        body.render(ps, vertices, pPackedLight, pPackedOverlay, color);
         renderHead(ps, vertices, pPackedLight, pPackedOverlay, pRed, pGreen, pBlue, pAlpha);
         for (ModelPartProxy proxy : neckProxy)
             proxy.render(ps, vertices, pPackedLight, pPackedOverlay, pRed, pGreen, pBlue, pAlpha);
@@ -371,22 +376,22 @@ public class ModelHerobrineDragon extends EntityModel<HerobrineDragonEntity>
         float headScale = 1.4f / (size + 0.4f);
         //noinspection DataFlowIssue
         ((ModelPartAccess) (Object) head).setRenderScale(headScale, headScale, headScale);
-        head.render(ps, vertices, packedLight, packedOverlay, pRed, pGreen, pBlue, pAlpha);
+        head.render(ps, vertices, packedLight, packedOverlay, ARGB32.color((int) (255 * (pAlpha)), (int) (255 * (pRed)), (int) (255 * (pGreen)), (int) (255 * (pBlue))));
     }
 
     public void renderWings(PoseStack ps, VertexConsumer vertices, int packedLight, int packedOverlay, float pRed, float pGreen, float pBlue, float pAlpha)
     {
         ps.pushPose();
         ps.scale(1.1f, 1.1f, 1.1f);
-        wingArms[0].render(ps, vertices, packedLight, packedOverlay, pRed, pGreen, pBlue, pAlpha);
-        wingArms[1].render(ps, vertices, packedLight, packedOverlay, pRed, pGreen, pBlue, pAlpha);
+        wingArms[0].render(ps, vertices, packedLight, packedOverlay, ARGB32.color((int) (255 * (pAlpha)), (int) (255 * (pRed)), (int) (255 * (pGreen)), (int) (255 * (pBlue))));
+        wingArms[1].render(ps, vertices, packedLight, packedOverlay, ARGB32.color((int) (255 * (pAlpha)), (int) (255 * (pRed)), (int) (255 * (pGreen)), (int) (255 * (pBlue))));
         ps.popPose();
     }
 
     protected void renderLegs(PoseStack ps, VertexConsumer vertices, int packedLight, int packedOverlay, float pRed, float pGreen, float pBlue, float pAlpha)
     {
         for (ModelPart[] leg : legs)
-            leg[0].render(ps, vertices, packedLight, packedOverlay, pRed, pGreen, pBlue, pAlpha);
+            leg[0].render(ps, vertices, packedLight, packedOverlay, ARGB32.color((int) (255 * (pAlpha)), (int) (255 * (pRed)), (int) (255 * (pGreen)), (int) (255 * (pBlue))));
     }
 
     private static CubeListBuilder centerMirroredBox(CubeListBuilder builder, boolean mirror, float pOriginX, float pOriginY, float pOriginZ, float pDimensionX, float pDimensionY, float pDimensionZ)

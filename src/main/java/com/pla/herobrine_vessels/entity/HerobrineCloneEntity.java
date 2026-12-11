@@ -2,7 +2,7 @@ package com.pla.herobrine_vessels.entity;
 import com.pla.herobrine_vessels.world.RealmProgression;
 import com.pla.herobrine_vessels.util.HerobrineTransformation;
 import com.pla.annoyinglib.compat.CreatureEvolution;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 import com.pla.annoyinglib.entity.EnchantedArrowEntity;
 import com.pla.annoyinglib.config.AnnoyingLibConfig;
@@ -32,20 +32,17 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraftforge.network.PlayMessages.SpawnEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Random;
 
 public class HerobrineCloneEntity extends HerobrineMob {
-    public HerobrineCloneEntity(SpawnEntity spawnEntity, Level level) {
-        this(HerobrineVesselsModEntities.HEROBRINE_CLONE.get(), level);
-    }
+
 
     public HerobrineCloneEntity(EntityType<HerobrineCloneEntity> entitytype, Level level) {
         super(entitytype, level);
-        this.setMaxUpStep(2.0F);
+        getAttribute(Attributes.STEP_HEIGHT).setBaseValue(2.0F);
         this.xpReward = 300;
         this.setNoAi(false);
         this.setPersistenceRequired();
@@ -99,7 +96,7 @@ public class HerobrineCloneEntity extends HerobrineMob {
                 InfectedChrisEntity corpse = new InfectedChrisEntity(HerobrineVesselsModEntities.INFECTED_CHRIS.get(), serverLevel);
                 corpse.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
                 corpse.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(this.blockPosition()),
-                        MobSpawnType.MOB_SUMMONED, null, null);
+                        MobSpawnType.MOB_SUMMONED, null);
                 HerobrineTransformation.begin(this, corpse);
                 this.setInvisible(true);
                 this.remove(RemovalReason.KILLED);
@@ -115,7 +112,7 @@ public class HerobrineCloneEntity extends HerobrineMob {
                 corpse.setUsername(killedName);
                 corpse.setCustomName(Component.literal(killedName));
                 corpse.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(this.blockPosition()),
-                        MobSpawnType.MOB_SUMMONED, null, null);
+                        MobSpawnType.MOB_SUMMONED, null);
                 HerobrineTransformation.begin(this, corpse);
                 this.setInvisible(true);
                 this.remove(RemovalReason.KILLED);

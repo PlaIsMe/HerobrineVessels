@@ -1,5 +1,9 @@
 package com.pla.herobrine_vessels.world;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.entity.HerobrineMeteoriteEntity;
 import com.pla.herobrine_vessels.entity.BlackHoleEntity;
@@ -18,17 +22,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
 public final class HerobrineCape {
     public static final int RIGHT_DOWN=0, RIGHT_UP=1, SPECIAL_DOWN=2, SPECIAL_UP=3, HEARTBEAT=4, CANCEL=5, FLAP=6, FALL=7;
     private static final int USE_HOLD_TICKS = 8;
@@ -112,7 +114,7 @@ public final class HerobrineCape {
         if (player.isCreative()) return;
         ItemStack cape = player.getItemBySlot(EquipmentSlot.CHEST);
         // ItemStack.hurt honours Unbreaking; retain the spent relic for Mending.
-        cape.hurt(cost, player.getRandom(), player);
+        cape.hurtAndBreak(cost, player, EquipmentSlot.CHEST);
         cape.setDamageValue(Math.min(cape.getDamageValue(), cape.getMaxDamage()-1));
         player.getInventory().setChanged();
     }
@@ -182,8 +184,8 @@ public final class HerobrineCape {
     // Old saved cape swords/axes expire when loaded.
     public static boolean maintainingPair(ServerPlayer player) { return false; }
 
-    @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent event) {
-        if(event.phase!=TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+    @SubscribeEvent public static void tick(PlayerTickEvent.Post event) {
+        if(!(event.getEntity() instanceof ServerPlayer player)) return;
         boolean equipped=player.isAlive() && !player.isSpectator() && usable(player);
         // Migrate old cape-granted creative flight; new flight sustains upward movement while Jump is held.
         if(player.getPersistentData().getBoolean(FLIGHT)) revokeFlight(player);

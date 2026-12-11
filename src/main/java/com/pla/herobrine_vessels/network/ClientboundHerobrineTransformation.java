@@ -3,15 +3,24 @@ package com.pla.herobrine_vessels.network;
 import com.pla.herobrine_vessels.client.engine.HerobrineTransformationClient;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.UUID;
-import java.util.function.Supplier;
 
 public record ClientboundHerobrineTransformation(int sourceId, UUID sourceUuid, int targetId, UUID targetUuid,
-                                                int durationTicks, CompoundTag identity) {
+                                                int durationTicks, CompoundTag identity) implements CustomPacketPayload {
+
+    public static final Type<ClientboundHerobrineTransformation> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("herobrine_vessels", "clientbound_herobrine_transformation"));
+    public static final StreamCodec<FriendlyByteBuf, ClientboundHerobrineTransformation> STREAM_CODEC = StreamCodec.ofMember(ClientboundHerobrineTransformation::encode, ClientboundHerobrineTransformation::decode);
+
+    @Override
+    public Type<ClientboundHerobrineTransformation> type() {
+        return TYPE;
+    }
+
     public static void encode(ClientboundHerobrineTransformation message, FriendlyByteBuf buffer) {
         buffer.writeVarInt(message.sourceId);
         buffer.writeUUID(message.sourceUuid);
@@ -31,10 +40,8 @@ public record ClientboundHerobrineTransformation(int sourceId, UUID sourceUuid, 
         return new ClientboundHerobrineTransformation(source, sourceUuid, target, uuid, duration, identity == null ? new CompoundTag() : identity);
     }
 
-    public static void handle(ClientboundHerobrineTransformation message, Supplier<NetworkEvent.Context> supplier) {
-        NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> HerobrineTransformationClient.begin(message)));
-        context.setPacketHandled(true);
+    public static void handle(ClientboundHerobrineTransformation message, IPayloadContext supplier) {
+        IPayloadContext context = supplier;
+        context.enqueueWork(() -> HerobrineTransformationClient.begin(message));
     }
 }

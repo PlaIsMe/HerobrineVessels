@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.event;
 
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.annoyinglib.util.VanillaWeaponAbilityUtil;
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
@@ -12,12 +14,11 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ItemLike;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
-@Mod.EventBusSubscriber(value = Dist.CLIENT, modid = HerobrineVessels.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(value = Dist.CLIENT, modid = HerobrineVessels.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public class HerobrineVesselsModelPredicateProvider {
     // Match the namespace retained by the migrated item model overrides and textures.
     public static final String RESOURCE_NAMESPACE = HerobrineVessels.MOD_ID;

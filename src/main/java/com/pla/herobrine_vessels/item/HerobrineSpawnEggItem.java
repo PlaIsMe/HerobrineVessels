@@ -1,5 +1,6 @@
 package com.pla.herobrine_vessels.item;
 
+
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.world.RealmProgression;
 import net.minecraft.network.chat.Component;
@@ -11,9 +12,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 
-public final class HerobrineSpawnEggItem extends ForgeSpawnEggItem {
+public final class HerobrineSpawnEggItem extends DeferredSpawnEggItem {
     public HerobrineSpawnEggItem() {
         super(HerobrineVesselsModEntities.HEROBRINE, 0xFFFFFF, 0xFFFFFF, new Properties());
     }
@@ -32,7 +33,7 @@ public final class HerobrineSpawnEggItem extends ForgeSpawnEggItem {
     }
 
     private boolean blocked(Level level, Player player, ItemStack stack) {
-        if (!(level instanceof ServerLevel server) || getType(stack.getTag()) != HerobrineVesselsModEntities.HEROBRINE.get()
+        if (!(level instanceof ServerLevel server) || getType(stack) != HerobrineVesselsModEntities.HEROBRINE.get()
                 || RealmProgression.get(server.getServer()).canStartManualBattle()) return false;
         if (player != null) {
             player.displayClientMessage(Component.translatable("commands.herobrine_vessels.god_already_present"), true);

@@ -1,20 +1,21 @@
 package com.pla.herobrine_vessels.client.gui;
 
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.annoyinglib.client.camera.CinematicCameraController;
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.network.ClientboundInvasionCountdown;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RenderGuiEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 
 /** Large vanilla-font digits, inspired by the Abyss countdown; no copied art or extra screen. */
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
 public final class HerobrineInvasionCountdown {
     private static ClientboundInvasionCountdown countdown;
     private static ClientLevel level;
@@ -38,7 +39,7 @@ public final class HerobrineInvasionCountdown {
         Minecraft client = Minecraft.getInstance();
         if (countdown == null) return;
         if (client.level != level || client.player == null) { countdown = null; return; }
-        double ticks = countdown.opensAt() - level.getGameTime() - event.getPartialTick();
+        double ticks = countdown.opensAt() - level.getGameTime() - event.getPartialTick().getGameTimeDeltaPartialTick(false);
         int second = (int) Math.ceil(ticks / 20.0D);
         if (second <= 0) { countdown = null; return; }
         if (second > 5 || client.options.hideGui) return;

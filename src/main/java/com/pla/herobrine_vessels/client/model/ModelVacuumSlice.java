@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.client.model;
 
+import net.minecraft.util.FastColor.ARGB32;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.pla.herobrine_vessels.entity.VacuumSliceEntity;
@@ -21,7 +23,11 @@ public final class ModelVacuumSlice extends EntityModel<VacuumSliceEntity> {
     public void setupAnim(@NotNull VacuumSliceEntity entity,float limbSwing,float limbSwingAmount,float ageInTicks,float netHeadYaw,float headPitch) {}
 
     @Override
-    public void renderToBuffer(PoseStack poseStack,@NotNull VertexConsumer consumer,int packedLight,int packedOverlay,float red,float green,float blue,float alpha) {
+    public void renderToBuffer(PoseStack poseStack,@NotNull VertexConsumer consumer,int packedLight,int packedOverlay, int color) {
+        float red = ARGB32.red(color) / 255.0F;
+        float green = ARGB32.green(color) / 255.0F;
+        float blue = ARGB32.blue(color) / 255.0F;
+        float alpha = ARGB32.alpha(color) / 255.0F;
         PoseStack.Pose pose = poseStack.last();
         Matrix4f poseMatrix = pose.pose();
         Matrix3f normalMatrix = pose.normal();
@@ -36,6 +42,7 @@ public final class ModelVacuumSlice extends EntityModel<VacuumSliceEntity> {
     }
 
     private static void vertex(VertexConsumer consumer,Matrix4f poseMatrix,Matrix3f normalMatrix,float x,float y,float z,float u,float v,float red,float green,float blue,float alpha,int packedLight,int packedOverlay,float normalX,float normalY,float normalZ) {
-        consumer.vertex(poseMatrix,x,y,z).color(red,green,blue,alpha).uv(u,v).overlayCoords(packedOverlay).uv2(packedLight).normal(normalMatrix,normalX,normalY,normalZ).endVertex();
+        var unitNormal = normalMatrix.transform(new org.joml.Vector3f(normalX, normalY, normalZ)).normalize();
+        consumer.addVertex(poseMatrix,x,y,z).setColor(red,green,blue,alpha).setUv(u,v).setOverlay(packedOverlay).setLight(packedLight).setNormal(unitNormal.x, unitNormal.y, unitNormal.z);
     }
 }

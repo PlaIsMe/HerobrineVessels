@@ -1,7 +1,6 @@
 package com.pla.herobrine_vessels.world;
 
 import com.pla.annoyinglib.network.ClientboundCinematicCamera;
-import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.network.ClientboundRealmCinematic;
 import com.pla.herobrine_vessels.util.HerobrineTransformation;
 import net.minecraft.server.level.ServerLevel;
@@ -11,7 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.util.Mth;
 import java.util.UUID;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class RealmCinematicShots {
     private static final int POSSESSION_CAMERA_TICKS = HerobrineTransformation.DURATION_TICKS + 68;
@@ -27,14 +26,13 @@ public final class RealmCinematicShots {
                 subjectId, subjectUuid, focus, facingYaw, duration, Mth.clamp(approach, 1, duration / 2), true), kind);
         for (ServerPlayer player : level.players()) {
             if (player.isAlive() && !player.isSpectator() && player.distanceToSqr(focus) <= range * range)
-                HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player), message);
+                PacketDistributor.sendToPlayer(player, message);
         }
     }
 
     public static void send(ServerPlayer player, Entity subject, Vec3 focus, int kind, int ticks) {
         int approach = kind == 0 || kind == ClientboundRealmCinematic.POSSESSION ? 8 : 20;
-        HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player),
-                new ClientboundRealmCinematic(new ClientboundCinematicCamera(subject.level().dimension().location(),
+        PacketDistributor.sendToPlayer(player, new ClientboundRealmCinematic(new ClientboundCinematicCamera(subject.level().dimension().location(),
                         subject.getId(), subject.getUUID(), focus, subject.getYRot(), ticks, approach, kind == 2 || kind == ClientboundRealmCinematic.GOD_DEATH), kind));
     }
     public static void possession(ServerPlayer player, LivingEntity vessel) {

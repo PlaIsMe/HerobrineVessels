@@ -22,6 +22,7 @@ import com.pla.herobrine_vessels.client.renderer.InfectedTheMostMoistBurrit0Rend
 import com.pla.herobrine_vessels.client.renderer.LowHerobrineCloneRenderer;
 import com.pla.herobrine_vessels.client.renderer.LowShadowHerobrineCloneRenderer;
 import com.pla.herobrine_vessels.client.renderer.NullRenderer;
+import com.pla.herobrine_vessels.client.renderer.NullSkeletonRenderer;
 import com.pla.herobrine_vessels.client.renderer.NullWeaponRenderer;
 import com.pla.herobrine_vessels.client.renderer.PortalEntityRenderer;
 import com.pla.herobrine_vessels.client.renderer.ShadowHerobrineRenderer;
@@ -31,11 +32,11 @@ import com.pla.herobrine_vessels.client.renderer.VacuumSliceRenderer;
 
 import com.pla.annoyinglib.client.renderer.*;
 import net.minecraft.client.renderer.entity.*;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.EventBusSubscriber.Bus;
 
 @EventBusSubscriber(modid = HerobrineVessels.MOD_ID, bus = Bus.MOD, value = {Dist.CLIENT})
 public class HerobrineVesselsModEntityRenderers {
@@ -89,7 +90,7 @@ public class HerobrineVesselsModEntityRenderers {
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.HEROBRINE_DRAGON.get(), HerobrineDragonRenderer::new);
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.HEROBRINE_METEORITE.get(), HerobrineMeteoriteRenderer::new);
 
-        registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.NULL_SKELETON.get(), WitherSkeletonRenderer::new);
+        registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.NULL_SKELETON.get(), NullSkeletonRenderer::new);
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.BLACK_HOLE.get(), BlackHoleRenderer::new);
 
 

@@ -1,7 +1,9 @@
 package com.pla.herobrine_vessels.item;
 
-import com.pla.annoyinglib.AnnoyingLib;
-import com.pla.herobrine_vessels.HerobrineVessels;
+import net.minecraft.core.Holder;
+
+import com.pla.annoyinglib.util.ItemStackData;
+
 import com.pla.herobrine_vessels.world.RealmProgression;
 import com.pla.herobrine_vessels.world.VesselsRealm;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
@@ -43,7 +45,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -110,7 +112,7 @@ public class TransporterFragmentItem extends Item {
     }
 
     @Override
-    public boolean canApplyAtEnchantingTable(ItemStack stack, Enchantment enchantment) {
+    public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> enchantment) {
         return false;
     }
 
@@ -159,7 +161,7 @@ public class TransporterFragmentItem extends Item {
             }
             if (!(player.level() instanceof ServerLevel serverLevel)) return UseResult.consumed(mode, false);
 
-            CompoundTag savedLocation = stack.getTag().getCompound(TAG_SAVED_LOCATION);
+            CompoundTag savedLocation = ItemStackData.read(stack).getCompound(TAG_SAVED_LOCATION);
             if (!savedLocation.getString(TAG_DIMENSION).equals(serverLevel.dimension().location().toString())) return UseResult.consumed(mode, false);
             Vec3 target = new Vec3(savedLocation.getDouble(TAG_X), savedLocation.getDouble(TAG_Y), savedLocation.getDouble(TAG_Z));
             if (!serverLevel.getWorldBorder().isWithinBounds(BlockPos.containing(target))) return UseResult.consumed(mode, false);
@@ -244,7 +246,7 @@ public class TransporterFragmentItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
         tooltip.add(Component.translatable("tooltip.herobrine_vessels.transporter_fragment"));
         if (!hasSavedLocation(stack)) {
@@ -252,7 +254,7 @@ public class TransporterFragmentItem extends Item {
             return;
         }
 
-        CompoundTag savedLocation = stack.getTag().getCompound(TAG_SAVED_LOCATION);
+        CompoundTag savedLocation = ItemStackData.read(stack).getCompound(TAG_SAVED_LOCATION);
         tooltip.add(Component.literal("Saved Location").withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.literal("Saved pos: "
                 + Mth.floor(savedLocation.getDouble(TAG_X)) + " "
@@ -293,11 +295,11 @@ public class TransporterFragmentItem extends Item {
         if (damage <= 0) {
             return;
         }
-        stack.hurtAndBreak(damage, player, brokenPlayer -> brokenPlayer.broadcastBreakEvent(hand));
+        stack.hurtAndBreak(damage, player, LivingEntity.getSlotForHand(hand));
     }
 
     private static boolean hasSavedLocation(ItemStack stack) {
-        return stack.hasTag() && stack.getTag().contains(TAG_SAVED_LOCATION);
+        return ItemStackData.hasData(stack) && ItemStackData.read(stack).contains(TAG_SAVED_LOCATION);
     }
 
     private static void saveLocation(ItemStack stack, Level level, Vec3 pos, Player player) {
@@ -306,7 +308,7 @@ public class TransporterFragmentItem extends Item {
         savedLocation.putDouble(TAG_Y, pos.y);
         savedLocation.putDouble(TAG_Z, pos.z);
         savedLocation.putString(TAG_DIMENSION, level.dimension().location().toString());
-        stack.getOrCreateTag().put(TAG_SAVED_LOCATION, savedLocation);
+        ItemStackData.update(stack, data -> data.put(TAG_SAVED_LOCATION, savedLocation));
         player.displayClientMessage(Component.literal("Saved Location: "
                 + Mth.floor(pos.x) + " "
                 + Mth.floor(pos.y) + " "
@@ -314,8 +316,8 @@ public class TransporterFragmentItem extends Item {
     }
 
     private static void clearSavedLocation(ItemStack stack, Player player) {
-        if (stack.hasTag()) {
-            stack.getTag().remove(TAG_SAVED_LOCATION);
+        if (ItemStackData.hasData(stack)) {
+            ItemStackData.update(stack, data -> data.remove(TAG_SAVED_LOCATION));
         }
         player.displayClientMessage(Component.literal("Saved Location cleared").withStyle(ChatFormatting.GRAY), true);
     }
@@ -464,14 +466,13 @@ public class TransporterFragmentItem extends Item {
         tag.putInt(HerobrinePortalUtil.NBT_TICKS, 0);
         tag.putInt(HerobrinePortalUtil.NBT_MAX_TICKS, 20 * 5);
         sendTeleportCinematic(player, destination, true);
-        level.playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 0.6F, 0.8F + level.random.nextFloat() * 0.2F);
+        level.playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 0.6F, 0.8F + level.random.nextFloat() * 0.2F);
     }
 
     private static void sendTeleportCinematic(ServerPlayer player, Vec3 surface, boolean arrival) {
         ClientboundCinematicCamera shot = new ClientboundCinematicCamera(player.level().dimension().location(),
                 player.getId(), player.getUUID(), surface.add(0, 0.9, 0), player.getYRot(), arrival ? 50 : 120, 10);
-        HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player),
-                new ClientboundTransporterCinematic(shot, arrival));
+        PacketDistributor.sendToPlayer(player, new ClientboundTransporterCinematic(shot, arrival));
     }
 
     public static void movePlayerTransition(ServerPlayer player, double x, double y, double z) {
@@ -487,7 +488,7 @@ public class TransporterFragmentItem extends Item {
         if (transitionTicks == 0 || transitionTicks % 4 == 0) {
             player.connection.teleport(x, y, z, player.getYRot(), player.getXRot());
         }
-        AnnoyingLib.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player), new ClientboundPlayerGroundTransitionPosition(x, y, z));
+        PacketDistributor.sendToPlayer(player, new ClientboundPlayerGroundTransitionPosition(x, y, z));
     }
 
     private static void clearSavedTeleportState(CompoundTag tag) {
@@ -512,10 +513,7 @@ public class TransporterFragmentItem extends Item {
     }
 
     private static void sendGroundPortalFx(Entity trackedEntity, Vec3 pos) {
-        HerobrineVessels.PACKET_HANDLER.send(
-                PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> trackedEntity),
-                new ClientboundHerobrinePortalFx(pos)
-        );
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(trackedEntity, new ClientboundHerobrinePortalFx(pos));
     }
 
     public static PortalSpawnBatch spawnPortalPairsBatch(Level level, LivingEntity caster) {

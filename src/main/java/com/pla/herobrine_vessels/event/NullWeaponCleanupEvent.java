@@ -1,15 +1,16 @@
 package com.pla.herobrine_vessels.event;
 
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 
 import com.pla.herobrine_vessels.item.NullWeaponItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
 public class NullWeaponCleanupEvent {
     private static final String NBT_SPENT_STACKS = "AV_NullWeaponSpentStacks";
 

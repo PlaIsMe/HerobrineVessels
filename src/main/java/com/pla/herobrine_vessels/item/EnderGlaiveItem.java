@@ -1,5 +1,11 @@
 package com.pla.herobrine_vessels.item;
 
+import net.minecraft.world.item.Item;
+
+import com.pla.annoyinglib.item.LegacySwordItem;
+
+import com.pla.annoyinglib.item.LegacyTier;
+
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 
@@ -16,7 +22,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -26,13 +31,13 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-public class EnderGlaiveItem extends SwordItem implements RigCombatProfileProvider {
+public class EnderGlaiveItem extends LegacySwordItem implements RigCombatProfileProvider {
     private static final double DEFAULT_SPEED = 1.60D;
     private static final double DEFAULT_DOWN_ANGLE_DEGREES = 24.0D;
     private static final int VANILLA_ABILITY_COOLDOWN_TICKS = 20 * 30;
     public static final float DEFAULT_DAMAGE = 10.0F;
 
-    private static final Tier TIER = new Tier() {
+    private static final Tier TIER = new LegacyTier() {
         @Override public int getUses() { return 1561; }
         @Override public float getSpeed() { return 4.0F; }
         @Override public float getAttackDamageBonus() { return 5.0F; }
@@ -110,7 +115,7 @@ public class EnderGlaiveItem extends SwordItem implements RigCombatProfileProvid
     }
 
     @Override
-    public void appendHoverText(ItemStack itemstack, Level level, List<Component> list, TooltipFlag tooltipflag) {
+    public void appendHoverText(ItemStack itemstack, Item.TooltipContext level, List<Component> list, TooltipFlag tooltipflag) {
         super.appendHoverText(itemstack, level, list, tooltipflag);
         list.add(Component.translatable("tooltip.herobrine_vessels.ender_glaive"));
     }

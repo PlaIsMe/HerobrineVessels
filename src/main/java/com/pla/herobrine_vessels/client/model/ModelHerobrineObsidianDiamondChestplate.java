@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.client.model;
 
+import net.minecraft.util.FastColor.ARGB32;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 
 import com.pla.annoyinglib.client.model.PerFaceUvCubeRenderer;
@@ -771,8 +773,12 @@ public class ModelHerobrineObsidianDiamondChestplate<T extends Entity> extends H
     }
 
     @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-        this.modelRoot.render(poseStack, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
+        float red = ARGB32.red(color) / 255.0F;
+        float green = ARGB32.green(color) / 255.0F;
+        float blue = ARGB32.blue(color) / 255.0F;
+        float alpha = ARGB32.alpha(color) / 255.0F;
+        this.modelRoot.render(poseStack, buffer, packedLight, packedOverlay, color);
         renderRandomizedUvTiles(poseStack, buffer, packedLight, packedOverlay, red, green, blue, alpha);
     }
 

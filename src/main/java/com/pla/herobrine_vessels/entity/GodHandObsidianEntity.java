@@ -14,8 +14,6 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.util.CapeCombat;
 import com.pla.herobrine_vessels.util.HerobrineUtil;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,7 +22,6 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.network.NetworkHooks;
 import org.joml.Vector3f;
 import java.util.*;
 
@@ -81,7 +78,7 @@ public final class GodHandObsidianEntity extends Entity {
                 left ? RigColliderAnchor.LEFT_TOOL : RigColliderAnchor.RIGHT_TOOL).origin().add(0, .4, 0);
     }
 
-    @Override protected void defineSynchedData() { entityData.define(MODE, 0); entityData.define(AGE, 0); entityData.define(START, 18); entityData.define(END, new Vector3f()); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { builder.define(MODE, 0); builder.define(AGE, 0); builder.define(START, 18); builder.define(END, new Vector3f()); }
     @Override public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel level)) return;
@@ -174,5 +171,4 @@ public final class GodHandObsidianEntity extends Entity {
     @Override public boolean saveAsPassenger(CompoundTag tag) { return false; }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {}
     @Override protected void addAdditionalSaveData(CompoundTag tag) {}
-    @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
 }

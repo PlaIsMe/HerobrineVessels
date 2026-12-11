@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.init;
 
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.client.particle.EnderParticle;
 import com.pla.herobrine_vessels.client.particle.FullCowlParticle;
@@ -10,12 +12,11 @@ import com.pla.herobrine_vessels.client.particle.PeParticle;
 
 import com.pla.annoyinglib.client.particle.*;
 import net.minecraft.client.particle.SmokeParticle;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class HerobrineVesselsModParticles {
 
     @SubscribeEvent

@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.client.renderer;
 
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -10,17 +12,16 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
 @OnlyIn(Dist.CLIENT)
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
 public class PortalEntityRenderer extends EntityRenderer<PortalEntity> {
     private static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "textures/entities/portal.png");
@@ -55,9 +56,9 @@ public class PortalEntityRenderer extends EntityRenderer<PortalEntity> {
                         || !event.getFrustum().isVisible(portal.getBoundingBox().inflate(2))) continue;
                 PoseStack pose = pass.pose;
                 pose.pushPose();
-                Vec3 offset = portal.getPosition(event.getPartialTick()).subtract(event.getCamera().getPosition());
+                Vec3 offset = portal.getPosition(event.getPartialTick().getGameTimeDeltaPartialTick(false)).subtract(event.getCamera().getPosition());
                 pose.translate(offset.x, offset.y, offset.z);
-                drawPortal(portal, event.getPartialTick(), pose, buffers);
+                drawPortal(portal, event.getPartialTick().getGameTimeDeltaPartialTick(false), pose, buffers);
                 pose.popPose();
             }
             buffers.endBatch(PortalGlow.LIGHT);

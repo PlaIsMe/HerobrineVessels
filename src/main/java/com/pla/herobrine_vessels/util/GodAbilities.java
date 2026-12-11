@@ -1,4 +1,6 @@
 package com.pla.herobrine_vessels.util;
+
+import com.pla.annoyinglib.util.EnchantmentUtil;
 import com.pla.herobrine_vessels.world.RealmProgression;
 
 import com.pla.annoyinglib.rig.RigAnimationId;
@@ -6,7 +8,6 @@ import com.pla.annoyinglib.rig.RigAnimationSpecs;
 import com.pla.annoyinglib.rig.RigColliderAnchor;
 import com.pla.annoyinglib.rig.pose.RigPoseSampler;
 import com.pla.annoyinglib.task.DelayedTask;
-import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.clazz.NullWeapon;
 import com.pla.herobrine_vessels.entity.BlackHoleEntity;
 import com.pla.herobrine_vessels.entity.VesselSpikeEntity;
@@ -30,7 +31,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.UUID;
 
@@ -52,9 +53,7 @@ public final class GodAbilities {
     }
 
     public static void portal(ServerLevel level, Vec3 at) {
-        HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.NEAR.with(() ->
-                new PacketDistributor.TargetPoint(at.x, at.y, at.z, 96, level.dimension())),
-                new ClientboundHerobrinePortalFx(at));
+        PacketDistributor.sendToPlayersNear(level, null, at.x, at.y, at.z, 96, new ClientboundHerobrinePortalFx(at));
     }
 
     public static boolean teleport(ServerLevel level, HerobrineEntity god, Vec3 destination) {
@@ -108,9 +107,9 @@ public final class GodAbilities {
                     : HerobrineVesselsModEntities.NULL_AXE.get().create(level);
             if(weapon==null) continue;
             weapon.moveTo(god.getX(),god.getY()+1,god.getZ());
-            weapon.finalizeSpawn(level,level.getCurrentDifficultyAt(weapon.blockPosition()),MobSpawnType.MOB_SUMMONED,null,null);
+            weapon.finalizeSpawn(level,level.getCurrentDifficultyAt(weapon.blockPosition()),MobSpawnType.MOB_SUMMONED,null);
             ItemStack stack=new ItemStack(sword ? Items.NETHERITE_SWORD : Items.NETHERITE_AXE);
-            stack.enchant(Enchantments.SHARPNESS,2+god.getRandom().nextInt(4));
+            EnchantmentUtil.enchant(stack, Enchantments.SHARPNESS,2+god.getRandom().nextInt(4));
             weapon.setItemSlot(EquipmentSlot.MAINHAND,stack);
             weapon.prepareGodCast(god, target, RigAnimationSpecs.get(RigAnimationId.HEROBRINE_GOD_SWING_HANDS).durationTicks());
             if(level.addFreshEntity(weapon)) god.getPersistentData().putUUID(weapon.godOwnerSlot(),weapon.getUUID());

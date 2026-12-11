@@ -1,14 +1,10 @@
 package com.pla.herobrine_vessels.entity;
 
-import com.pla.herobrine_vessels.HerobrineVessels;
-import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
 import com.pla.herobrine_vessels.clazz.NullWeapon;
 import com.pla.herobrine_vessels.world.RealmProgression;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -28,9 +24,6 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.PlayMessages;
 import org.jetbrains.annotations.NotNull;
 import java.util.Optional;
 import java.util.UUID;
@@ -64,18 +57,15 @@ public class PortalEntity extends Entity {
         this.setNoGravity(true);
     }
 
-    public PortalEntity(PlayMessages.SpawnEntity spawnEntity, Level level) {
-        this(HerobrineVesselsModEntities.PORTAL.get(), level);
-    }
 
     @Override
-    protected void defineSynchedData() {
-        this.entityData.define(LINKED_PORTAL_UUID, Optional.empty());
-        this.entityData.define(OWNER_UUID, Optional.empty());
-        this.entityData.define(PORTAL_GROUP_UUID, Optional.empty());
-        this.entityData.define(PORTAL_ORDER, -1);
-        this.entityData.define(STARTER_PORTAL, false);
-        this.entityData.define(REALM_EXIT, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(LINKED_PORTAL_UUID, Optional.empty());
+        builder.define(OWNER_UUID, Optional.empty());
+        builder.define(PORTAL_GROUP_UUID, Optional.empty());
+        builder.define(PORTAL_ORDER, -1);
+        builder.define(STARTER_PORTAL, false);
+        builder.define(REALM_EXIT, false);
     }
 
     @Override
@@ -260,7 +250,6 @@ public class PortalEntity extends Entity {
     }
 
 
-
     private Vec3 findExitPosition(Entity entity, double exitSide, double relativeY) {
         Vec3 normal = this.getNormal().scale(exitSide);
         double offset = Math.max(1.15D, entity.getBbWidth() * 0.5D + 0.75D);
@@ -427,8 +416,4 @@ public class PortalEntity extends Entity {
         tag.putBoolean("RealmExit", this.isRealmExit());
     }
 
-    @Override
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
 }

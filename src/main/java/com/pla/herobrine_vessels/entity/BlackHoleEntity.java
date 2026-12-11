@@ -4,7 +4,7 @@ import com.pla.herobrine_vessels.util.GodAbilities;
 import com.pla.annoyinglib.entity.ItemProjectile;
 import com.pla.herobrine_vessels.util.CapeCombat;
 import com.pla.herobrine_vessels.world.VesselsRealm;
-import net.minecraftforge.event.ForgeEventFactory;
+import net.neoforged.neoforge.event.EventHooks;
 
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModParticleTypes;
@@ -12,8 +12,6 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -35,7 +33,6 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
@@ -78,10 +75,10 @@ public class BlackHoleEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData() {
-        this.entityData.define(DATA_OWNER_ID, -1);
-        this.entityData.define(DATA_LIFETIME, DEFAULT_LIFETIME);
-        this.entityData.define(DATA_SIZE_MULTIPLIER, DEFAULT_SIZE_MULTIPLIER);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(DATA_OWNER_ID, -1);
+        builder.define(DATA_LIFETIME, DEFAULT_LIFETIME);
+        builder.define(DATA_SIZE_MULTIPLIER, DEFAULT_SIZE_MULTIPLIER);
     }
 
     public void setOwner(@Nullable LivingEntity owner) {
@@ -184,7 +181,7 @@ public class BlackHoleEntity extends Entity {
 
     private void pullTerrain(ServerLevel level) {
         LivingEntity owner = getOwnerLiving();
-        if (owner == null || !(owner instanceof Player) && !ForgeEventFactory.getMobGriefingEvent(level, owner)) return;
+        if (owner == null || !(owner instanceof Player) && !EventHooks.canEntityGrief(level, owner)) return;
         int radius = Math.min(12, Mth.ceil(getSuctionRadius()));
         for (int attempt = 0, lifted = 0; attempt < 20 && lifted < 3; attempt++) {
             BlockPos pos = blockPosition().offset(random.nextInt(radius * 2 + 1) - radius,
@@ -379,8 +376,4 @@ public class BlackHoleEntity extends Entity {
         return false;
     }
 
-    @Override
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
 }

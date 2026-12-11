@@ -1,5 +1,15 @@
 package com.pla.herobrine_vessels.world;
 
+import com.pla.annoyinglib.util.ItemStackData;
+
+import com.pla.annoyinglib.util.ProfileData;
+
+import net.minecraft.core.HolderLookup;
+
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import org.jetbrains.annotations.Nullable;
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.annoyinglib.init.AnnoyingLibModItems;
@@ -9,8 +19,8 @@ import com.pla.herobrine_vessels.config.HerobrineVesselsConfig;
 import com.pla.herobrine_vessels.entity.HerobrineGregEntity;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.herobrine_vessels.util.HerobrinePortalUtil;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.common.util.ITeleporter;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import com.pla.herobrine_vessels.entity.HerobrineEntity;
@@ -35,21 +45,19 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.EntityMountEvent;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.server.ServerLifecycleHooks;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityMountEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.*;
 
 /** Server-owned possession sessions. The cargo belongs to the vessel, never to its spectator. */
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
 public final class PlayerPossession extends SavedData {
     public static final String OWNER = "PossessedPlayerOwner";
     private static final String CARGO = "PossessedPlayerCargo";
@@ -69,7 +77,7 @@ public final class PlayerPossession extends SavedData {
         boolean finished, releaseRequested, freedByVictory;
         final List<ItemStack> inventory = new ArrayList<>();
 
-        CompoundTag save() {
+        CompoundTag save(HolderLookup.Provider registries) {
             CompoundTag tag = new CompoundTag();
             tag.putUUID("Player", player); tag.putUUID("Vessel", vessel);
             tag.putString("Dimension", dimension.location().toString());
@@ -80,12 +88,12 @@ public final class PlayerPossession extends SavedData {
             tag.putBoolean("XpStored", xpStored); tag.putInt("XpLevel", xpLevel);
             tag.putInt("XpTotal", xpTotal); tag.putFloat("XpProgress", xpProgress);
             ListTag items = new ListTag();
-            for (ItemStack stack : inventory) items.add(stack.save(new CompoundTag()));
+            for (ItemStack stack : inventory) items.add(stack.saveOptional(registries));
             tag.put("Inventory", items);
             return tag;
         }
 
-        static Session load(CompoundTag tag) {
+        static Session load(CompoundTag tag, HolderLookup.Provider registries) {
             Session session = new Session();
             session.player = tag.getUUID("Player"); session.vessel = tag.getUUID("Vessel");
             session.dimension = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(tag.getString("Dimension")));
@@ -97,28 +105,28 @@ public final class PlayerPossession extends SavedData {
             session.xpStored = tag.getBoolean("XpStored"); session.xpLevel = tag.getInt("XpLevel");
             session.xpTotal = tag.getInt("XpTotal"); session.xpProgress = tag.getFloat("XpProgress");
             ListTag items = tag.getList("Inventory", Tag.TAG_COMPOUND);
-            for (int i=0; i<41; i++) session.inventory.add(i<items.size() ? ItemStack.of(items.getCompound(i)) : ItemStack.EMPTY);
+            for (int i=0; i<41; i++) session.inventory.add(i<items.size() ? ItemStackData.parseSaved(registries, items.getCompound(i)) : ItemStack.EMPTY);
             return session;
         }
     }
 
     public static PlayerPossession get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(PlayerPossession::load, PlayerPossession::new, DATA_NAME);
+        return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(PlayerPossession::new, (tag, registries) -> PlayerPossession.load(tag, registries), null), DATA_NAME);
     }
 
-    public static PlayerPossession load(CompoundTag tag) {
+    public static PlayerPossession load(CompoundTag tag, HolderLookup.Provider registries) {
         PlayerPossession data = new PlayerPossession();
         ListTag entries = tag.getList("Sessions", Tag.TAG_COMPOUND);
         for (int i=0; i<entries.size(); i++) {
-            Session session = Session.load(entries.getCompound(i));
+            Session session = Session.load(entries.getCompound(i), registries);
             data.sessions.put(session.player, session);
         }
         return data;
     }
 
-    @Override public CompoundTag save(CompoundTag tag) {
+    @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag entries = new ListTag();
-        for (Session session : sessions.values()) entries.add(session.save());
+        for (Session session : sessions.values()) entries.add(session.save(registries));
         tag.put("Sessions", entries);
         return tag;
     }
@@ -167,9 +175,9 @@ public final class PlayerPossession extends SavedData {
         if (owner != null) clone.getPersistentData().putUUID("TrueHerobrineMaster", owner.getUUID());
         CompoundTag identity = new CompoundTag();
         identity.putString("Username",player.getGameProfile().getName());
-        identity.put("Profile",NbtUtils.writeGameProfile(new CompoundTag(),player.getGameProfile()));
+        identity.put("Profile",ProfileData.write(player.getGameProfile()));
         HerobrineTransformation.restoreIdentity(clone,identity);
-        clone.finalizeSpawn(level,level.getCurrentDifficultyAt(clone.blockPosition()),MobSpawnType.MOB_SUMMONED,null,null);
+        clone.finalizeSpawn(level,level.getCurrentDifficultyAt(clone.blockPosition()),MobSpawnType.MOB_SUMMONED,null);
         clone.setPersistenceRequired(); clone.setCanPickUpLoot(false);
         // Adding must succeed before the player loses any items.
         if (!level.addFreshEntity(clone)) return false;
@@ -183,13 +191,13 @@ public final class PlayerPossession extends SavedData {
         session.xpTotal=player.totalExperience; session.xpProgress=player.experienceProgress;
         session.mountAt=level.getGameTime()+HerobrineTransformation.DURATION_TICKS;
         for (int i=0; i<41; i++) session.inventory.add(player.getInventory().getItem(i).copy());
-        for (EquipmentSlot slot : EquipmentSlot.values()) {
+        for (EquipmentSlot slot : PLAYER_EQUIPMENT) {
             clone.setItemSlot(slot,session.inventory.get(inventorySlot(session,slot)));
             clone.setDropChance(slot,0);
         }
         PlayerPossession data=get(player.server);
         data.sessions.put(session.player,session); data.setDirty();
-        clone.getPersistentData().put(CARGO,session.save());
+        clone.getPersistentData().put(CARGO,session.save(clone.registryAccess()));
         player.getInventory().clearContent();
         player.inventoryMenu.broadcastChanges();
         player.containerMenu.broadcastChanges();
@@ -201,6 +209,11 @@ public final class PlayerPossession extends SavedData {
         return true;
     }
 
+    private static final EquipmentSlot[] PLAYER_EQUIPMENT = {
+            EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.FEET,
+            EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD
+    };
+
     private static int inventorySlot(Session session, EquipmentSlot slot) {
         return switch (slot) {
             case MAINHAND -> session.selected;
@@ -209,13 +222,14 @@ public final class PlayerPossession extends SavedData {
             case LEGS -> 37;
             case CHEST -> 38;
             case HEAD -> 39;
+            case BODY -> throw new IllegalArgumentException("Player vessels do not use animal body equipment");
         };
     }
 
     private static void snapshot(Session session, Mob clone) {
         session.dimension=clone.level().dimension(); session.position=clone.position();
-        for (EquipmentSlot slot : EquipmentSlot.values()) session.inventory.set(inventorySlot(session,slot),clone.getItemBySlot(slot).copy());
-        clone.getPersistentData().put(CARGO,session.save());
+        for (EquipmentSlot slot : PLAYER_EQUIPMENT) session.inventory.set(inventorySlot(session,slot),clone.getItemBySlot(slot).copy());
+        clone.getPersistentData().put(CARGO,session.save(clone.registryAccess()));
     }
 
     /** Called before low-clone legacy death replacement logic; actual player vessels have no NPC corpse. */
@@ -243,7 +257,7 @@ public final class PlayerPossession extends SavedData {
             item.setDefaultPickUpDelay(); level.addFreshEntity(item);
         }
         if (clone != null) {
-            for (EquipmentSlot slot : EquipmentSlot.values()) clone.setItemSlot(slot,ItemStack.EMPTY);
+            for (EquipmentSlot slot : PLAYER_EQUIPMENT) clone.setItemSlot(slot,ItemStack.EMPTY);
             clone.getPersistentData().remove(CARGO);
         }
         ServerPlayer player=server.getPlayerList().getPlayer(session.player);
@@ -271,7 +285,7 @@ public final class PlayerPossession extends SavedData {
         // Send the authoritative instances without removing/reapplying them on the server:
         // infinite durations, hidden icons, effect chains and attribute modifiers stay intact.
         for (var effect : player.getActiveEffects())
-            player.connection.send(new ClientboundUpdateMobEffectPacket(player.getId(), effect));
+            player.connection.send(new ClientboundUpdateMobEffectPacket(player.getId(), effect, false));
     }
 
     @SubscribeEvent public static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
@@ -335,7 +349,7 @@ public final class PlayerPossession extends SavedData {
         if (consumeTotem) totem.shrink(1);
         // Remove ownership before the outgoing vessel is discarded: no cargo drops or death event.
         sessions.remove(session.player); setDirty();
-        for (EquipmentSlot slot : EquipmentSlot.values()) clone.setItemSlot(slot, ItemStack.EMPTY);
+        for (EquipmentSlot slot : PLAYER_EQUIPMENT) clone.setItemSlot(slot, ItemStack.EMPTY);
         clone.getPersistentData().remove(CARGO);
         boolean sinking = clone.getPersistentData().getBoolean(HerobrinePortalUtil.NBT_SINKING);
         HerobrinePortalUtil.cancelSinkTransition(clone);
@@ -381,14 +395,7 @@ public final class PlayerPossession extends SavedData {
         CompoundTag originalTags = clone.getPersistentData().copy();
         HerobrineInvasion.detachMember(clone);
         HerobrinePortalUtil.cancelSinkTransition(clone);
-        Entity transferred = clone.changeDimension(realm, new ITeleporter() {
-            @Override public Entity placeEntity(Entity entity, ServerLevel currentWorld, ServerLevel destinationWorld,
-                    float yaw, java.util.function.Function<Boolean, Entity> repositionEntity) {
-                Entity moved = repositionEntity.apply(false);
-                if (moved != null) moved.moveTo(destination.x, destination.y, destination.z, yaw, 0);
-                return moved;
-            }
-        });
+        Entity transferred = clone.changeDimension(new DimensionTransition(realm, destination, Vec3.ZERO, clone.getYRot(), 0, DimensionTransition.DO_NOTHING));
         if (!(transferred instanceof Mob vessel)) {
             clone.getPersistentData().merge(originalTags);
             return false;
@@ -405,7 +412,7 @@ public final class PlayerPossession extends SavedData {
     }
 
     private static void send(ServerPlayer player,int id) {
-        HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player),new ClientboundPlayerPossession(id));
+        PacketDistributor.sendToPlayer(player, new ClientboundPlayerPossession(id));
     }
 
     private static void change(ServerPlayer player,Runnable action) {
@@ -413,8 +420,8 @@ public final class PlayerPossession extends SavedData {
         try { action.run(); } finally { CHANGING.remove(player.getUUID()); }
     }
 
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    @SubscribeEvent public static void tick(ServerTickEvent.Post event) {
+
         MinecraftServer server=ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         PlayerPossession data=get(server);
@@ -507,7 +514,7 @@ public final class PlayerPossession extends SavedData {
             // A stale vessel loaded after release must never drop a second copy of the cargo.
             // New vessels are added before the session is committed, and do not have cargo yet.
             if (!clone.getPersistentData().contains(CARGO)) return;
-            for (EquipmentSlot slot:EquipmentSlot.values()) clone.setItemSlot(slot,ItemStack.EMPTY);
+            for (EquipmentSlot slot:PLAYER_EQUIPMENT) clone.setItemSlot(slot,ItemStack.EMPTY);
             clone.getPersistentData().remove(CARGO);
             event.setCanceled(true);
             clone.discard();

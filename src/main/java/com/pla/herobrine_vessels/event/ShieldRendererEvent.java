@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.event;
 
+import net.minecraft.util.FastColor.ARGB32;
+
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -13,10 +15,10 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.world.item.*;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import org.jetbrains.annotations.NotNull;
 
 @EventBusSubscriber(value = Dist.CLIENT, modid = HerobrineVessels.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
@@ -45,8 +47,8 @@ public class ShieldRendererEvent extends BlockEntityWithoutLevelRenderer {
             renderMaterial = HerobrineVesselsModelPredicateProvider.LOCATION_ENDER_AEGIS;
         }
         VertexConsumer ivertexBuilder = renderMaterial.sprite().wrap(ItemRenderer.getFoilBufferDirect(buffer, shieldModel.renderType(renderMaterial.atlasLocation()), true, stack.hasFoil()));
-        this.shieldModel.handle().render(matrixStack, ivertexBuilder, combinedLight, combinedOverlay, 1.0F, 1.0F, 1.0F, 1.0F);
-        this.shieldModel.plate().render(matrixStack, ivertexBuilder, combinedLight, combinedOverlay, 1.0F, 1.0F, 1.0F, 1.0F);
+        this.shieldModel.handle().render(matrixStack, ivertexBuilder, combinedLight, combinedOverlay, ARGB32.color((int) (255 * (1.0F)), (int) (255 * (1.0F)), (int) (255 * (1.0F)), (int) (255 * (1.0F))));
+        this.shieldModel.plate().render(matrixStack, ivertexBuilder, combinedLight, combinedOverlay, ARGB32.color((int) (255 * (1.0F)), (int) (255 * (1.0F)), (int) (255 * (1.0F)), (int) (255 * (1.0F))));
         matrixStack.popPose();
     }
 }

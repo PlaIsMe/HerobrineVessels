@@ -1,5 +1,6 @@
 package com.pla.herobrine_vessels.client.model;
 
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.geom.ModelPart;
@@ -45,7 +46,7 @@ public final class VesselModelParts {
         }
 
         @Override public void compile(PoseStack.Pose pose, VertexConsumer out, int light, int overlay,
-                                       float red, float green, float blue, float alpha) {
+                                       int color) {
             Vector3f[] transformed = new Vector3f[8];
             for(int i=0;i<8;i++) transformed[i]=pose.pose().transformPosition(new Vector3f(points[i]));
             for(int side=0;side<6;side++) {
@@ -57,9 +58,7 @@ public final class VesselModelParts {
                 normal.normalize();
                 for(int i=0;i<4;i++) {
                     Vector3f p=transformed[ids[i]];
-                    out.vertex(p.x,p.y,p.z).color(red,green,blue,alpha)
-                            .uv((face[0]+(i==0||i==3?0:face[2]))/width,(face[1]+(i<2?face[3]:0))/height)
-                            .overlayCoords(overlay).uv2(light).normal(normal.x,normal.y,normal.z).endVertex();
+                    out.addVertex((float) (p.x), (float) (p.y), (float) (p.z)) .setColor(color).setUv((face[0]+(i==0||i==3?0:face[2]))/width,(face[1]+(i<2?face[3]:0))/height).setOverlay(overlay).setLight(light).setNormal(normal.x,normal.y,normal.z);
                 }
             }
         }

@@ -5,11 +5,13 @@ import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import com.pla.herobrine_vessels.clazz.FakePlayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class FakePlayerTextureUtils {
@@ -19,36 +21,34 @@ public final class FakePlayerTextureUtils {
     }
 
     public static SkinType getPlayerSkinType(GameProfile profile) {
-        if (profile == null || !profile.isComplete() && !profile.getProperties().containsKey("textures")) {
+        if (!isComplete(profile)) {
             return SkinType.DEFAULT;
         }
 
         UUID id = profile.getId();
-        SkinType cached = id == null ? null : SKIN_TYPE_CACHE.get(id);
-        if (cached != null && !profile.getProperties().containsKey("textures")) {
+        SkinType cached = SKIN_TYPE_CACHE.get(id);
+        if (cached != null) {
             return cached;
         }
 
-        Map<MinecraftProfileTexture.Type, MinecraftProfileTexture> textures =
-                Minecraft.getInstance().getSkinManager().getInsecureSkinInformation(profile);
-        MinecraftProfileTexture skin = textures.get(MinecraftProfileTexture.Type.SKIN);
-        SkinType type;
-        if (skin != null) {
-            type = "slim".equals(skin.getMetadata("model")) ? SkinType.SLIM : SkinType.DEFAULT;
-        } else {
-            type = id != null && "slim".equals(DefaultPlayerSkin.getSkinModelName(id)) ? SkinType.SLIM : SkinType.DEFAULT;
+        Optional<PlayerSkin> resolvedSkin = getResolvedSkin(profile);
+        if (resolvedSkin.isEmpty()) {
+            return SkinType.DEFAULT;
         }
-        if (id != null) SKIN_TYPE_CACHE.put(id, type);
+        SkinType type = resolvedSkin.get().model() == PlayerSkin.Model.SLIM
+                ? SkinType.SLIM
+                : SkinType.DEFAULT;
+        SKIN_TYPE_CACHE.put(id, type);
         return type;
     }
 
     public static ResourceLocation getPlayerSkin(FakePlayer entity) {
         return getTexture(entity, MinecraftProfileTexture.Type.SKIN).orElseGet(() -> {
             GameProfile profile = entity.getProfile();
-            if (profile != null && profile.isComplete()) {
-                return DefaultPlayerSkin.getDefaultSkin(profile.getId());
+            if (isComplete(profile)) {
+                return DefaultPlayerSkin.get(profile).texture();
             }
-            return DefaultPlayerSkin.getDefaultSkin();
+            return DefaultPlayerSkin.getDefaultTexture();
         });
     }
 
@@ -62,20 +62,35 @@ public final class FakePlayerTextureUtils {
         }
 
         GameProfile profile = entity.getProfile();
-        if (profile == null || !profile.isComplete() && !profile.getProperties().containsKey("textures") || profile.getName() == null) {
+        if (!isComplete(profile)) {
             return Optional.empty();
         }
 
-        Minecraft minecraft = Minecraft.getInstance();
-        MinecraftProfileTexture profileTexture =
-                minecraft.getSkinManager().getInsecureSkinInformation(profile).get(type);
-        if (profileTexture == null) {
+        PlayerSkin playerSkin = getResolvedSkin(profile).orElse(null);
+        if (playerSkin == null) {
+            // The lookup is asynchronous. Do not permanently cache the temporary default skin.
+            return Optional.empty();
+        }
+        ResourceLocation location = switch (type) {
+            case SKIN -> playerSkin.texture();
+            case CAPE -> playerSkin.capeTexture();
+            case ELYTRA -> playerSkin.elytraTexture();
+        };
+        if (location == null) {
             return Optional.empty();
         }
 
-        ResourceLocation location = minecraft.getSkinManager().registerTexture(profileTexture, type);
         entity.setTexture(type, location);
         return Optional.of(location);
+    }
+
+    private static Optional<PlayerSkin> getResolvedSkin(GameProfile profile) {
+        CompletableFuture<PlayerSkin> lookup = Minecraft.getInstance().getSkinManager().getOrLoad(profile);
+        return Optional.ofNullable(lookup.getNow(null));
+    }
+
+    private static boolean isComplete(GameProfile profile) {
+        return profile != null && profile.getId() != null && profile.getName() != null;
     }
 
     public enum SkinType {

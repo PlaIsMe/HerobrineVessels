@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.client.renderer;
 
+import net.minecraft.util.FastColor.ARGB32;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.pla.herobrine_vessels.client.model.VesselAnimationModel;
@@ -32,7 +34,7 @@ public final class VesselSpikeRenderer extends EntityRenderer<VesselSpikeEntity>
         pose.translate(0,-(1-fade)*2,0);
         VesselAnimationModel model=entity.pattern()==1?first:second;
         model.pose(age/20);
-        model.renderToBuffer(pose,buffers.getBuffer(RenderType.entityTranslucent(getTextureLocation(entity))),light,OverlayTexture.NO_OVERLAY,1,1,1,fade);
+        model.renderToBuffer(pose,buffers.getBuffer(RenderType.entityTranslucent(getTextureLocation(entity))),light,OverlayTexture.NO_OVERLAY, ARGB32.color((int) (255 * (fade)), (int) (255 * (1)), (int) (255 * (1)), (int) (255 * (1))));
         pose.popPose();
     }
 }

@@ -55,10 +55,10 @@ final class GodDeathRays extends RenderLayer<HerobrineEntity, ModelRig<Herobrine
 
     private static void ray(VertexConsumer out, Matrix4f pose, float length, float width,
                             int red, int green, int blue, int alpha) {
-        out.vertex(pose, 0, 0, 0).color(red, green, blue, alpha).endVertex();
-        out.vertex(pose, -width, length, 0).color(224, 0, 30, 0).endVertex();
-        out.vertex(pose, width, length, 0).color(224, 0, 30, 0).endVertex();
-        out.vertex(pose, 0, 0, 0).color(red, green, blue, alpha).endVertex();
+        out.addVertex(pose, 0, 0, 0).setColor(red, green, blue, alpha);
+        out.addVertex(pose, -width, length, 0).setColor(224, 0, 30, 0);
+        out.addVertex(pose, width, length, 0).setColor(224, 0, 30, 0);
+        out.addVertex(pose, 0, 0, 0).setColor(red, green, blue, alpha);
     }
 
     private abstract static class RayType extends RenderType {

@@ -20,12 +20,11 @@ import com.pla.annoyinglib.rig.RigCombatProfiles;
 import com.pla.annoyinglib.rig.RigCombatStyle;
 import com.pla.herobrine_vessels.util.GodExecution;
 import com.pla.annoyinglib.compat.SmartNpc;
-import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.network.ClientboundHerobrinePortalFx;
 import net.minecraft.network.chat.Component;
 import com.pla.annoyinglib.bossbar.StyledBossBar;
 import com.pla.herobrine_vessels.util.HerobrineBossBars;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 import com.pla.annoyinglib.rig.RigAnimationController;
 import com.pla.annoyinglib.rig.RigAnimationId;
 import com.pla.annoyinglib.util.TeamUtil;
@@ -41,13 +40,13 @@ import com.pla.herobrine_vessels.util.GodAbilities;
 import com.pla.herobrine_vessels.util.GodDeparture;
 import com.pla.herobrine_vessels.world.RealmCinematicShots;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -72,8 +71,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
 
 import java.util.Comparator;
 import java.util.HashMap;
@@ -151,14 +149,14 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
     }
 
     @Override protected void registerGoals() { /* Event choreography owns flight and targeting. */ }
-    @Override protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(PHASE, -1);
-        entityData.define(REALM_BOSS, false);
-        entityData.define(DISSOLVE, 0);
-        entityData.define(REWARD_ENTITY, -1);
-        entityData.define(SUSTAINED_ABILITY, -1);
-        entityData.define(SUSTAINED_CAST_START, -1L);
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(PHASE, -1);
+        builder.define(REALM_BOSS, false);
+        builder.define(DISSOLVE, 0);
+        builder.define(REWARD_ENTITY, -1);
+        builder.define(SUSTAINED_ABILITY, -1);
+        builder.define(SUSTAINED_CAST_START, -1L);
     }
 
     public boolean isSustainedCasting() { return entityData.get(SUSTAINED_ABILITY) >= 0; }
@@ -185,9 +183,9 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
 
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
-                                        SpawnGroupData group, CompoundTag tag) {
+                                        SpawnGroupData group) {
         if (reason == MobSpawnType.SPAWN_EGG || reason == MobSpawnType.DISPENSER) fightModeRequested = true;
-        return super.finalizeSpawn(level, difficulty, reason, group, tag);
+        return super.finalizeSpawn(level, difficulty, reason, group);
     }
 
     public void beginRealmBattle() {
@@ -277,6 +275,15 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
             if (player.serverLevel() != level || !level.players().contains(player)) eventBar.removePlayer(player);
     }
 
+    @Override public void checkDespawn() {
+        // Realm battles already reset through RealmProgression on Peaceful.
+        if (!realmBoss && level().getDifficulty() == Difficulty.PEACEFUL) {
+            discardEvent();
+            return;
+        }
+        super.checkDespawn();
+    }
+
     @Override public void tick() {
         if (level().isClientSide) realmBoss = entityData.get(REALM_BOSS);
         if (!realmBoss && !level().isClientSide && initialized && (!Float.isFinite(getHealth()) || getHealth() <= 0)) {
@@ -336,8 +343,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
         if (eliteSummonTicks > 0) { --eliteSummonTicks; setDeltaMovement(Vec3.ZERO); return; }
         eventAge++;
         if (eventAge == 10) {
-            HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.TRACKING_ENTITY.with(() -> this),
-                    new ClientboundHerobrinePortalFx(anchor.add(0, 0.02, 0)));
+            PacketDistributor.sendToPlayersTrackingEntity(this, new ClientboundHerobrinePortalFx(anchor.add(0, 0.02, 0)));
         }
         if (eventAge == 36) {
             // Start the arm swing as his body clears the portal, not while buried.
@@ -690,7 +696,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
                     : HerobrineVesselsModEntities.LOW_SHADOW_HEROBRINE_CLONE.get().create(level);
             if (clone == null) return false;
             clone.moveTo(victim.getX(), victim.getY(), victim.getZ(), victim.getYRot(), victim.getXRot());
-            clone.finalizeSpawn(level, level.getCurrentDifficultyAt(clone.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+            clone.finalizeSpawn(level, level.getCurrentDifficultyAt(clone.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
             for (EquipmentSlot slot : EquipmentSlot.values()) clone.setItemSlot(slot, victim.getItemBySlot(slot).copy());
             HerobrineSmartNpcCompat.copyPlayerNpcIdentity(victim, clone);
             if (owner != null) clone.getPersistentData().putUUID("TrueHerobrineMaster", owner.getUUID());
@@ -721,7 +727,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
             meteor.moveTo(from.x, from.y, from.z, 0, 0);
             meteor.setPosToAim(aim);
             meteor.getPersistentData().putUUID(GodAbilities.METEOR_OWNER, getUUID());
-            meteor.finalizeSpawn(level, level.getCurrentDifficultyAt(meteor.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+            meteor.finalizeSpawn(level, level.getCurrentDifficultyAt(meteor.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
             if (level.addFreshEntity(meteor)) trackCastEffect(meteor, 100);
             meteorsRemaining--;
         }
@@ -819,7 +825,7 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
         return !realmBoss || !acceptsFightDamage(source) || super.isInvulnerableTo(source);
     }
     @Override public void knockback(double strength, double x, double z) {}
-    @Override protected void dropAllDeathLoot(DamageSource source) {
+    @Override protected void dropAllDeathLoot(ServerLevel level, DamageSource source) {
         // The scripted cape reward is emitted after dissolution.
     }
     @Override public void die(DamageSource source) {

@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.client.renderer;
 
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -9,14 +11,13 @@ import com.pla.herobrine_vessels.entity.AvWarden;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.joml.Vector3f;
 
 /** Chest light during consumption only; departure uses the original digging animation. */
-@Mod.EventBusSubscriber(modid=HerobrineVessels.MOD_ID,value=Dist.CLIENT)
+@EventBusSubscriber(modid=HerobrineVessels.MOD_ID,value=Dist.CLIENT)
 public final class WardenConsumptionVfx {
     private WardenConsumptionVfx() {}
 
@@ -30,14 +31,14 @@ public final class WardenConsumptionVfx {
                 if(!(e instanceof AvWarden actor) || !actor.isConsuming() || !actor.isAlive() || actor.isInvisible()
                         || actor.distanceToSqr(event.getCamera().getPosition())>128*128
                         || !event.getFrustum().isVisible(actor.getBoundingBox().inflate(3))) continue;
-                float age=actor.consumptionAge(event.getPartialTick());
+                float age=actor.consumptionAge(event.getPartialTick().getGameTimeDeltaPartialTick(false));
                 if(age<103 || age>=AvWarden.CONSUMPTION_DIG_START) continue;
                 if(!(mc.getEntityRenderDispatcher().getRenderer(actor) instanceof AvWardenRenderer renderer)) continue;
                 ModelAvWarden model=renderer.getModel();
-                model.setupAnim(actor,0,0,actor.tickCount+event.getPartialTick(),0,0);
+                model.setupAnim(actor,0,0,actor.tickCount+event.getPartialTick().getGameTimeDeltaPartialTick(false),0,0);
                 var pose=pass.pose;
                 pose.pushPose();
-                Vec3 offset=actor.getPosition(event.getPartialTick()).subtract(event.getCamera().getPosition());
+                Vec3 offset=actor.getPosition(event.getPartialTick().getGameTimeDeltaPartialTick(false)).subtract(event.getCamera().getPosition());
                 pose.translate(offset.x,offset.y,offset.z);
                 core(actor,model,age,pose,buffers.getBuffer(WardenGlow.LIGHT));
                 buffers.endBatch(WardenGlow.LIGHT);

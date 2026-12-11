@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.client.layer;
 
+import net.minecraft.util.FastColor.ARGB32;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.pla.herobrine_vessels.client.model.ModelAvWarden;
@@ -31,6 +33,6 @@ public class AvWardenEmissiveLayer extends RenderLayer<AvWarden, ModelAvWarden> 
         if (alpha <= 0.0F) return;
         VertexConsumer consumer = buffer.getBuffer(RenderType.entityTranslucentEmissive(this.texture));
         if (this.tendrilsOnly) this.getParentModel().renderTendrils(poseStack, consumer, packedLight, OverlayTexture.NO_OVERLAY, alpha);
-        else this.getParentModel().renderToBuffer(poseStack, consumer, packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, alpha);
+        else this.getParentModel().renderToBuffer(poseStack, consumer, packedLight, OverlayTexture.NO_OVERLAY, ARGB32.color((int) (255 * (alpha)), (int) (255 * (1.0F)), (int) (255 * (1.0F)), (int) (255 * (1.0F))));
     }
 }

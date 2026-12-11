@@ -1,5 +1,11 @@
 package com.pla.herobrine_vessels.world;
 
+import net.minecraft.world.entity.LivingEntity;
+
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.annoyinglib.rig.armor.ObsidianArmorController;
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.entity.LowHerobrineCloneEntity;
@@ -9,14 +15,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 
 /** One equipment roll per newly-created realm/God support clone. No new entity IDs needed. */
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
 public final class ArmoredLowClones {
     private static final String VARIANT = "GodArmoredLowClone", ROLLED = "GodArmorRolled", BURST = "GodArmorDeathTicks", DONE = "GodArmorDeathDone";
     public static boolean variant(Mob mob) { return mob.getPersistentData().getBoolean(VARIANT) && !PlayerPossession.isVessel(mob); }
@@ -46,8 +50,9 @@ public final class ArmoredLowClones {
         ObsidianArmorController.activateArmoredHerobrine(mob);
         return true;
     }
-    @SubscribeEvent(priority = EventPriority.LOWEST) public static void tick(LivingEvent.LivingTickEvent event) {
-        if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)
+    @SubscribeEvent(priority = EventPriority.LOWEST) public static void tick(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof LivingEntity livingEntity)) return;
+        if (!(livingEntity instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)
                 || !mob.getPersistentData().contains(BURST)) return;
         if (mob.getPersistentData().getBoolean("GodArmorRestartBurst")) {
             mob.getPersistentData().remove("GodArmorRestartBurst");

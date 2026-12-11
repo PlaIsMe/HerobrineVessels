@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.client.engine;
 
+import net.minecraft.util.FastColor.ARGB32;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.pla.herobrine_vessels.accessors.ModelPartAccess;
@@ -117,6 +119,6 @@ public class ModelPartProxy
     public void render(PoseStack ps, VertexConsumer vertices, int packedLightIn, int packedOverlayIn, float red, float green, float blue, float alpha)
     {
         apply();
-        part.render(ps, vertices, packedLightIn, packedOverlayIn, red, green, blue, alpha);
+        part.render(ps, vertices, packedLightIn, packedOverlayIn, ARGB32.color((int) (255 * (alpha)), (int) (255 * (red)), (int) (255 * (green)), (int) (255 * (blue))));
     }
 }

@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.client.renderer;
 
+import net.minecraft.util.FastColor.ARGB32;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -35,7 +37,7 @@ public final class VacuumSliceRenderer extends EntityRenderer<VacuumSliceEntity>
         float pulse = 1.0F + Mth.sin((entity.tickCount + partialTick) * 0.65F) * 0.025F;
         poseStack.scale(pulse, pulse, pulse);
         VertexConsumer consumer = bufferSource.getBuffer(RENDER_TYPE);
-        this.model.renderToBuffer(poseStack,consumer,LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,1.0F,1.0F,1.0F,entity.getRenderAlpha(partialTick));
+        this.model.renderToBuffer(poseStack,consumer,LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY, ARGB32.color((int) (255 * (entity.getRenderAlpha(partialTick))), (int) (255 * (1.0F)), (int) (255 * (1.0F)), (int) (255 * (1.0F))));
         poseStack.popPose();
         super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
     }

@@ -5,7 +5,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,8 +17,8 @@ public final class LowHerobrineCloneWeapons {
         List<Item> weapons = new ArrayList<>();
         for (String itemId : HerobrineVesselsConfig.LOW_HEROBRINE_CLONE_WEAPONS.get()) {
             ResourceLocation id = ResourceLocation.tryParse(itemId);
-            if (id == null || !ForgeRegistries.ITEMS.containsKey(id)) continue;
-            Item item = ForgeRegistries.ITEMS.getValue(id);
+            if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) continue;
+            Item item = BuiltInRegistries.ITEM.get(id);
             if (item != null && item != Items.AIR) weapons.add(item);
         }
         if (weapons.isEmpty()) return random.nextBoolean() ? Items.DIAMOND_SWORD : Items.DIAMOND_AXE;

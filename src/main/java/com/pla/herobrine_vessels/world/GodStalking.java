@@ -1,5 +1,11 @@
 package com.pla.herobrine_vessels.world;
 
+import net.minecraft.core.HolderLookup;
+
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.config.HerobrineVesselsConfig;
 import com.pla.herobrine_vessels.entity.HerobrineWatcherEntity;
@@ -15,15 +21,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.server.ServerLifecycleHooks;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import java.util.Collection;
 import java.util.List;
 
 /** Random, bounded sightings independent of AnnoyingLib/vanilla difficulty. */
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
 public final class GodStalking extends SavedData {
     private static final String MESSAGE = "commands.herobrine_vessels.stalk.";
     private long nextCheck = -1;
@@ -31,16 +35,15 @@ public final class GodStalking extends SavedData {
     public static GodStalking load(CompoundTag tag) {
         GodStalking data = new GodStalking(); data.nextCheck = tag.getLong("NextCheck"); return data;
     }
-    @Override public CompoundTag save(CompoundTag tag) { tag.putLong("NextCheck", nextCheck); return tag; }
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event) {
+    @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) { tag.putLong("NextCheck", nextCheck); return tag; }
+    @SubscribeEvent public static void tick(ServerTickEvent.Post event) {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (event.phase != TickEvent.Phase.END || server == null || server.getTickCount() % 20 != 0) return;
+        if (server == null || server.getTickCount() % 20 != 0) return;
         get(server).update(server);
     }
 
     private static GodStalking get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(GodStalking::load, GodStalking::new,
-                "herobrine_god_stalking");
+        return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(GodStalking::new, (tag, registries) -> GodStalking.load(tag), null), "herobrine_god_stalking");
     }
 
     public static int trigger(CommandSourceStack source, Collection<? extends Entity> targets) {

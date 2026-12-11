@@ -30,7 +30,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.UUID;
 
@@ -88,7 +88,9 @@ public final class HerobrineWorldEvents {
     }
 
     private static HerobrineEntity spawnGod(ServerLevel level, UUID id, HerobrineInvasionArrival.Landing site, boolean shrine) {
-        if (!level.hasChunkAt(BlockPos.containing(site.center())) || RealmProgression.get(level.getServer()).isDefeated()) return null;
+        if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL
+                || !level.hasChunkAt(BlockPos.containing(site.center()))
+                || RealmProgression.get(level.getServer()).isDefeated()) return null;
         HerobrineEntity god = HerobrineVesselsModEntities.HEROBRINE.get().create(level);
         if (god == null) return null;
         god.setUUID(id);
@@ -119,8 +121,7 @@ public final class HerobrineWorldEvents {
             StringTag viewer = StringTag.valueOf(player.getStringUUID());
             if (player.distanceToSqr(center) > radius * radius && !viewers.contains(viewer)) continue;
             if (!viewers.contains(viewer)) viewers.add(viewer);
-            HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player),
-                    new ClientboundInvasionCountdown(level.dimension().location(), event.id(), deadline, god));
+            PacketDistributor.sendToPlayer(player, new ClientboundInvasionCountdown(level.dimension().location(), event.id(), deadline, god));
         }
         event.data().put("Viewers", viewers);
     }
@@ -176,7 +177,7 @@ public final class HerobrineWorldEvents {
                 greg.setUUID(event.id());
                 Vec3 buried = formation.greg().add(0, -2, 0);
                 greg.moveTo(buried.x, buried.y, buried.z, landing.yaw(), 0);
-                greg.finalizeSpawn(level, level.getCurrentDifficultyAt(greg.blockPosition()), MobSpawnType.COMMAND, null, null);
+                greg.finalizeSpawn(level, level.getCurrentDifficultyAt(greg.blockPosition()), MobSpawnType.COMMAND, null);
                 if (greg.isRemoved() || !level.addFreshEntity(greg)) { cancelled(level, event); return; }
             } else greg = (HerobrineGregEntity) level.getEntity(event.id());
             var names = event.data().getList("Companions", Tag.TAG_STRING).stream().map(Tag::getAsString)
@@ -212,7 +213,8 @@ public final class HerobrineWorldEvents {
 
     private static final class Arrive implements WorldEventQueue.Handler {
         @Override public boolean pre(ServerLevel level, WorldEventQueue.Entry event, long remaining) {
-            if (RealmProgression.get(level.getServer()).isDefeated()) return false;
+            if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL
+                    || RealmProgression.get(level.getServer()).isDefeated()) return false;
             var data = event.data();
             Vec3 center = site(data).center();
             boolean shrine = data.getBoolean("Shrine");

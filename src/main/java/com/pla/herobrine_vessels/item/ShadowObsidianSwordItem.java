@@ -1,5 +1,13 @@
 package com.pla.herobrine_vessels.item;
 
+import net.minecraft.world.item.Item;
+
+import com.pla.annoyinglib.item.LegacySwordItem;
+
+import com.pla.annoyinglib.item.LegacyTier;
+
+import com.pla.annoyinglib.util.ItemStackData;
+
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
 
 import com.pla.herobrine_vessels.clazz.HerobrineObsidianBlock;
@@ -19,8 +27,6 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
@@ -31,7 +37,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-public class ShadowObsidianSwordItem extends SwordItem implements RigCombatProfileProvider {
+public class ShadowObsidianSwordItem extends LegacySwordItem implements RigCombatProfileProvider {
     public static final int VANILLA_ULT_COOLDOWN_TICKS = 20 * 30;
     public static final int VANILLA_PROJECTILE_COOLDOWN_TICKS = 20 * 10;
     public static final int VANILLA_STRAIGHT_FORM_TICKS = 20;
@@ -39,7 +45,7 @@ public class ShadowObsidianSwordItem extends SwordItem implements RigCombatProfi
     private static final String STRAIGHT_FORM_UNTIL_TAG = "ShadowObsidianSwordStraightFormUntil";
 
     public ShadowObsidianSwordItem() {
-        super(new Tier() {
+        super(new LegacyTier() {
             public int getUses() {
                 return 3000;
             }
@@ -67,7 +73,7 @@ public class ShadowObsidianSwordItem extends SwordItem implements RigCombatProfi
     }
 
     public static boolean isStraightForm(ItemStack stack) {
-        return stack.hasTag() && stack.getTag() != null && stack.getTag().getBoolean(STRAIGHT_FORM_TAG);
+        return ItemStackData.hasData(stack) && ItemStackData.read(stack).getBoolean(STRAIGHT_FORM_TAG);
     }
 
     @Override
@@ -112,17 +118,17 @@ public class ShadowObsidianSwordItem extends SwordItem implements RigCombatProfi
     }
 
     private static void setStraightFormForTicks(ItemStack stack, Level level, int ticks) {
-        stack.getOrCreateTag().putBoolean(STRAIGHT_FORM_TAG, true);
-        stack.getOrCreateTag().putLong(STRAIGHT_FORM_UNTIL_TAG, level.getGameTime() + Math.max(1, ticks));
+        ItemStackData.update(stack, data -> data.putBoolean(STRAIGHT_FORM_TAG, true));
+        ItemStackData.update(stack, data -> data.putLong(STRAIGHT_FORM_UNTIL_TAG, level.getGameTime() + Math.max(1, ticks)));
     }
 
     @Override
     public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull net.minecraft.world.entity.Entity entity, int slot, boolean selected) {
         super.inventoryTick(stack, level, entity, slot, selected);
-        if (!stack.hasTag() || stack.getTag() == null || !stack.getTag().getBoolean(STRAIGHT_FORM_TAG)) return;
-        if (level.getGameTime() < stack.getTag().getLong(STRAIGHT_FORM_UNTIL_TAG)) return;
-        stack.getTag().remove(STRAIGHT_FORM_TAG);
-        stack.getTag().remove(STRAIGHT_FORM_UNTIL_TAG);
+        if (!ItemStackData.hasData(stack) || !ItemStackData.read(stack).getBoolean(STRAIGHT_FORM_TAG)) return;
+        if (level.getGameTime() < ItemStackData.read(stack).getLong(STRAIGHT_FORM_UNTIL_TAG)) return;
+        ItemStackData.update(stack, data -> data.remove(STRAIGHT_FORM_TAG));
+        ItemStackData.update(stack, data -> data.remove(STRAIGHT_FORM_UNTIL_TAG));
     }
 
     public static boolean activateVanillaSpecial(Player player) {
@@ -154,7 +160,7 @@ public class ShadowObsidianSwordItem extends SwordItem implements RigCombatProfi
     }
 
     @Override
-    public void appendHoverText(@NotNull ItemStack itemstack, Level level, @NotNull List<Component> list, @NotNull TooltipFlag tooltipflag) {
+    public void appendHoverText(@NotNull ItemStack itemstack, Item.TooltipContext level, @NotNull List<Component> list, @NotNull TooltipFlag tooltipflag) {
         super.appendHoverText(itemstack, level, list, tooltipflag);
         list.add(Component.translatable("tooltip.herobrine_vessels.shadow_obsidian_sword"));
     }

@@ -45,7 +45,7 @@ public abstract class HerobrineCinematicFocusMixin {
         Minecraft client = Minecraft.getInstance();
         if (trackedSubject instanceof HerobrineEntity god
                 && god.getUUID().equals(request.subjectUuid()) && god.phase() >= 0) {
-            Vec3 focus = god.getPosition(client.getFrameTime()).add(0, 1.1, 0);
+            Vec3 focus = god.getPosition(client.getTimer().getGameTimeDeltaPartialTick(false)).add(0, 1.1, 0);
             // Frame the portal while he is underground, then follow him into the air.
             return new Vec3(focus.x, Math.max(request.focus().y, focus.y), focus.z);
         }

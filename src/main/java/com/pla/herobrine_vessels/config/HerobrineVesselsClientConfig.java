@@ -1,26 +1,26 @@
 package com.pla.herobrine_vessels.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** Per-viewer camera preferences. These never disable encounters, speech or animation. */
 public final class HerobrineVesselsClientConfig {
-    public static final ForgeConfigSpec SPEC;
-    public static final ForgeConfigSpec.BooleanValue HEROBRINE_GOD_ARRIVE;
-    public static final ForgeConfigSpec.BooleanValue HEROBRINE_GOD_LEAVE;
-    public static final ForgeConfigSpec.BooleanValue HEROBRINE_GOD_DEATH;
-    public static final ForgeConfigSpec.BooleanValue PLAYER_BEING_POSSESSED;
-    public static final ForgeConfigSpec.BooleanValue HEROBRINE_RITUAL;
-    public static final ForgeConfigSpec.BooleanValue HEROBRINE_INVASION;
-    public static final ForgeConfigSpec.BooleanValue HEROBRINE_INVASION_LEAVE;
-    public static final ForgeConfigSpec.BooleanValue VESSEL_RETURN;
-    public static final ForgeConfigSpec.BooleanValue VESSELS_REALM_ARRIVE;
-    public static final ForgeConfigSpec.BooleanValue TRANSPORTER_TELEPORT;
-    public static final ForgeConfigSpec.BooleanValue ELITE_HEROBRINE_SECOND_FORM;
+    public static final ModConfigSpec SPEC;
+    public static final ModConfigSpec.BooleanValue HEROBRINE_GOD_ARRIVE;
+    public static final ModConfigSpec.BooleanValue HEROBRINE_GOD_LEAVE;
+    public static final ModConfigSpec.BooleanValue HEROBRINE_GOD_DEATH;
+    public static final ModConfigSpec.BooleanValue PLAYER_BEING_POSSESSED;
+    public static final ModConfigSpec.BooleanValue HEROBRINE_RITUAL;
+    public static final ModConfigSpec.BooleanValue HEROBRINE_INVASION;
+    public static final ModConfigSpec.BooleanValue HEROBRINE_INVASION_LEAVE;
+    public static final ModConfigSpec.BooleanValue VESSEL_RETURN;
+    public static final ModConfigSpec.BooleanValue VESSELS_REALM_ARRIVE;
+    public static final ModConfigSpec.BooleanValue TRANSPORTER_TELEPORT;
+    public static final ModConfigSpec.BooleanValue ELITE_HEROBRINE_SECOND_FORM;
 
-    public static final ForgeConfigSpec.BooleanValue HEROBRINE_WARDEN_EAT;
+    public static final ModConfigSpec.BooleanValue HEROBRINE_WARDEN_EAT;
 
     static {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         builder.comment("Automatic cinematic camera entry, per player. True = enter automatically; false = keep normal control.",
                 "External scenes remain available through the refocus hint/key (default V) while the scene is running.",
                 "Events, voices, captions and animations continue. Possession, vessel return, realm arrival and self-teleport do not support refocus.",

@@ -41,10 +41,10 @@ public class DragonThunderRenderer extends EntityRenderer<DragonThunderEntity> {
                 Vec3 side = across, depth = along.cross(side).normalize();
                 var matrix = pose.last().pose();
                 var out = buffers.getBuffer(DragonThunderRenderType.BOLT);
-                DragonThunderGeometry.emit((x, y, z, r, g, b, a) -> out.vertex(matrix,
+                DragonThunderGeometry.emit((x, y, z, r, g, b, a) -> out.addVertex(matrix,
                         (float) (side.x * x + along.x * y + depth.x * z),
                         (float) (side.y * x + along.y * y + depth.y * z),
-                        (float) (side.z * x + along.z * y + depth.z * z)).color(r, g, b, a).endVertex(), length, age, thunder.getId());
+                        (float) (side.z * x + along.z * y + depth.z * z)).setColor(r, g, b, a), length, age, thunder.getId());
             }
         }
         pose.popPose();

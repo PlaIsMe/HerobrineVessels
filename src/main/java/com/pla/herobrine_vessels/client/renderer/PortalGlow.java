@@ -17,7 +17,7 @@ public final class PortalGlow extends RenderType {
             VertexFormat.Mode.QUADS, 256, false, true, CompositeState.builder()
                     .setShaderState(new ShaderStateShard(() -> PhaseVfxShaders.portal))
                     .setTextureState(new TextureStateShard(TEXTURE, false, false))
-                    .setTransparencyState(ADDITIVE_TRANSPARENCY).setCullState(NO_CULL)
+                    .setTransparencyState(PhaseVfxShaders.PREMULTIPLIED_ADDITIVE).setCullState(NO_CULL)
                     .setLightmapState(LIGHTMAP).setOverlayState(OVERLAY)
                     .setDepthTestState(LEQUAL_DEPTH_TEST).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
 
@@ -82,7 +82,6 @@ public final class PortalGlow extends RenderType {
         pose.popPose();
     }
     private static void vertex(VertexConsumer out,PoseStack pose,float x,float y,float u,float v,float r,float g,float b,float alpha) {
-        out.vertex(pose.last().pose(),x,y,0).color(r,g,b,alpha).uv(u,v)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0).normal(pose.last().normal(),0,0,1).endVertex();
+        out.addVertex(pose.last().pose(),x,y,0).setColor(r,g,b,alpha).setUv(u,v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(pose.last(),0,0,1);
     }
 }

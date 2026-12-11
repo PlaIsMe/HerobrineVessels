@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.world;
 
+import com.pla.annoyinglib.util.ItemStackData;
+
 import com.pla.annoyinglib.network.ClientboundCinematicCamera;
 import com.pla.annoyinglib.world.WorldEventQueue;
 import com.pla.herobrine_vessels.HerobrineVessels;
@@ -22,7 +24,7 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.UUID;
 
@@ -44,7 +46,7 @@ public final class ShrineRitual implements WorldEventQueue.Handler {
         data.putLong("Top", top.asLong());
         data.putUUID("Player", player.getUUID());
         data.putBoolean("Offhand", hand == InteractionHand.OFF_HAND);
-        data.put("Tool", player.getItemInHand(hand).save(new CompoundTag()));
+        data.put("Tool", player.getItemInHand(hand).saveOptional(player.registryAccess()));
         if (offering != null) data.putUUID("Offering", offering.getUUID());
         Vec3 focus = Vec3.atBottomCenterOf(top.above()).add(0, 1.1, 0);
         float playerSide = (float) Math.toDegrees(Math.atan2(-(player.getX() - focus.x), player.getZ() - focus.z));
@@ -103,7 +105,7 @@ public final class ShrineRitual implements WorldEventQueue.Handler {
         InteractionHand hand = data.getBoolean("Offhand") ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         ItemStack tool = player.getItemInHand(hand);
         ItemEntity offering = resurrection && level.getEntity(data.getUUID("Offering")) instanceof ItemEntity item ? item : null;
-        if (!ItemStack.matches(tool, ItemStack.of(data.getCompound("Tool"))) || !RealmProgression.validShrine(level, top)
+        if (!ItemStack.matches(tool, ItemStackData.parseSaved(level.registryAccess(), data.getCompound("Tool"))) || !RealmProgression.validShrine(level, top)
                 || !level.mayInteract(player, top) || !level.mayInteract(player, top.above())
                 || !player.mayUseItemAt(top.above(), Direction.UP, tool)
                 || resurrection && (offering == null || !RealmProgression.isShrineOffering(offering, top))) {
@@ -145,7 +147,7 @@ public final class ShrineRitual implements WorldEventQueue.Handler {
                 data.getFloat("CameraYaw"), ticks, 0, true);
         for (Tag viewer : data.getList("Viewers", Tag.TAG_INT_ARRAY)) {
             ServerPlayer player = level.getServer().getPlayerList().getPlayer(NbtUtils.loadUUID(viewer));
-            if (player != null) HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.PLAYER.with(() -> player), new ClientboundShrineCinematic(shot));
+            if (player != null) PacketDistributor.sendToPlayer(player, new ClientboundShrineCinematic(shot));
         }
     }
 }

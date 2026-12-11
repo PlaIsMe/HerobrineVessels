@@ -1,5 +1,11 @@
 package com.pla.herobrine_vessels.item;
 
+import net.minecraft.world.item.Item;
+
+import com.pla.annoyinglib.item.LegacyArmorMaterial;
+
+import com.pla.annoyinglib.item.LegacyArmorItem;
+
 import com.pla.herobrine_vessels.client.model.ModelHerobrineObsidianDiamondChestplate;
 import com.pla.herobrine_vessels.client.model.ModelHerobrineObsidianDiamondChestplateArmor;
 import net.minecraft.client.Minecraft;
@@ -15,12 +21,11 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -28,7 +33,7 @@ import java.util.function.Consumer;
 
 import static com.pla.annoyinglib.util.ArmorUtil.dropArmorSlot;
 
-public abstract class HerobrineObsidianDiamondArmorChestplateItem extends ArmorItem {
+public abstract class HerobrineObsidianDiamondArmorChestplateItem extends LegacyArmorItem {
     private static final int CHARGE_METER_STEPS = 10;
     private static final int CHARGE_COLOR = 0xB05CFF;
     private static final int CHARGE_DIM_COLOR = 0x352243;
@@ -36,7 +41,7 @@ public abstract class HerobrineObsidianDiamondArmorChestplateItem extends ArmorI
     private static final int CHARGE_FULL_COLOR = 0xD37CFF;
 
     public HerobrineObsidianDiamondArmorChestplateItem(ArmorItem.Type type, Properties properties) {
-        super(new ArmorMaterial() {
+        super(new LegacyArmorMaterial() {
             @Override
             public int getDurabilityForType(Type pType) {
                 return switch (pType) {
@@ -44,6 +49,7 @@ public abstract class HerobrineObsidianDiamondArmorChestplateItem extends ArmorI
                     case LEGGINGS -> 15 * 25;
                     case CHESTPLATE -> 600;
                     case HELMET -> 11 * 25;
+                    case BODY -> 0;
                 };
             }
 
@@ -54,11 +60,12 @@ public abstract class HerobrineObsidianDiamondArmorChestplateItem extends ArmorI
                     case LEGGINGS -> 0;
                     case CHESTPLATE -> 24;
                     case HELMET -> 0;
+                    case BODY -> 0;
                 };
             }
 
             public int getEnchantmentValue() { return 0; }
-            public SoundEvent getEquipSound() { return SoundEvents.ARMOR_EQUIP_GENERIC; }
+            public SoundEvent getEquipSound() { return SoundEvents.ARMOR_EQUIP_GENERIC.value(); }
             public Ingredient getRepairIngredient() { return Ingredient.of(); }
             public String getName() { return "herobrine_obsidian_diamond_armor"; }
             public float getToughness() { return 2.0F; }
@@ -114,8 +121,9 @@ public abstract class HerobrineObsidianDiamondArmorChestplateItem extends ArmorI
         }
 
         @Override
-        public void onInventoryTick(ItemStack stack, Level level, Player player, int slotIndex, int selectedIndex) {
-            super.onInventoryTick(stack, level, player, slotIndex, selectedIndex);
+        public void inventoryTick(ItemStack stack, Level level, Entity holder, int slotIndex, boolean selected) {
+        super.inventoryTick(stack, level, holder, slotIndex, selected);
+        if (!(holder instanceof Player player)) return;
             if (player.getItemBySlot(EquipmentSlot.CHEST) == stack) {
                 dropArmorSlot(player, EquipmentSlot.FEET, "Herobrine Obsidian Diamond Chestplate");
                 dropArmorSlot(player, EquipmentSlot.LEGS, "Herobrine Obsidian Diamond Chestplate");
@@ -123,7 +131,7 @@ public abstract class HerobrineObsidianDiamondArmorChestplateItem extends ArmorI
         }
 
         @Override
-        public void appendHoverText(@NotNull ItemStack stack, Level level, @NotNull List<Component> tooltip, @NotNull TooltipFlag flag) {
+        public void appendHoverText(@NotNull ItemStack stack, Item.TooltipContext level, @NotNull List<Component> tooltip, @NotNull TooltipFlag flag) {
             super.appendHoverText(stack, level, tooltip, flag);
             tooltip.add(Component.translatable("tooltip.herobrine_vessels.herobrine_obsidian_chestplate"));
             appendChargeTooltip(stack, tooltip);

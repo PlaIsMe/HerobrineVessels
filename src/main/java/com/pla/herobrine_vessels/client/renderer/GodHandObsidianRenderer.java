@@ -81,9 +81,7 @@ public final class GodHandObsidianRenderer extends EntityRenderer<GodHandObsidia
     }
     private static void tileVertex(VertexConsumer vertex, PoseStack pose, TextureAtlasSprite sprite,
             float x, float y, float z, float u, float v, float nx, float ny, float nz, int light) {
-        vertex.vertex(pose.last().pose(),x,y,z).color(255,255,255,255)
-                .uv(sprite.getU(u),sprite.getV(v)).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
-                .normal(pose.last().normal(),nx,ny,nz).endVertex();
+        vertex.addVertex(pose.last().pose(),x,y,z).setColor(255,255,255,255).setUv(sprite.getU(u),sprite.getV(v)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose.last(),nx,ny,nz);
     }
 
 }

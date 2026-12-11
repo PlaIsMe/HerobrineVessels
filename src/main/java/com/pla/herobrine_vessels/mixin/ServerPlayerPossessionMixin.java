@@ -16,7 +16,7 @@ public abstract class ServerPlayerPossessionMixin {
     // starts vanilla death handling after that return, before the kill packet.
     @Inject(method = "die", cancellable = true, require = 1,
             slice = @Slice(from = @At(value = "INVOKE", remap = false,
-                    target = "Lnet/minecraftforge/common/ForgeHooks;onLivingDeath(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;)Z")),
+                    target = "Lnet/minecraftforge/common/CommonHooks;onLivingDeath(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;)Z")),
             at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/GameRules;RULE_SHOWDEATHMESSAGES:Lnet/minecraft/world/level/GameRules$Key;"))
     private void possessOnLethalHit(DamageSource source, CallbackInfo ci) {
         if (PlayerPossession.tryReplaceDeath((ServerPlayer) (Object) this, source)) ci.cancel();

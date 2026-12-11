@@ -2,15 +2,23 @@ package com.pla.herobrine_vessels.network;
 
 import com.pla.herobrine_vessels.client.gui.HerobrineInvasionCountdown;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 import java.util.UUID;
-import java.util.function.Supplier;
 
 /** Positive deadline: countdown. Zero: hide. Negative: cancel this Greg's cinematic too. */
-public record ClientboundInvasionCountdown(ResourceLocation dimension, UUID greg, long opensAt, boolean god) {
+public record ClientboundInvasionCountdown(ResourceLocation dimension, UUID greg, long opensAt, boolean god) implements CustomPacketPayload {
+
+    public static final Type<ClientboundInvasionCountdown> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("herobrine_vessels", "clientbound_invasion_countdown"));
+    public static final StreamCodec<FriendlyByteBuf, ClientboundInvasionCountdown> STREAM_CODEC = StreamCodec.ofMember(ClientboundInvasionCountdown::encode, ClientboundInvasionCountdown::decode);
+
+    @Override
+    public Type<ClientboundInvasionCountdown> type() {
+        return TYPE;
+    }
+
     public ClientboundInvasionCountdown(ResourceLocation dimension, UUID greg, long opensAt) {
         this(dimension, greg, opensAt, false);
     }
@@ -21,8 +29,7 @@ public record ClientboundInvasionCountdown(ResourceLocation dimension, UUID greg
     public static ClientboundInvasionCountdown decode(FriendlyByteBuf buffer) {
         return new ClientboundInvasionCountdown(buffer.readResourceLocation(), buffer.readUUID(), buffer.readLong(), buffer.readBoolean());
     }
-    public static void handle(ClientboundInvasionCountdown message, Supplier<NetworkEvent.Context> supplier) {
-        supplier.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> HerobrineInvasionCountdown.receive(message)));
-        supplier.get().setPacketHandled(true);
+    public static void handle(ClientboundInvasionCountdown message, IPayloadContext supplier) {
+        supplier.enqueueWork(() -> HerobrineInvasionCountdown.receive(message));
     }
 }

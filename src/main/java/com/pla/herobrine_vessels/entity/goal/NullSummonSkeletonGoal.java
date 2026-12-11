@@ -121,7 +121,7 @@ public class NullSummonSkeletonGoal extends AnimatedMobGoal {
         if (spawnPosition == null) return null;
         skeleton.setNullEntity(nullEntity);
         skeleton.moveTo(spawnPosition.x, spawnPosition.y, spawnPosition.z, nullEntity.getYRot(), nullEntity.getXRot());
-        skeleton.finalizeSpawn(level, level.getCurrentDifficultyAt(skeleton.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+        skeleton.finalizeSpawn(level, level.getCurrentDifficultyAt(skeleton.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
         skeleton.setNoAi(true);
         HerobrinePortalUtil.spawnRising(level, skeleton, spawnPosition, RISE_SPEED);
         if (!level.addFreshEntity(skeleton)) return null;

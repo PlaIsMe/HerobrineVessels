@@ -1,5 +1,9 @@
 package com.pla.herobrine_vessels.client;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.annoyinglib.client.camera.CinematicCameraController;
 import com.pla.annoyinglib.client.animation.RigClientAnimationState;
 import com.pla.annoyinglib.rig.RigAnimationId;
@@ -9,17 +13,15 @@ import com.pla.herobrine_vessels.clazz.HerobrineMob;
 import com.pla.herobrine_vessels.client.engine.EliteSpiritStage;
 import com.pla.herobrine_vessels.config.HerobrineVesselsClientConfig;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 /** Keeps a private realm presentation on the physical actor's original server clock. */
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
 public final class EliteSpiritCinematic {
     private record Pending(ClientboundCinematicCamera shot, long received) {}
     private static final Map<UUID, Pending> pending = new HashMap<>();
@@ -32,8 +34,8 @@ public final class EliteSpiritCinematic {
             pending.putIfAbsent(shot.subjectUuid(), new Pending(shot, level.getGameTime()));
     }
 
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
+
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) { clear(); return; }
         ElitePhaseAudio.tick();
@@ -68,7 +70,7 @@ public final class EliteSpiritCinematic {
         });
     }
 
-    @SubscribeEvent public static void fade(net.minecraftforge.client.event.RenderGuiEvent.Pre event) {
+    @SubscribeEvent public static void fade(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre event) {
         if (!CinematicCameraController.active()) stages.values().forEach(stage -> stage.renderDismissed(event.getGuiGraphics()));
     }
     private static void clear() {

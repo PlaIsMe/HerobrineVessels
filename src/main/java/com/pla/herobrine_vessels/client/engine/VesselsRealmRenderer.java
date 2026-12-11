@@ -1,5 +1,9 @@
 package com.pla.herobrine_vessels.client.engine;
 
+import net.neoforged.neoforge.common.util.TriState;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.pla.herobrine_vessels.HerobrineVessels;
@@ -12,18 +16,16 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.event.RenderNameTagEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderNameTagEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import java.util.Comparator;
 import java.util.stream.StreamSupport;
 
 /** Opaque charcoal-black foundation with nearby entity reflections projected onto its surface. */
-@Mod.EventBusSubscriber(modid=HerobrineVessels.MOD_ID,value=Dist.CLIENT)
+@EventBusSubscriber(modid=HerobrineVessels.MOD_ID,value=Dist.CLIENT)
 public final class VesselsRealmRenderer {
     private static final ResourceLocation SKY = ResourceLocation.fromNamespaceAndPath("herobrine_vessels","textures/environment/vessels_sky.png");
     private static boolean reflecting;
@@ -33,13 +35,18 @@ public final class VesselsRealmRenderer {
         Minecraft mc=Minecraft.getInstance();
         if(mc.level==null || mc.level.dimension()!=VesselsRealm.KEY) return;
         if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_SKY) {
-            sky(event.getPoseStack());
-            RealmAtmosphereRenderer.sky(event.getPoseStack(), event.getPartialTick());
+            PoseStack skyPose = new PoseStack();
+            skyPose.mulPose(event.getModelViewMatrix());
+            sky(skyPose);
+            RealmAtmosphereRenderer.sky(skyPose, event.getPartialTick().getGameTimeDeltaPartialTick(false));
         }
         if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_PARTICLES) RealmAtmosphereRenderer.fire(event);
         if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS
-                && event.getCamera().getPosition().y >= VesselsRealm.FLOOR_Y)
-            mirrorBacking(event.getPoseStack(),event.getCamera().getPosition());
+                && event.getCamera().getPosition().y >= VesselsRealm.FLOOR_Y) {
+            PoseStack backingPose = new PoseStack();
+            backingPose.mulPose(event.getModelViewMatrix());
+            mirrorBacking(backingPose, event.getCamera().getPosition());
+        }
         if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES || reflecting) return;
         Vec3 camera=event.getCamera().getPosition();
         if(camera.y<VesselsRealm.FLOOR_Y) return;
@@ -54,7 +61,7 @@ public final class VesselsRealmRenderer {
                             && event.getFrustum().isVisible(entity.getBoundingBox()))
                     .sorted(Comparator.comparingDouble(entity -> entity.distanceToSqr(camera))).limit(6).toList();
             for(Entity entity:visible) {
-                float partial=event.getPartialTick();
+                float partial=event.getPartialTick().getGameTimeDeltaPartialTick(false);
                 PoseStack pose=event.getPoseStack();
                 pose.pushPose();
                 try {
@@ -75,7 +82,7 @@ public final class VesselsRealmRenderer {
         if(reflecting || EliteSpiritStage.rendering()
                 || event.getEntity() instanceof com.pla.herobrine_vessels.clazz.HerobrineMob elite
                 && elite.isElitePhaseTransition() && com.pla.annoyinglib.client.camera.CinematicCameraController.active())
-            event.setResult(Event.Result.DENY);
+            event.setCanRender(TriState.FALSE);
     }
 
     public static void mirrorBacking(PoseStack pose,Vec3 camera) { mirrorBacking(pose,camera,1); }
@@ -87,13 +94,12 @@ public final class VesselsRealmRenderer {
         RenderSystem.disableBlend();
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder b=Tesselator.getInstance().getBuilder();
-        b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder b=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_COLOR);
         float y=(float)(VesselsRealm.FLOOR_Y+0.001-camera.y);
         for(float[] point:new float[][]{{-512,-512},{512,-512},{512,512},{-512,512}})
             // A faint violet-black bounce separates black attacks from the floor, without exposing bedrock.
-            b.vertex(pose.last().pose(),point[0],y,point[1]).color((int)(22*brightness),(int)(18*brightness),(int)(26*brightness),255).endVertex();
-        BufferUploader.drawWithShader(b.end());
+            b.addVertex(pose.last().pose(),point[0],y,point[1]).setColor((int)(22*brightness),(int)(18*brightness),(int)(26*brightness),255);
+        BufferUploader.drawWithShader(b.buildOrThrow());
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
     }
@@ -104,26 +110,24 @@ public final class VesselsRealmRenderer {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0,SKY);
         RenderSystem.setShaderColor(1,1,1,1);
-        BufferBuilder b=Tesselator.getInstance().getBuilder();
-        b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
+        BufferBuilder b=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
         for(int lat=0;lat<16;lat++) for(int lon=0;lon<64;lon++) {
             skyVertex(b,pose,lon/64F,lat/16F);
             skyVertex(b,pose,(lon+1)/64F,lat/16F);
             skyVertex(b,pose,(lon+1)/64F,(lat+1)/16F);
             skyVertex(b,pose,lon/64F,(lat+1)/16F);
         }
-        BufferUploader.drawWithShader(b.end());
+        BufferUploader.drawWithShader(b.buildOrThrow());
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
     }
     private static void skyVertex(BufferBuilder b,PoseStack pose,float u,float v) {
         double a=u*Math.PI*2, elevation=(0.5-v)*Math.PI;
-        b.vertex(pose.last().pose(),(float)(Math.cos(a)*Math.cos(elevation)*100),
-                (float)(Math.sin(elevation)*100),(float)(Math.sin(a)*Math.cos(elevation)*100))
-                .uv(u,v).color(255,255,255,255).endVertex();
+        b.addVertex(pose.last().pose(),(float)(Math.cos(a)*Math.cos(elevation)*100),
+                (float)(Math.sin(elevation)*100),(float)(Math.sin(a)*Math.cos(elevation)*100)).setUv(u,v).setColor(255,255,255,255);
     }
 
-    @Mod.EventBusSubscriber(modid=HerobrineVessels.MOD_ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
+    @EventBusSubscriber(modid=HerobrineVessels.MOD_ID,value=Dist.CLIENT,bus=EventBusSubscriber.Bus.MOD)
     public static final class Registration {
         @SubscribeEvent public static void effects(RegisterDimensionSpecialEffectsEvent event) {
             event.register(VesselsRealm.ID,new DimensionSpecialEffects(Float.NaN,false,DimensionSpecialEffects.SkyType.NONE,false,true) {

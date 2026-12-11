@@ -1,5 +1,13 @@
 package com.pla.herobrine_vessels.world;
 
+import net.minecraft.world.entity.LivingEntity;
+
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.entity.LowHerobrineCloneEntity;
 import com.pla.herobrine_vessels.entity.LowShadowHerobrineCloneEntity;
@@ -13,12 +21,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.level.ChunkEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -26,7 +31,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** An exploration crowd with no lifetime population cap and no saved ambient entities. */
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
 public final class VesselsRealmPopulation {
     private static final Map<ServerLevel, Set<Long>> POPULATED = new HashMap<>();
     private VesselsRealmPopulation() {}
@@ -42,8 +47,8 @@ public final class VesselsRealmPopulation {
                 && !entity.getPersistentData().hasUUID("TrueHerobrineMaster");
     }
 
-    @SubscribeEvent public static void tick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)
+    @SubscribeEvent public static void tick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level)
                 || level.dimension() != VesselsRealm.KEY || level.getGameTime() % 20 != 0) return;
         RealmProgression progress = RealmProgression.get(level.getServer());
         if (progress.battleActive() || progress.isDefeated()) return;
@@ -88,7 +93,7 @@ public final class VesselsRealmPopulation {
             clone.getPersistentData().putBoolean("VesselRealmResident", true);
             if (clone instanceof LowHerobrineCloneEntity || clone instanceof LowShadowHerobrineCloneEntity)
                 HerobrineUtil.equipLowCloneGear(clone, level.random);
-            clone.finalizeSpawn(level, level.getCurrentDifficultyAt(feet), MobSpawnType.COMMAND, null, null);
+            clone.finalizeSpawn(level, level.getCurrentDifficultyAt(feet), MobSpawnType.COMMAND, null);
             clone.setNoAi(false);
             clone.setPersistenceRequired();
             level.addFreshEntity(clone);
@@ -108,9 +113,10 @@ public final class VesselsRealmPopulation {
         if (level.getServer().isSameThread()) cleanup.run(); else level.getServer().execute(cleanup);
     }
 
-    @SubscribeEvent public static void fallen(LivingEvent.LivingTickEvent event) {
-        if (!event.getEntity().level().isClientSide && isAmbient(event.getEntity())
-                && event.getEntity().getY() < VesselsRealm.FLOOR_Y - 2) event.getEntity().discard();
+    @SubscribeEvent public static void fallen(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof LivingEntity livingEntity)) return;
+        if (!livingEntity.level().isClientSide && isAmbient(livingEntity)
+                && livingEntity.getY() < VesselsRealm.FLOOR_Y - 2) livingEntity.discard();
     }
 
     @SubscribeEvent public static void stop(ServerStoppedEvent event) { POPULATED.clear(); }

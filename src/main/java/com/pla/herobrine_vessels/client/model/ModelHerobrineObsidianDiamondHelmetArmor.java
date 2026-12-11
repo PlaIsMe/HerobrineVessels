@@ -1,5 +1,6 @@
 package com.pla.herobrine_vessels.client.model;
 
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.pla.herobrine_vessels.client.animation.ObsidianArmorClientAnimationState;
@@ -32,9 +33,9 @@ public final class ModelHerobrineObsidianDiamondHelmetArmor extends HumanoidMode
     }
 
     @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
+    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
         applyArmorAnimation();
-        this.geometry.renderToBuffer(poseStack, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+        this.geometry.renderToBuffer(poseStack, buffer, packedLight, packedOverlay, color);
     }
 
     private void applyArmorAnimation() {

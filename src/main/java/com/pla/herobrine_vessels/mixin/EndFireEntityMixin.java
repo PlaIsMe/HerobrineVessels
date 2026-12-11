@@ -1,14 +1,10 @@
 package com.pla.herobrine_vessels.mixin;
 
 import com.pla.herobrine_vessels.util.EndFireEntity;
+import com.pla.herobrine_vessels.init.HerobrineVesselsModCapabilities;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -20,14 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Entity.class)
 public abstract class EndFireEntityMixin implements EndFireEntity {
     @Unique
-    private static final String HEROBRINE_VESSELS_END_FIRE_TAG = "AnnoyingVillagersEndFire";
+    private static final String ANNOYINGVILLAGERS_END_FIRE_TAG = "AnnoyingVillagersEndFire";
     @Unique
-    private static final EntityDataAccessor<Boolean> HEROBRINE_VESSELS_END_FIRE = SynchedEntityData.defineId(Entity.class,EntityDataSerializers.BOOLEAN);
-
-    @Final
-    @Shadow
-    protected SynchedEntityData entityData;
-
+    private boolean herobrineVessels$pendingLegacyEndFire;
     @Shadow
     public abstract int getRemainingFireTicks();
 
@@ -36,17 +27,13 @@ public abstract class EndFireEntityMixin implements EndFireEntity {
 
     @Override
     public boolean herobrineVessels$isEndFireBurning() {
-        return this.entityData.get(HEROBRINE_VESSELS_END_FIRE);
+        return ((Entity) (Object) this).getData(HerobrineVesselsModCapabilities.END_FIRE);
     }
 
     @Override
     public void herobrineVessels$setEndFireBurning(boolean endFireBurning) {
-        this.entityData.set(HEROBRINE_VESSELS_END_FIRE,endFireBurning);
-    }
-
-    @Inject(method = "<init>",at = @At("TAIL"))
-    private void herobrineVessels$defineEndFireData(EntityType<?> pEntityType, Level pLevel, CallbackInfo ci) {
-        this.entityData.define(HEROBRINE_VESSELS_END_FIRE,false);
+        Entity self = (Entity) (Object) this;
+        self.setData(HerobrineVesselsModCapabilities.END_FIRE, endFireBurning);
     }
 
     @Inject(method = "clearFire", at = @At("HEAD"), cancellable = true)
@@ -61,6 +48,16 @@ public abstract class EndFireEntityMixin implements EndFireEntity {
 
     @Inject(method = "baseTick",at = @At("TAIL"))
     private void herobrineVessels$clearExpiredEndFire(CallbackInfo ci) {
+        // Loading old player NBT happens before ServerPlayer.connection exists.
+        // AttachmentType#setData synchronizes automatically, so migrate the
+        // legacy root tag only after the entity has entered the ticking world.
+        if (!this.level().isClientSide && this.herobrineVessels$pendingLegacyEndFire) {
+            this.herobrineVessels$pendingLegacyEndFire = false;
+            if (this.getRemainingFireTicks() > 0 && !this.herobrineVessels$isEndFireBurning()) {
+                this.herobrineVessels$setEndFireBurning(true);
+            }
+        }
+
         // The server owns expiration. Keeping the client-side flag until the synced update arrives
         // prevents a one-frame/short vanilla-fire fallback immediately after touching end fire.
         if (!this.level().isClientSide
@@ -72,11 +69,15 @@ public abstract class EndFireEntityMixin implements EndFireEntity {
 
     @Inject(method = "saveWithoutId",at = @At(value = "INVOKE",target = "Lnet/minecraft/world/entity/Entity;addAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V"))
     private void herobrineVessels$saveEndFire(CompoundTag tag,CallbackInfoReturnable<CompoundTag> cir) {
-        tag.putBoolean(HEROBRINE_VESSELS_END_FIRE_TAG,this.herobrineVessels$isEndFireBurning() && this.getRemainingFireTicks() > 0);
+        tag.putBoolean(ANNOYINGVILLAGERS_END_FIRE_TAG,this.herobrineVessels$isEndFireBurning() && this.getRemainingFireTicks() > 0);
     }
 
     @Inject(method = "load",at = @At(value = "INVOKE",target = "Lnet/minecraft/world/entity/Entity;readAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V"))
     private void herobrineVessels$loadEndFire(CompoundTag tag,CallbackInfo ci) {
-        this.herobrineVessels$setEndFireBurning(tag.getBoolean(HEROBRINE_VESSELS_END_FIRE_TAG) && this.getRemainingFireTicks() > 0);
+        // NeoForge deserializes its attachment payload itself. This only
+        // migrates the root tag written by the 1.20.1 implementation.
+        this.herobrineVessels$pendingLegacyEndFire = !this.level().isClientSide
+                && tag.getBoolean(ANNOYINGVILLAGERS_END_FIRE_TAG)
+                && this.getRemainingFireTicks() > 0;
     }
 }

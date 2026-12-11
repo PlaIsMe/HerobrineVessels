@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.entity;
 
+import com.pla.herobrine_vessels.clazz.HerobrineMob;
+
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 
@@ -11,11 +13,8 @@ import com.pla.herobrine_vessels.entity.goal.DragonOrbitLeaderGoal;
 import com.pla.herobrine_vessels.entity.goal.DragonSummonRiseGoal;
 import com.pla.herobrine_vessels.entity.goal.RecallLandGoal;
 import com.pla.herobrine_vessels.item.EnderSlayerScytheItem;
-import com.pla.herobrine_vessels.util.HerobrineUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -49,7 +48,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.Shapes;
-import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
@@ -242,11 +240,11 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
     }
 
     @Override
-    protected void defineSynchedData()
+    protected void defineSynchedData(SynchedEntityData.Builder builder)
     {
-        super.defineSynchedData();
-        this.entityData.define(DATA_CONTROL_LOCKED, false);
-        this.entityData.define(DATA_SPECIAL_ATTACK_DESCENDING, false);
+        super.defineSynchedData(builder);
+        builder.define(DATA_CONTROL_LOCKED, false);
+        builder.define(DATA_SPECIAL_ATTACK_DESCENDING, false);
     }
 
     private boolean isSpecialAttackDescending() {
@@ -296,7 +294,7 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
     }
 
     @Override
-    public boolean canChangeDimensions() {
+    public boolean canChangeDimensions(Level from, Level to) {
         return false;
     }
 
@@ -351,10 +349,10 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
     }
 
     @Override
-    public @NotNull SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor pLevel, @NotNull DifficultyInstance pDifficulty, @NotNull MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData, @org.jetbrains.annotations.Nullable CompoundTag pDataTag) {
+    public @NotNull SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor pLevel, @NotNull DifficultyInstance pDifficulty, @NotNull MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData) {
         setAge(0);
 
-        return super.finalizeSpawn(pLevel, pDifficulty, pReason, pSpawnData, pDataTag);
+        return super.finalizeSpawn(pLevel, pDifficulty, pReason, pSpawnData);
     }
 
     public static LivingEntity getNearestLivingEntity(Level level, Entity sourceEntity, double range) {
@@ -451,7 +449,6 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
         serverLevel.addFreshEntity(thunder);
         this.playSound(HerobrineVesselsModSounds.DRAGON_THUNDER_SHOOT_SOUND.get(), 2.0F, 1.0F);
     }
-
 
 
     public void recallAndLand(boolean autoMount) {
@@ -792,7 +789,7 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
     }
 
     @Override
-    protected void dropAllDeathLoot(@NotNull DamageSource source) {
+    protected void dropAllDeathLoot(ServerLevel level, @NotNull DamageSource source) {
         // Summoned dragons leave neither equipment/loot nor experience.
     }
 
@@ -875,17 +872,11 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
     /**
      * Returns the height of the eyes. Used for looking at other entities.
      */
-    @Override
-    protected float getStandingEyeHeight(@NotNull Pose poseIn, EntityDimensions sizeIn)
-    {
-        return sizeIn.height * 1.2f;
-    }
 
     /**
      * Returns the Y offset from the entity's position for any entity riding this one.
      */
-    @Override
-    public double getPassengersRidingOffset()
+    private double getPassengersRidingOffset()
     {
         return getBbHeight() - 0.175;
     }
@@ -996,7 +987,7 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
     {
         if (hasPassenger(ridden))
         {
-            var rePos = new Vec3(0, getPassengersRidingOffset() + ridden.getMyRidingOffset(), getScale())
+            var rePos = new Vec3(0, getPassengersRidingOffset() + (ridden instanceof HerobrineMob rider ? rider.getMyRidingOffset() : 0.0D), getScale())
                     .yRot((float) Math.toRadians(-yBodyRot))
                     .add(position());
             pCallback.accept(ridden, rePos.x, rePos.y, rePos.z);
@@ -1049,11 +1040,11 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
     }
 
     @Override
-    public @NotNull EntityDimensions getDimensions(@NotNull Pose poseIn)
+    public @NotNull EntityDimensions getDefaultDimensions(@NotNull Pose poseIn)
     {
         var height = isInSittingPose()? 2.15f : BASE_HEIGHT;
         var scale = getScale();
-        return new EntityDimensions(BASE_WIDTH * scale, height * scale, false);
+        return EntityDimensions.scalable(BASE_WIDTH * scale, height * scale).withEyeHeight(height * scale * 1.2F);
     }
 
     @Override
@@ -1068,9 +1059,8 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
     }
 
     @Override
-    public boolean canBreatheUnderwater()
-    {
-        return true;
+    public boolean isFood(ItemStack stack) {
+        return false;
     }
 
     @Override
@@ -1100,11 +1090,6 @@ public class HerobrineDragonEntity extends TamableAnimal implements ForceTickEnt
         return new Vec3(getX(), getY() + getBbHeight(), getZ());
     }
 
-    @Override
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket()
-    {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
 
     public boolean hasLocalDriver()
     {

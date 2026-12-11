@@ -1,12 +1,11 @@
 package com.pla.herobrine_vessels.entity;
 
-import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
+import com.pla.annoyinglib.util.EnchantmentUtil;
+
 import com.pla.herobrine_vessels.util.HerobrinePortalUtil;
 
 import com.pla.annoyinglib.util.TeamUtil;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -28,8 +27,6 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
@@ -46,9 +43,6 @@ public class NullSkeletonEntity extends AbstractSkeleton {
         return isAlive() && getPersistentData().getBoolean(HerobrinePortalUtil.NBT_RISING);
     }
 
-    public NullSkeletonEntity(PlayMessages.SpawnEntity spawnEntity, Level level) {
-        this(HerobrineVesselsModEntities.NULL_SKELETON.get(), level);
-    }
 
     public void setPlayer(Player player) {
         this.playerUUID = player.getUUID();
@@ -66,7 +60,7 @@ public class NullSkeletonEntity extends AbstractSkeleton {
 
     public NullSkeletonEntity(EntityType<NullSkeletonEntity> entitytype, Level level) {
         super(entitytype, level);
-        this.setMaxUpStep(2.0F);
+        getAttribute(Attributes.STEP_HEIGHT).setBaseValue(2.0F);
         this.xpReward = 2;
         this.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
         this.setDropChance(EquipmentSlot.OFFHAND, 0.0F);
@@ -76,9 +70,6 @@ public class NullSkeletonEntity extends AbstractSkeleton {
         this.setDropChance(EquipmentSlot.FEET, 0.0F);
     }
 
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
 
     private boolean isOwner(LivingEntity livingEntity) {
         return livingEntity instanceof Player playerEntity && playerUUID != null && playerUUID.equals(playerEntity.getUUID());
@@ -170,9 +161,6 @@ public class NullSkeletonEntity extends AbstractSkeleton {
         ));
     }
 
-    public @NotNull MobType getMobType() {
-        return MobType.UNDEAD;
-    }
 
     public double getMyRidingOffset() {
         return -0.35D;
@@ -194,12 +182,12 @@ public class NullSkeletonEntity extends AbstractSkeleton {
         return SoundEvents.WITHER_SKELETON_STEP;
     }
 
-    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor serverLevelAccessor, @NotNull DifficultyInstance difficultyInstance, @NotNull MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawngroupdata, @Nullable CompoundTag compoundtag) {
+    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor serverLevelAccessor, @NotNull DifficultyInstance difficultyInstance, @NotNull MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawngroupdata) {
         if (this.nullEntity != null) {
             TeamUtil.addOrJoinTeam(this, "herobrine");
         }
         this.setCanPickUpLoot(true);
-        return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawngroupdata, compoundtag);
+        return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawngroupdata);
     }
 
     @Override
@@ -215,13 +203,13 @@ public class NullSkeletonEntity extends AbstractSkeleton {
             float f = (float)this.getAttributeValue(Attributes.ATTACK_DAMAGE);
             float f1 = (float)this.getAttributeValue(Attributes.ATTACK_KNOCKBACK);
             if (pEntity instanceof LivingEntity) {
-                f += EnchantmentHelper.getDamageBonus(this.getMainHandItem(), ((LivingEntity)pEntity).getMobType());
-                f1 += (float)EnchantmentHelper.getKnockbackBonus(this);
+                f += EnchantmentUtil.getDamageBonus(this.getMainHandItem(), ((LivingEntity)pEntity));
+                f1 += (float)EnchantmentUtil.getLevel(Enchantments.KNOCKBACK, getMainHandItem());
             }
 
-            int i = EnchantmentHelper.getFireAspect(this);
+            int i = EnchantmentUtil.getLevel(Enchantments.FIRE_ASPECT, getMainHandItem());
             if (i > 0) {
-                pEntity.setSecondsOnFire(i * 4);
+                pEntity.igniteForSeconds(i * 4);
             }
 
             boolean flag = pEntity.hurt(this.damageSources().playerAttack(this.player), f);
@@ -230,7 +218,7 @@ public class NullSkeletonEntity extends AbstractSkeleton {
                     ((LivingEntity)pEntity).knockback(f1 * 0.5F, Mth.sin(this.getYRot() * ((float)Math.PI / 180F)), -Mth.cos(this.getYRot() * ((float)Math.PI / 180F)));
                     this.setDeltaMovement(this.getDeltaMovement().multiply(0.6, 1.0F, 0.6));
                 }
-                this.doEnchantDamageEffects(this, pEntity);
+                if (level() instanceof ServerLevel serverLevel) EnchantmentHelper.doPostAttackEffects(serverLevel, pEntity, damageSources().mobAttack(this));
                 this.setLastHurtMob(pEntity);
             }
 
@@ -247,15 +235,15 @@ public class NullSkeletonEntity extends AbstractSkeleton {
         if (this.level() instanceof ServerLevel serverLevel) {
             if (this.tickCount == 1) {
                 ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
-                sword.enchant(Enchantments.FIRE_ASPECT, 1);
-                sword.enchant(Enchantments.UNBREAKING, 1);
-                sword.enchant(Enchantments.KNOCKBACK, 1);
-                sword.enchant(Enchantments.SHARPNESS, 1);
+                EnchantmentUtil.enchant(sword, Enchantments.FIRE_ASPECT, 1);
+                EnchantmentUtil.enchant(sword, Enchantments.UNBREAKING, 1);
+                EnchantmentUtil.enchant(sword, Enchantments.KNOCKBACK, 1);
+                EnchantmentUtil.enchant(sword, Enchantments.SHARPNESS, 1);
                 this.setItemSlot(EquipmentSlot.MAINHAND, sword);
                 ItemStack helmet = new ItemStack(Items.DIAMOND_HELMET);
-                helmet.enchant(Enchantments.THORNS, 1);
-                helmet.enchant(Enchantments.UNBREAKING, 1);
-                helmet.enchant(Enchantments.ALL_DAMAGE_PROTECTION, 1);
+                EnchantmentUtil.enchant(helmet, Enchantments.THORNS, 1);
+                EnchantmentUtil.enchant(helmet, Enchantments.UNBREAKING, 1);
+                EnchantmentUtil.enchant(helmet, Enchantments.PROTECTION, 1);
                 this.setItemSlot(EquipmentSlot.HEAD, helmet);
             }
             if (nullEntity == null && nullUUID != null) {

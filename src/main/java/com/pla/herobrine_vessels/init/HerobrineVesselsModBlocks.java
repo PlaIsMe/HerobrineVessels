@@ -14,29 +14,28 @@ import com.pla.herobrine_vessels.block.ShadowObsidianShortPillarBlock;
 
 import com.pla.annoyinglib.block.*;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class HerobrineVesselsModBlocks {
 
-    public static final DeferredRegister<Block> REGISTRY = DeferredRegister.create(ForgeRegistries.BLOCKS, HerobrineVessels.MOD_ID);
-    public static final RegistryObject<Block> REALM_FIRE = REGISTRY.register("realm_fire", RealmFireBlock::new);
-    public static final RegistryObject<Block> VESSEL_FLOOR = REGISTRY.register("vessel_floor",
+    public static final DeferredRegister<Block> REGISTRY = DeferredRegister.create(BuiltInRegistries.BLOCK, HerobrineVessels.MOD_ID);
+    public static final DeferredHolder<Block, Block> REALM_FIRE = REGISTRY.register("realm_fire", RealmFireBlock::new);
+    public static final DeferredHolder<Block, Block> VESSEL_FLOOR = REGISTRY.register("vessel_floor",
             VesselFloorBlock::new);
 
-    public static final RegistryObject<Block> SHADOW_OBSIDIAN_SHORT_PILLAR = HerobrineVesselsModBlocks.REGISTRY.register("shadow_obsidian_short_pillar", ShadowObsidianShortPillarBlock::new);
-    public static final RegistryObject<Block> SHADOW_OBSIDIAN_MIDDLE_PILLAR = HerobrineVesselsModBlocks.REGISTRY.register("shadow_obsidian_middle_pillar", ShadowObsidianMiddlePillarBlock::new);
-    public static final RegistryObject<Block> SHADOW_OBSIDIAN_LONG_PILLAR = HerobrineVesselsModBlocks.REGISTRY.register("shadow_obsidian_long_pillar", ShadowObsidianLongPillarBlock::new);
-    public static final RegistryObject<Block> SHADOW_OBSIDIAN_BLOCK = HerobrineVesselsModBlocks.REGISTRY.register("shadow_obsidian", ShadowObsidianBlock::new);
-    public static final RegistryObject<Block> OBSIDIAN_BLOCK = HerobrineVesselsModBlocks.REGISTRY.register("obsidian", ObsidianBlock::new);
-    public static final RegistryObject<Block> CRYING_OBSIDIAN_BLOCK = HerobrineVesselsModBlocks.REGISTRY.register("crying_obsidian", CryingObsidianBlock::new);
-    public static final RegistryObject<EndFireBlock> END_FIRE = HerobrineVesselsModBlocks.REGISTRY.register(
+    public static final DeferredHolder<Block, Block> SHADOW_OBSIDIAN_SHORT_PILLAR = HerobrineVesselsModBlocks.REGISTRY.register("shadow_obsidian_short_pillar", ShadowObsidianShortPillarBlock::new);
+    public static final DeferredHolder<Block, Block> SHADOW_OBSIDIAN_MIDDLE_PILLAR = HerobrineVesselsModBlocks.REGISTRY.register("shadow_obsidian_middle_pillar", ShadowObsidianMiddlePillarBlock::new);
+    public static final DeferredHolder<Block, Block> SHADOW_OBSIDIAN_LONG_PILLAR = HerobrineVesselsModBlocks.REGISTRY.register("shadow_obsidian_long_pillar", ShadowObsidianLongPillarBlock::new);
+    public static final DeferredHolder<Block, Block> SHADOW_OBSIDIAN_BLOCK = HerobrineVesselsModBlocks.REGISTRY.register("shadow_obsidian", ShadowObsidianBlock::new);
+    public static final DeferredHolder<Block, Block> OBSIDIAN_BLOCK = HerobrineVesselsModBlocks.REGISTRY.register("obsidian", ObsidianBlock::new);
+    public static final DeferredHolder<Block, Block> CRYING_OBSIDIAN_BLOCK = HerobrineVesselsModBlocks.REGISTRY.register("crying_obsidian", CryingObsidianBlock::new);
+    public static final DeferredHolder<Block, EndFireBlock> END_FIRE = HerobrineVesselsModBlocks.REGISTRY.register(
             "end_fire",
             () -> new EndFireBlock(
                     BlockBehaviour.Properties.of()

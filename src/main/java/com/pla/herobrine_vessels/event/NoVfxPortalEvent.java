@@ -1,32 +1,30 @@
 package com.pla.herobrine_vessels.event;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.client.renderer.PortalGlow;
 import com.pla.herobrine_vessels.client.renderer.WorldVfxPass;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import net.minecraft.client.multiplayer.ClientLevel;
 
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
 public final class NoVfxPortalEvent {
 
     private static final int FULL_BRIGHT_LIGHT = LightTexture.pack(15, 15);
@@ -49,8 +47,7 @@ public final class NoVfxPortalEvent {
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent e) {
-        if (e.phase != TickEvent.Phase.END) return;
+    public static void onClientTick(ClientTickEvent.Post e) {
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.level != portalLevel) {
@@ -79,7 +76,7 @@ public final class NoVfxPortalEvent {
         try (var pass = new WorldVfxPass(e)) {
             PoseStack poseStack = pass.pose;
             Vec3 cam = e.getCamera().getPosition();
-            float partial = e.getPartialTick();
+            float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
 
             poseStack.pushPose();
             poseStack.translate(-cam.x, -cam.y, -cam.z);

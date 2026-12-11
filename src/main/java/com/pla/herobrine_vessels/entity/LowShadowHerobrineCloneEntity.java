@@ -9,7 +9,6 @@ import com.pla.herobrine_vessels.world.PlayerPossession;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.herobrine_vessels.entity.goal.FollowInvasionLeaderGoal;
 
-import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.annoyinglib.util.CombatBehaviour;
 import com.pla.annoyinglib.util.CommonGoals;
 import com.pla.annoyinglib.util.CommonUtil;
@@ -34,8 +33,6 @@ import com.pla.annoyinglib.rig.RigStunnableEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -57,10 +54,8 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.PlayMessages.SpawnEntity;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.NotNull;
 import javax.annotation.Nullable;
 import java.util.List;
@@ -156,22 +151,16 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
         this.initialSpawn = initialSpawn;
     }
 
-    public LowShadowHerobrineCloneEntity(SpawnEntity spawnEntity, Level level) {
-        this(HerobrineVesselsModEntities.LOW_SHADOW_HEROBRINE_CLONE.get(), level);
-    }
 
     public LowShadowHerobrineCloneEntity(EntityType<LowShadowHerobrineCloneEntity> entitytype, Level level) {
         super(entitytype, level);
-        this.setMaxUpStep(2.0F);
+        getAttribute(Attributes.STEP_HEIGHT).setBaseValue(2.0F);
         this.xpReward = 50;
         this.setNoAi(false);
         this.setCustomNameVisible(false);
         this.setPersistenceRequired();
     }
 
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
 
     protected void registerGoals() {
         super.registerGoals();
@@ -231,9 +220,6 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
         CommonGoals.registerGoalForHostileNpc(this);
     }
 
-    public @NotNull MobType getMobType() {
-        return MobType.UNDEAD;
-    }
 
     public boolean removeWhenFarAway(double d0) {
         return false;
@@ -244,11 +230,11 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
     }
 
     public @NotNull SoundEvent getHurtSound(@NotNull DamageSource damageSource) {
-        return Objects.requireNonNull(ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.generic.hurt")));
+        return Objects.requireNonNull(BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.generic.hurt")));
     }
 
     public @NotNull SoundEvent getDeathSound() {
-        return Objects.requireNonNull(ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.generic.death")));
+        return Objects.requireNonNull(BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.generic.death")));
     }
 
     @Override
@@ -319,7 +305,7 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
                 corpse.setUsername(killedName);
                 corpse.setCustomName(Component.literal(killedName));
                 corpse.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(this.blockPosition()),
-                        MobSpawnType.MOB_SUMMONED, null, null);
+                        MobSpawnType.MOB_SUMMONED, null);
                 HerobrineTransformation.begin(this, corpse);
                 this.setInvisible(true);
                 this.remove(RemovalReason.KILLED);
@@ -350,7 +336,7 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
     }
 
     @Override
-    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor serverLevelAccessor, @NotNull DifficultyInstance difficultyInstance, @NotNull MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag compoundTag) {
+    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor serverLevelAccessor, @NotNull DifficultyInstance difficultyInstance, @NotNull MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData) {
         if (mobSpawnType == MobSpawnType.NATURAL || mobSpawnType == MobSpawnType.CHUNK_GENERATION) {
             ServerLevel serverLevel = serverLevelAccessor.getLevel();
             HerobrineMobData herobrineMobData = HerobrineMobData.get(serverLevel);
@@ -366,7 +352,7 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
             this.moveTo(spawnPos, this.getYRot(), this.getXRot());
         }
         HerobrineUtil.initialSpawn(serverLevelAccessor, this, 0, mobSpawnType);
-        return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
+        return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData);
     }
 
     private void playHerobrinePossessionAnimation() {
@@ -406,10 +392,7 @@ public class LowShadowHerobrineCloneEntity extends Monster implements RigStunnab
         if (!this.level().isClientSide) {
             if (this.tickCount == 1) {
                 if (this.renderPortal) {
-                    HerobrineVessels.PACKET_HANDLER.send(
-                            PacketDistributor.TRACKING_ENTITY.with(() -> this),
-                            new ClientboundHerobrinePortalFx(this.getOnPos().getCenter().add(0.0, 1.5, 0.0))
-                    );
+                    PacketDistributor.sendToPlayersTrackingEntity(this, new ClientboundHerobrinePortalFx(this.getOnPos().getCenter().add(0.0, 1.5, 0.0)));
                     renderPortal = false;
                 }
                 if (this.initialSpawn) {

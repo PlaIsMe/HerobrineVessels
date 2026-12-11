@@ -9,7 +9,6 @@ import com.pla.herobrine_vessels.entity.goal.FollowInvasionLeaderGoal;
 
 import com.pla.annoyinglib.config.AnnoyingLibConfig;
 
-import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.annoyinglib.util.CombatBehaviour;
 import com.pla.annoyinglib.util.CommonGoals;
 import com.pla.annoyinglib.util.CommonUtil;
@@ -27,8 +26,6 @@ import com.pla.annoyinglib.util.*;
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -47,10 +44,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.PlayMessages;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.NotNull;
 import javax.annotation.Nullable;
 import java.util.List;
@@ -120,15 +115,12 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
 
     public LowHerobrineCloneEntity(EntityType<? extends LowHerobrineCloneEntity> type, Level level) {
         super(type, level);
-        this.setMaxUpStep(2.0F);
+        getAttribute(Attributes.STEP_HEIGHT).setBaseValue(2.0F);
         this.xpReward = 50;
         this.setPersistenceRequired();
         this.setCustomNameVisible(false);
     }
 
-    public LowHerobrineCloneEntity(PlayMessages.SpawnEntity spawnEntity, Level level) {
-        this(HerobrineVesselsModEntities.LOW_HEROBRINE_CLONE.get(), level);
-    }
 
     @Override
     public boolean shouldIgnoreBurstProtection(LivingEntity self,DamageSource source) {
@@ -184,9 +176,6 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
         return Component.literal("\u00a75Low Herobrine Clone\u00a7r");
     }
 
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
 
     protected void registerGoals() {
         this.goalSelector.getAvailableGoals().clear();
@@ -247,9 +236,6 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
         CommonGoals.registerGoalForHostileNpc(this);
     }
 
-    public @NotNull MobType getMobType() {
-        return MobType.UNDEAD;
-    }
 
     public boolean removeWhenFarAway(double d0) {
         return false;
@@ -260,11 +246,11 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
     }
 
     public @NotNull SoundEvent getHurtSound(@NotNull DamageSource damageSource) {
-        return Objects.requireNonNull(ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft","entity.generic.hurt")));
+        return Objects.requireNonNull(BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath("minecraft","entity.generic.hurt")));
     }
 
     public @NotNull SoundEvent getDeathSound() {
-        return Objects.requireNonNull(ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft","entity.generic.death")));
+        return Objects.requireNonNull(BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath("minecraft","entity.generic.death")));
     }
 
 
@@ -307,7 +293,7 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
                 corpse.setUsername(killedName);
                 corpse.setCustomName(Component.literal(killedName));
                 corpse.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(this.blockPosition()),
-                        MobSpawnType.MOB_SUMMONED, null, null);
+                        MobSpawnType.MOB_SUMMONED, null);
                 HerobrineTransformation.begin(this, corpse);
                 this.setInvisible(true);
                 this.remove(RemovalReason.KILLED);
@@ -335,9 +321,9 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
     }
 
     @Override
-    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor serverLevelAccessor, @NotNull DifficultyInstance difficultyInstance, @NotNull MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag compoundTag) {
+    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor serverLevelAccessor, @NotNull DifficultyInstance difficultyInstance, @NotNull MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData) {
         HerobrineUtil.initialSpawn(serverLevelAccessor, this, 0, mobSpawnType);
-        return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
+        return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData);
     }
 
     @Override
@@ -392,10 +378,7 @@ public class LowHerobrineCloneEntity extends FakePlayer implements BurstProtectE
             if (this.tickCount == 1) {
                 if (this.initialSpawn) {
                     if (this.renderPortal) {
-                        HerobrineVessels.PACKET_HANDLER.send(
-                                PacketDistributor.TRACKING_ENTITY.with(() -> this),
-                                new ClientboundHerobrinePortalFx(this.getOnPos().getCenter().add(0.0, 1.5, 0.0))
-                        );
+                        PacketDistributor.sendToPlayersTrackingEntity(this, new ClientboundHerobrinePortalFx(this.getOnPos().getCenter().add(0.0, 1.5, 0.0)));
                         renderPortal = false;
                     }
                     if (this.summoned) {

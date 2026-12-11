@@ -8,10 +8,10 @@ import net.minecraft.client.renderer.RenderType;
 
 /** Soft additive light in the same depth-preserving post-world pass as PortalGlow. */
 public final class WardenGlow extends RenderType {
-    public static final RenderType LIGHT = create("warden_consumption_light", DefaultVertexFormat.POSITION_COLOR_TEX,
+    public static final RenderType LIGHT = create("warden_consumption_light", DefaultVertexFormat.POSITION_TEX_COLOR,
             VertexFormat.Mode.QUADS, 262144, false, false, CompositeState.builder()
                     .setShaderState(new ShaderStateShard(() -> PhaseVfxShaders.warden))
-                    .setTransparencyState(ADDITIVE_TRANSPARENCY).setCullState(NO_CULL)
+                    .setTransparencyState(PhaseVfxShaders.PREMULTIPLIED_ADDITIVE).setCullState(NO_CULL)
                     .setDepthTestState(LEQUAL_DEPTH_TEST).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
 
     private WardenGlow(String name, VertexFormat format, VertexFormat.Mode mode, int size, boolean crumbling,
@@ -25,6 +25,6 @@ public final class WardenGlow extends RenderType {
         vertex(out,pose,-width,height,0,1,r,g,b,strength);
     }
     private static void vertex(VertexConsumer out,PoseStack pose,float x,float y,float u,float v,float r,float g,float b,float a) {
-        out.vertex(pose.last().pose(),x,y,0).color(r,g,b,a).uv(u,v).endVertex();
+        out.addVertex(pose.last().pose(),x,y,0).setColor(r,g,b,a).setUv(u,v);
     }
 }

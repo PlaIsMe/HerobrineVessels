@@ -5,13 +5,13 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class HerobrineVesselsModCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, HerobrineVessels.MOD_ID);
-    public static final RegistryObject<CreativeModeTab> HV_TAB = CREATIVE_MODE_TABS.register("herobrine_vessels_tab",
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> HV_TAB = CREATIVE_MODE_TABS.register("herobrine_vessels_tab",
             () -> CreativeModeTab.builder().icon(() -> new ItemStack(HerobrineVesselsModItems.HEROBRINE_CLONE_SPAWN_EGG.get()))
                     .title(Component.translatable("itemGroup.herobrine_vessels"))
                     .displayItems((pParameters, pOutput) -> {

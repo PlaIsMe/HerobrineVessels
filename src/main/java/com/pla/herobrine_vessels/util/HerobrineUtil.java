@@ -1,9 +1,10 @@
 package com.pla.herobrine_vessels.util;
+
+import net.minecraft.core.registries.Registries;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.annoyinglib.util.ContentRegistry;
 import com.pla.herobrine_vessels.compat.HerobrineSmartNpcCompat;
 
-import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.annoyinglib.util.CommonUtil;
 import com.pla.annoyinglib.util.TeamUtil;
 import com.pla.herobrine_vessels.blockentity.CryingObsidianBlockEntity;
@@ -73,7 +74,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -82,12 +82,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -100,8 +98,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.List;
 import java.util.Random;
 
@@ -201,7 +199,7 @@ public class HerobrineUtil {
         if (ModList.get().isLoaded("smart_npc") && SmartNpc.isSmartNpc(entity)) {
             if (!(world instanceof ServerLevel serverLevel)) return;
             entity.getPersistentData().putBoolean("die_by_possess", true);
-            Entity possessed;
+            Mob possessed;
             if (herobrineEntity instanceof HerobrineCloneEntity || herobrineEntity instanceof NullEntity
                     || herobrineEntity instanceof NullSwordEntity || herobrineEntity instanceof NullAxeEntity
                     || herobrineEntity instanceof NullPickaxeEntity || herobrineEntity instanceof NullShovelEntity
@@ -224,7 +222,7 @@ public class HerobrineUtil {
             possessed.setItemSlot(EquipmentSlot.FEET, victim.getItemBySlot(EquipmentSlot.FEET).copy());
             possessed.setItemSlot(EquipmentSlot.MAINHAND, victim.getItemBySlot(EquipmentSlot.MAINHAND).copy());
             possessed.setItemSlot(EquipmentSlot.OFFHAND, victim.getItemBySlot(EquipmentSlot.OFFHAND).copy());
-            Mob mob = (Mob) possessed;
+            Mob mob = possessed;
             HerobrineSmartNpcCompat.copyPlayerNpcIdentity(entity, mob);
             if (mob instanceof LowHerobrineCloneEntity lowHerobrineCloneEntity) {
                 if (herobrineEntity instanceof HerobrineMob herobrineMob) {
@@ -254,7 +252,7 @@ public class HerobrineUtil {
                     lowShadowHerobrineCloneEntity.setPossessedByUuid(herobrineMob.getUUID());
                 }
             }
-            mob.finalizeSpawn(serverLevel, world.getCurrentDifficultyAt(entity.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+            mob.finalizeSpawn(serverLevel, world.getCurrentDifficultyAt(entity.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
             HerobrineTransformation.begin(victim, mob);
             serverLevel.addFreshEntity(possessed);
         }
@@ -356,10 +354,7 @@ public class HerobrineUtil {
         if (entity != null && level instanceof ServerLevel serverLevel) {
             if (Math.random() <= 0.3D) {
                 boolean extraParticle = Math.random() <= 0.87D;
-                HerobrineVessels.PACKET_HANDLER.send(
-                        PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> entity),
-                        new ClientboundEliteHerobrineFx(entity.getId(), entity.tickCount, new Vec3(x, y, z), extraParticle)
-                );
+                PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new ClientboundEliteHerobrineFx(entity.getId(), entity.tickCount, new Vec3(x, y, z), extraParticle));
 
                 if (extraParticle) {
                     serverLevel.playSound(
@@ -1172,18 +1167,18 @@ public class HerobrineUtil {
         };
     }
 
-    private static ItemStack createRandomModdedEnchantedBook() {
-        List<Enchantment> pool = BuiltInRegistries.ENCHANTMENT.stream()
-                .filter(enchantment -> !enchantment.isCurse())
+    private static ItemStack createRandomModdedEnchantedBook(Level level) {
+        var pool = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).holders()
+                .filter(enchantment -> !enchantment.is(net.minecraft.tags.EnchantmentTags.CURSE))
                 .toList();
 
         if (pool.isEmpty()) {
             return new ItemStack(Items.ENCHANTED_BOOK);
         }
 
-        Enchantment enchantment = pool.get(new Random().nextInt(pool.size()));
+        var enchantment = pool.get(new Random().nextInt(pool.size()));
         ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
-        EnchantedBookItem.addEnchantment(book, new EnchantmentInstance(enchantment, new Random().nextInt(5, 10)));
+        EnchantmentHelper.updateEnchantments(book, data -> data.set(enchantment, level.random.nextInt(5, 10)));
         return book;
     }
 
@@ -1202,7 +1197,7 @@ public class HerobrineUtil {
 
         for (Item item : drops) {
             ItemStack stack = (item == Items.ENCHANTED_BOOK)
-                    ? createRandomModdedEnchantedBook()
+                    ? createRandomModdedEnchantedBook(level)
                     : new ItemStack(item);
 
             ItemEntity entity = new ItemEntity(level, x, y, z, stack);
@@ -1230,7 +1225,7 @@ public class HerobrineUtil {
 
         for (Item item : items) {
             ItemStack stack = (item == Items.ENCHANTED_BOOK)
-                    ? createRandomModdedEnchantedBook()
+                    ? createRandomModdedEnchantedBook(level)
                     : new ItemStack(item);
 
             ItemEntity entity = new ItemEntity(level, x, y, z, stack);
@@ -1283,7 +1278,7 @@ public class HerobrineUtil {
 
         for (Item item : items) {
             ItemStack stack = (item == Items.ENCHANTED_BOOK)
-                    ? createRandomModdedEnchantedBook()
+                    ? createRandomModdedEnchantedBook(level)
                     : new ItemStack(item);
 
             ItemEntity entity = new ItemEntity(level, x, y, z, stack);
@@ -1313,7 +1308,7 @@ public class HerobrineUtil {
 
         for (Item item : items) {
             ItemStack stack = (item == Items.ENCHANTED_BOOK)
-                    ? createRandomModdedEnchantedBook()
+                    ? createRandomModdedEnchantedBook(level)
                     : new ItemStack(item);
 
             ItemEntity entity = new ItemEntity(level, x, y, z, stack);
@@ -1352,7 +1347,7 @@ public class HerobrineUtil {
 
         for (Item item : items) {
             ItemStack stack = (item == Items.ENCHANTED_BOOK)
-                    ? createRandomModdedEnchantedBook()
+                    ? createRandomModdedEnchantedBook(level)
                     : new ItemStack(item);
 
             ItemEntity entity = new ItemEntity(level, x, y, z, stack);
@@ -1370,7 +1365,7 @@ public class HerobrineUtil {
 
             for (Item item : items) {
                 ItemStack stack = (item == Items.ENCHANTED_BOOK)
-                        ? createRandomModdedEnchantedBook()
+                        ? createRandomModdedEnchantedBook(serverLevel)
                         : new ItemStack(item);
 
                 ItemEntity entity = new ItemEntity(serverLevel, x, y, z, stack);
@@ -1407,7 +1402,7 @@ public class HerobrineUtil {
 
             for (Item item : items) {
                 ItemStack stack = (item == Items.ENCHANTED_BOOK)
-                        ? createRandomModdedEnchantedBook()
+                        ? createRandomModdedEnchantedBook(level)
                         : new ItemStack(item);
 
                 ItemEntity entity = new ItemEntity(level, x, y, z, stack);
@@ -1434,7 +1429,7 @@ public class HerobrineUtil {
 
         for (Item item : drops) {
             ItemStack stack = (item == Items.ENCHANTED_BOOK)
-                    ? createRandomModdedEnchantedBook()
+                    ? createRandomModdedEnchantedBook(level)
                     : new ItemStack(item);
 
             ItemEntity entity = new ItemEntity(level, x, y, z, stack);
@@ -1957,7 +1952,6 @@ public class HerobrineUtil {
     }
 
 
-
     @Nullable
     private static LowCloneSupportPlan findLowCloneSupportPlan(HerobrinePortalSupportCaster supportCaster) {
         Mob caster = supportCaster.getPortalSupportMob();
@@ -1990,7 +1984,7 @@ public class HerobrineUtil {
         equipLowCloneGear(clone, caster.getRandom());
         clone.setTarget(enemy);
         clone.lookAt(EntityAnchorArgument.Anchor.EYES, enemy.getEyePosition());
-        clone.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(clone.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+        clone.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(clone.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
         if (!serverLevel.addFreshEntity(clone)) return false;
         if (!supportCaster.claimCombatLowCloneSupportSlot(clone)) {
             clone.discard();
@@ -2000,7 +1994,7 @@ public class HerobrineUtil {
         HerobrineInvasion.inherit(anchor, clone);
 
         TeamUtil.addOrJoinTeam(clone, "herobrine");
-        HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.TRACKING_ENTITY.with(() -> clone), new ClientboundHerobrinePortalFx(spawn));
+        PacketDistributor.sendToPlayersTrackingEntity(clone, new ClientboundHerobrinePortalFx(spawn));
         return true;
     }
 
@@ -2027,7 +2021,7 @@ public class HerobrineUtil {
         configureCombatLowClone(clone);
         equipLowCloneGear(clone, caster.getRandom());
         clone.setTarget(enemy);
-        clone.finalizeSpawn(level, level.getCurrentDifficultyAt(clone.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+        clone.finalizeSpawn(level, level.getCurrentDifficultyAt(clone.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
         clone.getPersistentData().putUUID("GodSupportOwner", caster.getUUID());
         clone.getPersistentData().putUUID("TrueHerobrineMaster", caster.getUUID());
         if (!level.addFreshEntity(clone)) return false;

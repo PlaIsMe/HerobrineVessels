@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.client;
 
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.annoyinglib.event.VanillaWeaponTooltipEvent;
 import com.pla.annoyinglib.init.AnnoyingLibModKeyMappings;
 import com.pla.herobrine_vessels.HerobrineVessels;
@@ -7,13 +9,12 @@ import com.pla.herobrine_vessels.item.HerobrineCapeItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import java.util.List;
 
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
 public final class CapeTooltip {
     @SubscribeEvent public static void tooltip(ItemTooltipEvent event) {
         var stack = event.getItemStack();

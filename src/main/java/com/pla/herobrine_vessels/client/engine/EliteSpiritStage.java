@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.client.engine;
 
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
@@ -71,15 +73,15 @@ public final class EliteSpiritStage implements CinematicCameraController.ShotPat
         // ItemRenderer submits a foiled item's base and glint simultaneously. An immediate
         // source with only one fallback builder aliases both consumers and crashes.
         // Keep foil buffers fixed and separate, as in Minecraft's world RenderBuffers.
-        var foil = new Object2ObjectLinkedOpenHashMap<RenderType, BufferBuilder>();
-        for (RenderType type : new RenderType[]{RenderType.armorGlint(), RenderType.armorEntityGlint(),
-                RenderType.glint(), RenderType.glintDirect(), RenderType.glintTranslucent(),
+        var foil = new Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder>();
+        for (RenderType type : new RenderType[]{RenderType.armorEntityGlint(),
+                RenderType.glint(), RenderType.glintTranslucent(),
                 RenderType.entityGlint(), RenderType.entityGlintDirect()}) {
-            foil.put(type, new BufferBuilder(type.bufferSize()));
+            foil.put(type, new ByteBufferBuilder(type.bufferSize()));
         }
         ColoredGlintRenderTypes.registerIntoFixed(foil);
         // The fallback base geometry flushes before fixed glints, preserving their depth test.
-        return MultiBufferSource.immediateWithBuffers(foil, new BufferBuilder(262144));
+        return MultiBufferSource.immediateWithBuffers(foil, new ByteBufferBuilder(262144));
     }
 
     public EliteSpiritStage(HerobrineMob actor) {
@@ -151,7 +153,7 @@ public final class EliteSpiritStage implements CinematicCameraController.ShotPat
     @Override public int elapsedTicksOnEntry(ClientboundCinematicCamera request) { return actor.elitePhaseElapsed(); }
     @Override public CinematicCameraController.ShotFrame frame(ClientboundCinematicCamera request, long elapsed) {
         float q=ease(elapsed/3000F);
-        float partial=Minecraft.getInstance().getFrameTime();
+        float partial=Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         Vec3 eye=actor.getPosition(partial).add(0,1.65,0);
         double yaw=Math.toRadians(request.facingYaw());
         Vec3 facing=new Vec3(-Math.sin(yaw),0,Math.cos(yaw));
@@ -216,7 +218,7 @@ public final class EliteSpiritStage implements CinematicCameraController.ShotPat
         float[] color=RenderSystem.getShaderColor().clone();
         int[] textures={RenderSystem.getShaderTexture(0),RenderSystem.getShaderTexture(1),RenderSystem.getShaderTexture(2)};
         var modelView=RenderSystem.getModelViewStack();
-        modelView.pushPose(); modelView.setIdentity(); RenderSystem.applyModelViewMatrix();
+        modelView.pushMatrix(); modelView.identity(); RenderSystem.applyModelViewMatrix();
         rendering=true;
         renderingStage=this;
         try {
@@ -230,7 +232,7 @@ public final class EliteSpiritStage implements CinematicCameraController.ShotPat
             Vec3 direction=shot.focus().subtract(shot.position()).normalize();
             Matrix4f rotation=new Matrix4f().rotationZ((float)Math.toRadians(shot.roll())).lookAt(
                     new Vector3f(),new Vector3f((float)direction.x,(float)direction.y,(float)direction.z),new Vector3f(0,1,0));
-            pose.mulPoseMatrix(rotation);
+            pose.mulPose(rotation);
             inverseView=new Matrix4f(rotation).invert(); renderCamera=shot.position(); handAnchors.clear();
             if (pass < 0 || pass == 0) {
                 VesselsRealmRenderer.sky(pose);
@@ -259,7 +261,7 @@ public final class EliteSpiritStage implements CinematicCameraController.ShotPat
             rendering=false;
             renderingStage=null; reflectedActors=false;
             mc.getMainRenderTarget().bindWrite(true);
-            modelView.popPose(); RenderSystem.applyModelViewMatrix();
+            modelView.popMatrix(); RenderSystem.applyModelViewMatrix();
             RenderSystem.setProjectionMatrix(projection,sorting);
             RenderSystem.setShaderFogStart(fogStart); RenderSystem.setShaderFogEnd(fogEnd);
             RenderSystem.setShaderColor(color[0],color[1],color[2],color[3]);
@@ -273,15 +275,14 @@ public final class EliteSpiritStage implements CinematicCameraController.ShotPat
         RenderSystem.disableDepthTest(); RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0,target.getColorTextureId());
-        var b=Tesselator.getInstance().getBuilder();
-        b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
+        var b=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
         float w=gui.guiWidth(),h=gui.guiHeight(); int alpha=(int)(Mth.clamp(weight,0,1)*255);
         var matrix=gui.pose().last().pose();
-        b.vertex(matrix,0,h,0).uv(0,0).color(255,255,255,alpha).endVertex();
-        b.vertex(matrix,w,h,0).uv(1,0).color(255,255,255,alpha).endVertex();
-        b.vertex(matrix,w,0,0).uv(1,1).color(255,255,255,alpha).endVertex();
-        b.vertex(matrix,0,0,0).uv(0,1).color(255,255,255,alpha).endVertex();
-        BufferUploader.drawWithShader(b.end());
+        b.addVertex(matrix,0,h,0).setUv(0,0).setColor(255,255,255,alpha);
+        b.addVertex(matrix,w,h,0).setUv(1,0).setColor(255,255,255,alpha);
+        b.addVertex(matrix,w,0,0).setUv(1,1).setColor(255,255,255,alpha);
+        b.addVertex(matrix,0,0,0).setUv(0,1).setColor(255,255,255,alpha);
+        BufferUploader.drawWithShader(b.buildOrThrow());
         RenderSystem.disableBlend(); RenderSystem.enableDepthTest();
     }
 
@@ -322,14 +323,14 @@ public final class EliteSpiritStage implements CinematicCameraController.ShotPat
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         Minecraft.getInstance().getTextureManager().getTexture(LIGHT).setFilter(true,false);
         RenderSystem.setShaderTexture(0,LIGHT);
-        BufferBuilder b=Tesselator.getInstance().getBuilder();
-        b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
+        BufferBuilder b=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
         float rain=Mth.clamp((11.8F-seconds)/.8F,0,1);
         for(int i=0;i<96;i++) {
             double a=i*2.399963,r=.4+(i%31)/31.0*2.3,y=4.2-((seconds*1.2+i*.137)%4.2);
             spark(b,pose,camera,Math.cos(a)*r,y,Math.sin(a)*r,.007,.07,rain*.65F);
         }
-        BufferUploader.drawWithShader(b.end());
+        var mesh = b.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
         RenderSystem.defaultBlendFunc(); RenderSystem.disableBlend(); RenderSystem.enableCull(); RenderSystem.depthMask(true);
     }
 
@@ -339,8 +340,7 @@ public final class EliteSpiritStage implements CinematicCameraController.ShotPat
         RenderSystem.enableDepthTest(); RenderSystem.enableBlend(); RenderSystem.blendFunc(770,1);
         RenderSystem.disableCull(); RenderSystem.depthMask(false);
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader); RenderSystem.setShaderTexture(0,LIGHT);
-        BufferBuilder b=Tesselator.getInstance().getBuilder();
-        b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
+        BufferBuilder b=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
         for(int side=0;side<helpers.length;side++) {
             float start=side==0?6.7F:side==1?7.9F:9.5F;
             float age=seconds-start;
@@ -375,14 +375,15 @@ public final class EliteSpiritStage implements CinematicCameraController.ShotPat
                 spark(b,pose,camera,at.x,at.y-FLOOR,at.z,.026,.026,visibility*.9F*Mth.clamp((12.65F-seconds)/.15F,0,1));
             }
         }
-        BufferUploader.drawWithShader(b.end());
+        var mesh = b.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
         RenderSystem.defaultBlendFunc(); RenderSystem.disableBlend(); RenderSystem.enableCull(); RenderSystem.depthMask(true);
     }
     private static void spark(BufferBuilder b,PoseStack pose,Vec3 camera,double x,double y,double z,double size,double height,float alpha) {
         if (camera.distanceToSqr(x,FLOOR+y,z)<.65*.65) return;
         for(int plane=0;plane<3;plane++) for(int[] c:SPARK_CORNERS)
-            b.vertex(pose.last().pose(),(float)(x-camera.x+(plane==0||plane==2?c[0]*size:0)),(float)(FLOOR+y-camera.y+(plane<2?c[1]*height:0)),
-                    (float)(z-camera.z+(plane==1?c[0]*size:plane==2?c[1]*size:0))).uv((c[0]+1)*.5F,(c[1]+1)*.5F).color(255,255,255,(int)(alpha*240)).endVertex();
+            b.addVertex(pose.last().pose(),(float)(x-camera.x+(plane==0||plane==2?c[0]*size:0)),(float)(FLOOR+y-camera.y+(plane<2?c[1]*height:0)),
+                    (float)(z-camera.z+(plane==1?c[0]*size:plane==2?c[1]*size:0))).setUv((c[0]+1)*.5F,(c[1]+1)*.5F).setColor(255,255,255,(int)(alpha*240));
     }
     @Override public void close() { if(target!=null) { target.destroyBuffers(); target=null; } }
 }

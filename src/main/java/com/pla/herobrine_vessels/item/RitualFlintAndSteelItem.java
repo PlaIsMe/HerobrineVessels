@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 
 public final class RitualFlintAndSteelItem extends FlintAndSteelItem {
     public RitualFlintAndSteelItem() {
-        super(new Properties().durability(Items.FLINT_AND_STEEL.getMaxDamage()));
+        super(new Properties().durability(Items.FLINT_AND_STEEL.getDefaultInstance().getMaxDamage()));
     }
 
     @Override

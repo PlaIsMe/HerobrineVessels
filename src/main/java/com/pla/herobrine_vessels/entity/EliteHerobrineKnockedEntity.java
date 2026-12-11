@@ -27,8 +27,6 @@ import com.pla.herobrine_vessels.util.HerobrineUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -51,9 +49,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages.SpawnEntity;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -72,10 +68,10 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
     private static final EntityDataAccessor<CompoundTag> CONSUMPTION_ANCHOR =
             SynchedEntityData.defineId(EliteHerobrineKnockedEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
-    @Override protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(CONSUMPTION_START, -1L);
-        entityData.define(CONSUMPTION_ANCHOR, new CompoundTag());
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(CONSUMPTION_START, -1L);
+        builder.define(CONSUMPTION_ANCHOR, new CompoundTag());
     }
 
     public float consumptionAge(float partial) {
@@ -156,14 +152,10 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
     }
 
 
-    public EliteHerobrineKnockedEntity(SpawnEntity spawnEntity, Level level) {
-        this(HerobrineVesselsModEntities.ELITE_HEROBRINE_KNOCKED.get(), level);
-    }
-
     public EliteHerobrineKnockedEntity(EntityType<EliteHerobrineKnockedEntity> entitytype, Level level) {
         super(entitytype, level);
         this.wardenCallingCooldown = (int)Math.ceil(HerobrineVesselsConfig.ELITE_KNOCKED_EAT_MINUTES.get() * 1200);
-        this.setMaxUpStep(0.6F);
+        getAttribute(Attributes.STEP_HEIGHT).setBaseValue(0.6F);
         this.xpReward = 0;
         this.setNoAi(true);
         this.setCustomNameVisible(false);
@@ -206,13 +198,6 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
         }
     }
 
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
-
-    public @NotNull MobType getMobType() {
-        return MobType.UNDEAD;
-    }
 
     public boolean removeWhenFarAway(double d0) {
         return false;
@@ -223,7 +208,7 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
     }
 
     public SoundEvent getHurtSound(@NotNull DamageSource damageSource) {
-        return ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.generic.hurt"));
+        return BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.generic.hurt"));
     }
 
     @Override
@@ -239,7 +224,7 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
     }
 
     public SoundEvent getDeathSound() {
-        return ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.generic.death"));
+        return BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.generic.death"));
     }
 
     private void solidifyFeetAndStandOnTop() {
@@ -319,7 +304,7 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
                 warden.setYHeadRot(this.yBodyRot);
 
                 warden.finalizeSpawn(level, level.getCurrentDifficultyAt(this.blockPosition()),
-                        MobSpawnType.MOB_SUMMONED, null, null);
+                        MobSpawnType.MOB_SUMMONED, null);
 
                 if (level.addFreshEntity(warden)) {
                     wardenCalled = true;
@@ -364,8 +349,8 @@ public class EliteHerobrineKnockedEntity extends PathfinderMob implements ForceT
     }
 
     @Override
-    public @Nullable SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor pLevel, @NotNull DifficultyInstance pDifficulty, @NotNull MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData, @Nullable CompoundTag pDataTag) {
-        SpawnGroupData spawnGroupData = super.finalizeSpawn(pLevel, pDifficulty, pReason, pSpawnData, pDataTag);
+    public @Nullable SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor pLevel, @NotNull DifficultyInstance pDifficulty, @NotNull MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData) {
+        SpawnGroupData spawnGroupData = super.finalizeSpawn(pLevel, pDifficulty, pReason, pSpawnData);
         if (!pLevel.isClientSide()) {
             int d0 = (int) this.getX();
             int d1 = (int) this.getY();

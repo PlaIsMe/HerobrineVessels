@@ -5,7 +5,6 @@ import com.pla.herobrine_vessels.util.GodAbilities;
 import com.pla.annoyinglib.init.AnnoyingLibModParticleTypes;
 import com.pla.annoyinglib.init.AnnoyingLibModSounds;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
-import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModParticleTypes;
 
 import com.pla.annoyinglib.init.*;
@@ -15,8 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -44,8 +41,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages.SpawnEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -76,13 +71,10 @@ public class HerobrineMeteoriteEntity extends PathfinderMob {
         setInvulnerable(true);
     }
 
-    public HerobrineMeteoriteEntity(SpawnEntity spawnEntity, Level level) {
-        this(HerobrineVesselsModEntities.HEROBRINE_METEORITE.get(), level);
-    }
 
     public HerobrineMeteoriteEntity(EntityType<HerobrineMeteoriteEntity> entitytype, Level level) {
         super(entitytype, level);
-        this.setMaxUpStep(0.6F);
+        getAttribute(Attributes.STEP_HEIGHT).setBaseValue(0.6F);
         this.xpReward = 0;
         this.setNoAi(false);
         this.setPersistenceRequired();
@@ -111,17 +103,11 @@ public class HerobrineMeteoriteEntity extends PathfinderMob {
         this.motionInited = false;
     }
 
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
 
     protected void registerGoals() {
         super.registerGoals();
     }
 
-    public @NotNull MobType getMobType() {
-        return MobType.UNDEFINED;
-    }
 
     public boolean removeWhenFarAway(double d0) {
         return false;
@@ -156,10 +142,10 @@ public class HerobrineMeteoriteEntity extends PathfinderMob {
     }
 
     @Override
-    public @Nullable SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor pLevel, @NotNull DifficultyInstance pDifficulty, @NotNull MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData, @Nullable CompoundTag pDataTag) {
+    public @Nullable SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor pLevel, @NotNull DifficultyInstance pDifficulty, @NotNull MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData) {
         this.setInvulnerable(true);
         this.playSound(AnnoyingLibModSounds.MUFFLED_BOOM.get(), new Random().nextFloat(34.0F, 42.0F), new Random().nextFloat(0.0F, 0.2F));
-        return super.finalizeSpawn(pLevel, pDifficulty, pReason, pSpawnData, pDataTag);
+        return super.finalizeSpawn(pLevel, pDifficulty, pReason, pSpawnData);
     }
 
     @Override
@@ -306,7 +292,7 @@ public class HerobrineMeteoriteEntity extends PathfinderMob {
                     entity.hasImpulse = true;
                 }
 
-                this.playSound(SoundEvents.GENERIC_EXPLODE, 5.0F, 0.0F);
+                this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 5.0F, 0.0F);
                 this.playSound(SoundEvents.FIREWORK_ROCKET_TWINKLE_FAR, 6.0F, 0.0F);
                 this.playSound(SoundEvents.LIGHTNING_BOLT_THUNDER, 10.0F, 0.0F);
                 this.discard();

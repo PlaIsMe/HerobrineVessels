@@ -1,6 +1,5 @@
 package com.pla.herobrine_vessels.entity;
 
-import net.minecraft.sounds.SoundSource;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineWorldEvents;
 import com.pla.annoyinglib.world.WorldEventQueue;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
@@ -25,7 +24,6 @@ import com.pla.herobrine_vessels.clazz.HerobrineMob;
 import com.pla.herobrine_vessels.clazz.HerobrineObsidianBlock;
 import com.pla.herobrine_vessels.clazz.HerobrinePortalSupportCaster;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
-import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModSounds;
 import com.pla.herobrine_vessels.util.HerobrinePortalUtil;
@@ -52,8 +50,6 @@ import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -88,15 +84,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.PlayMessages.SpawnEntity;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.NotNull;
 import java.util.*;
 
@@ -273,12 +267,12 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(WHITE_EYE, false);
-        this.entityData.define(USE_HEROBRINE_TEXTURE, false);
-        this.entityData.define(SUPPORTING_HEROBRINE, false);
-        this.entityData.define(HOOKED, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(WHITE_EYE, false);
+        builder.define(USE_HEROBRINE_TEXTURE, false);
+        builder.define(SUPPORTING_HEROBRINE, false);
+        builder.define(HOOKED, false);
     }
 
     public boolean isSummoning() {
@@ -513,9 +507,6 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         return summonTimestamp;
     }
 
-    public HerobrineGregEntity(SpawnEntity spawnentity, Level level) {
-        this(HerobrineVesselsModEntities.HEROBRINE_GREG.get(), level);
-    }
 
     public String getChatName() {
         return chatName;
@@ -527,7 +518,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
 
     public HerobrineGregEntity(EntityType<HerobrineGregEntity> entitytype, Level level) {
         super(entitytype, level);
-        this.setMaxUpStep(2.0F);
+        getAttribute(Attributes.STEP_HEIGHT).setBaseValue(2.0F);
         this.xpReward = 50;
         this.setNoAi(false);
         this.setPersistenceRequired();
@@ -542,16 +533,13 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         int randomMin = Math.min(min, max);
         int randomMax = Math.max(min, max);
         this.recallTime = (randomMin + new Random().nextInt(randomMax - randomMin + 1)) * 60 * 20;
-        this.setPathfindingMalus(BlockPathTypes.WATER, 0.0F);
-        this.setPathfindingMalus(BlockPathTypes.WATER_BORDER, 0.0F);
-        this.setPathfindingMalus(BlockPathTypes.LAVA, 0.0F);
-        this.setPathfindingMalus(BlockPathTypes.DANGER_FIRE, 0.0F);
-        this.setPathfindingMalus(BlockPathTypes.DAMAGE_FIRE, 0.0F);
+        this.setPathfindingMalus(PathType.WATER, 0.0F);
+        this.setPathfindingMalus(PathType.WATER_BORDER, 0.0F);
+        this.setPathfindingMalus(PathType.LAVA, 0.0F);
+        this.setPathfindingMalus(PathType.DANGER_FIRE, 0.0F);
+        this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0.0F);
     }
 
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
 
     protected void registerGoals() {
         super.registerGoals();
@@ -959,9 +947,6 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         this.goalSelector.addGoal(5, new FloatGoal(this));
     }
 
-    public @NotNull MobType getMobType() {
-        return MobType.UNDEFINED;
-    }
 
     public double getMyRidingOffset() {
         return -0.35D;
@@ -1215,10 +1200,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
                 this.playSound(HerobrineVesselsModSounds.PORTAL_NATURAL.get());
                 if (HerobrineInvasion.isMember(this)) playInvasionRecallAnimation();
                 else playSecondFormSupportCastAnimation();
-                HerobrineVessels.PACKET_HANDLER.send(
-                        PacketDistributor.TRACKING_ENTITY.with(() -> this),
-                        new ClientboundHerobrinePortalFx(this.getOnPos().getCenter().add(0.0, 0.5, 0.0))
-                );
+                PacketDistributor.sendToPlayersTrackingEntity(this, new ClientboundHerobrinePortalFx(this.getOnPos().getCenter().add(0.0, 0.5, 0.0)));
             }
             if (this.escapeTiming == 40) {
                 if (this.level() instanceof ServerLevel serverLevel) {
@@ -1377,7 +1359,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         if (this.level() instanceof ServerLevel levelaccessor) {
             String[] parts = herobrineMobId.split(":");
             ResourceLocation mobResourceLocation = ResourceLocation.fromNamespaceAndPath(parts[0], parts[1]);
-            EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(mobResourceLocation);
+            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(mobResourceLocation);
             if (type != null && type.create(level()) instanceof Mob herobrine) {
                 if (herobrine instanceof HerobrineMob herobrineMob) {
                     herobrineMob.setGregUUID(this.getUUID());
@@ -1388,10 +1370,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
                     equipGearForLowHerobrineClone(lowHerobrineCloneEntity);
                 } else if (herobrine instanceof LowShadowHerobrineCloneEntity lowShadowHerobrineCloneEntity) {
                     if (renderPortal) {
-                        HerobrineVessels.PACKET_HANDLER.send(
-                                PacketDistributor.TRACKING_ENTITY.with(() -> this),
-                                new ClientboundHerobrinePortalFx(new Vec3(spawnX, spawnY, spawnZ))
-                        );
+                        PacketDistributor.sendToPlayersTrackingEntity(this, new ClientboundHerobrinePortalFx(new Vec3(spawnX, spawnY, spawnZ)));
                     } else {
                         equipGearForLowHerobrineClone(lowShadowHerobrineCloneEntity);
                     }
@@ -1400,7 +1379,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
 
                 herobrine.moveTo(spawnX, spawnY, spawnZ, this.getYRot(), this.getXRot());
                 herobrine.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(summonLookX, spawnY, summonLookZ));
-                herobrine.finalizeSpawn(levelaccessor, levelaccessor.getCurrentDifficultyAt(this.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+                herobrine.finalizeSpawn(levelaccessor, levelaccessor.getCurrentDifficultyAt(this.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
                 HerobrineInvasion.inherit(this, herobrine);
                 levelaccessor.addFreshEntity(herobrine);
 
@@ -1481,10 +1460,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
 
     private void summonEscapeAtDay() {
         this.escapeTiming = 70;
-        HerobrineVessels.PACKET_HANDLER.send(
-                PacketDistributor.TRACKING_ENTITY.with(() -> this),
-                new ClientboundHerobrinePortalFx(this.getOnPos().getCenter().add(0.0, 0.5, 0.0))
-        );
+        PacketDistributor.sendToPlayersTrackingEntity(this, new ClientboundHerobrinePortalFx(this.getOnPos().getCenter().add(0.0, 0.5, 0.0)));
 
         double yawRad = Math.toRadians(this.getYRot());
 
@@ -1529,10 +1505,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
 
     private void summonEscapeAtNight() {
         this.escapeTiming = 70;
-        HerobrineVessels.PACKET_HANDLER.send(
-                PacketDistributor.TRACKING_ENTITY.with(() -> this),
-                new ClientboundHerobrinePortalFx(this.getOnPos().getCenter().add(0.0, 0.5, 0.0))
-        );
+        PacketDistributor.sendToPlayersTrackingEntity(this, new ClientboundHerobrinePortalFx(this.getOnPos().getCenter().add(0.0, 0.5, 0.0)));
 
         List<String> herobrines = new ArrayList<>();
         herobrines.add("herobrine_vessels:herobrine_clone");
@@ -1723,10 +1696,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         this.swing(InteractionHand.MAIN_HAND, true);
 
         // The destination may have a different set of tracking players from Greg's departure.
-        HerobrineVessels.PACKET_HANDLER.send(
-                PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(arrival.x, arrival.y, arrival.z, 128.0D, serverLevel.dimension())),
-                new ClientboundHerobrinePortalFx(arrival)
-        );
+        PacketDistributor.sendToPlayersNear(serverLevel, null, arrival.x, arrival.y, arrival.z, 128.0D, new ClientboundHerobrinePortalFx(arrival));
 
         List<String> selected = companionsConfig.spawnIds();
         if (selected.isEmpty()) {
@@ -1773,11 +1743,11 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
     }
 
     public @NotNull SoundEvent getHurtSound(@NotNull DamageSource damagesource) {
-        return Objects.requireNonNull(ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.generic.hurt")));
+        return Objects.requireNonNull(BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.generic.hurt")));
     }
 
     public @NotNull SoundEvent getDeathSound() {
-        return Objects.requireNonNull(ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.generic.death")));
+        return Objects.requireNonNull(BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.generic.death")));
     }
 
     public boolean isDay(Level level) {
@@ -1827,8 +1797,8 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
     }
 
     @Override
-    protected void dropCustomDeathLoot(@NotNull DamageSource damageSource, int looting, boolean recentlyHit) {
-        super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
+    protected void dropCustomDeathLoot(ServerLevel level, @NotNull DamageSource damageSource, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, damageSource, recentlyHit);
         if (this.escapeTiming >= 0 || this.fishingHookCancelledEscape) {
             this.spawnAtLocation(new ItemStack(HerobrineVesselsModItems.TRANSPORTER_FRAGMENT.get()));
         }
@@ -1841,8 +1811,9 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         return itemStack;
     }
 
-    private void equipGearForLowHerobrineClone(Entity entity) {
-        if (!(entity instanceof LowHerobrineCloneEntity) && !(entity instanceof LowShadowHerobrineCloneEntity)) {
+    private void equipGearForLowHerobrineClone(Entity target) {
+        if (!(target instanceof LivingEntity entity)
+                || (!(entity instanceof LowHerobrineCloneEntity) && !(entity instanceof LowShadowHerobrineCloneEntity))) {
             return;
         }
         if (random.nextFloat() < 0.3f) {
@@ -1860,7 +1831,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         entity.setItemSlot(EquipmentSlot.MAINHAND, randomDamage(new ItemStack(LowHerobrineCloneWeapons.pick(random))));
     }
 
-    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor serverlevelaccessor, @NotNull DifficultyInstance difficultyinstance, @NotNull MobSpawnType mobspawntype, @Nullable SpawnGroupData spawngroupdata, @Nullable CompoundTag compoundtag) {
+    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor serverlevelaccessor, @NotNull DifficultyInstance difficultyinstance, @NotNull MobSpawnType mobspawntype, @Nullable SpawnGroupData spawngroupdata) {
         if (mobspawntype == MobSpawnType.NATURAL || mobspawntype == MobSpawnType.CHUNK_GENERATION) {
             ServerLevel serverLevel = serverlevelaccessor.getLevel();
             GregData gregData = GregData.get(serverLevel);
@@ -1878,7 +1849,7 @@ public class HerobrineGregEntity extends Monster implements ForceTickEntity, Rig
         }
 
         ChatUtil.joinGame(this, "Greg");
-        return super.finalizeSpawn(serverlevelaccessor, difficultyinstance, mobspawntype, spawngroupdata, compoundtag);
+        return super.finalizeSpawn(serverlevelaccessor, difficultyinstance, mobspawntype, spawngroupdata);
     }
 
     public void awardKillScore(@NotNull Entity entity, int i, @NotNull DamageSource damagesource) {

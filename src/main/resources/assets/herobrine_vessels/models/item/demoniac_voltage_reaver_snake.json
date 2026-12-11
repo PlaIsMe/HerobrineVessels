@@ -15,7 +15,7 @@
       "particle": "herobrine_vessels:item/srb"
     }
   },
-  "loader": "forge:separate_transforms",
+  "loader": "neoforge:separate_transforms",
   "perspectives": {
     "firstperson_lefthand": {
       "parent": "herobrine_vessels:custom/demoniac_voltage_reaver_snake",

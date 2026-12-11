@@ -2,8 +2,6 @@ package com.pla.herobrine_vessels.entity;
 
 import com.pla.herobrine_vessels.util.CapeCombat;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -13,11 +11,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
 import java.util.UUID;
 
 /** Credited bstylia14 spike patterns; temporary effects, never replacement terrain blocks. */
@@ -39,7 +35,7 @@ public class VesselSpikeEntity extends Entity {
     public int lifetime() { return pattern() == 1 ? 40 : 50; }
     public float age(float partial) { return level().getGameTime() - entityData.get(START) + partial; }
     public boolean isOwnedBy(LivingEntity god) { return god.getUUID().equals(owner); }
-    @Override protected void defineSynchedData() { entityData.define(PATTERN, 1); entityData.define(MATERIAL, 0); entityData.define(START, 0L); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { builder.define(PATTERN, 1); builder.define(MATERIAL, 0); builder.define(START, 0L); }
     @Override public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel level)) return;
@@ -71,5 +67,4 @@ public class VesselSpikeEntity extends Entity {
         if(owner!=null) tag.putUUID("Owner",owner); tag.putInt("Pattern",pattern()); tag.putLong("Started",entityData.get(START));
         tag.putInt("ObsidianMaterial", material());
     }
-    @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
 }

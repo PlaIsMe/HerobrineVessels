@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.block;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -25,7 +27,7 @@ public final class RealmFireBlock extends Block implements LiquidBlockContainer 
     @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
     @Override public boolean canBeReplaced(BlockState state, Fluid fluid) { return false; }
     // FlowingFluid bypasses canBeReplaced for non-solid blocks. Its container hook must reject flow too.
-    @Override public boolean canPlaceLiquid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) { return false; }
+    @Override public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) { return false; }
     @Override public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluid) { return false; }
     @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos,
             Player player, boolean harvest, FluidState fluid) { return false; }

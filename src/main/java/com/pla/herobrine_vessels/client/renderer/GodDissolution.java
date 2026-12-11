@@ -20,15 +20,18 @@ final class GodDissolution implements VertexConsumer {
         this.out=out; this.progress=progress; glowR=red; glowG=green; glowB=blue;
     }
     private Vertex current() { return quad[index]; }
-    @Override public VertexConsumer vertex(double x,double y,double z) { var v=current();v.x=x;v.y=y;v.z=z;return this; }
-    @Override public VertexConsumer color(int r,int g,int b,int a) { var v=current();v.r=r;v.g=g;v.b=b;v.a=a;return this; }
-    @Override public VertexConsumer uv(float u,float v) { current().u=u;current().v=v;return this; }
-    @Override public VertexConsumer overlayCoords(int u,int v) { current().ou=u;current().ov=v;return this; }
-    @Override public VertexConsumer uv2(int u,int v) { current().lu=u;current().lv=v;return this; }
-    @Override public VertexConsumer normal(float x,float y,float z) { var v=current();v.nx=x;v.ny=y;v.nz=z;return this; }
-    @Override public void defaultColor(int r,int g,int b,int a) { defaultR=r;defaultG=g;defaultB=b;defaultA=a; }
-    @Override public void unsetDefaultColor() { defaultR=defaultG=defaultB=defaultA=255; }
-    @Override public void endVertex() {
+    @Override public VertexConsumer addVertex(float x,float y,float z) { var v=current();v.x=x;v.y=y;v.z=z;return this; }
+    @Override public VertexConsumer setColor(int r,int g,int b,int a) { var v=current();v.r=r;v.g=g;v.b=b;v.a=a;return this; }
+    @Override public VertexConsumer setUv(float u,float v) { current().u=u;current().v=v;return this; }
+    @Override public VertexConsumer setUv1(int u,int v) { current().ou=u;current().ov=v;return this; }
+    @Override public VertexConsumer setUv2(int u,int v) { current().lu=u;current().lv=v;return this; }
+    @Override public VertexConsumer setNormal(float x,float y,float z) {
+        var v = current();
+        v.nx = x; v.ny = y; v.nz = z;
+        emitVertex();
+        return this;
+    }
+    private void emitVertex() {
         if(++index<4) return;
         index=0;
         float u=0,v=0; for(Vertex point:quad) {u+=point.u;v+=point.v;}
@@ -40,9 +43,7 @@ final class GodDissolution implements VertexConsumer {
         double dx=((hash%17)-8)*spread/8,dy=spread*(.5+(hash%7)*.18),dz=(((hash/17)%17)-8)*spread/8;
         for(Vertex point:quad) {
             float glow=Mth.clamp((progress-.3F)*1.1F,0,.7F);
-            out.vertex(point.x+dx,point.y+dy,point.z+dz)
-                    .color((int)Mth.lerp(glow,point.r,glowR),(int)Mth.lerp(glow,point.g,glowG),(int)Mth.lerp(glow,point.b,glowB),point.a)
-                    .uv(point.u,point.v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(240,240).normal(point.nx,point.ny,point.nz).endVertex();
+            out.addVertex((float) (point.x+dx), (float) (point.y+dy), (float) (point.z+dz)).setColor((int)Mth.lerp(glow,point.r,glowR),(int)Mth.lerp(glow,point.g,glowG),(int)Mth.lerp(glow,point.b,glowB),point.a).setUv(point.u,point.v).setOverlay(OverlayTexture.NO_OVERLAY).setUv2(240,240).setNormal(point.nx,point.ny,point.nz);
             point.r=defaultR;point.g=defaultG;point.b=defaultB;point.a=defaultA;
         }
     }

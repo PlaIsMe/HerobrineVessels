@@ -1,5 +1,9 @@
 package com.pla.herobrine_vessels.client;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.annoyinglib.client.camera.CinematicCameraController;
 import com.pla.annoyinglib.network.ClientboundCinematicCamera;
 import com.pla.herobrine_vessels.HerobrineVessels;
@@ -18,17 +22,15 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import com.pla.herobrine_vessels.entity.HerobrineEntity;
 import org.jetbrains.annotations.Nullable;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
 /** Uses the shared ESC-only screen, adding a rising/retreating camera path for realm transitions. */
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID, value = Dist.CLIENT)
 public final class RealmCinematic {
     private static final Set<UUID> seenDeaths = new HashSet<>();
     private static ClientboundRealmCinematic pending, active;
@@ -57,8 +59,8 @@ public final class RealmCinematic {
         if (message.kind() == ClientboundRealmCinematic.GOD_DEATH && seenDeaths.contains(message.shot().subjectUuid())) return;
         pending = message; queued = Util.getMillis();
     }
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
+
         Minecraft mc = Minecraft.getInstance(); long now = Util.getMillis();
         // Synced death state also covers late tracking, restored deaths and a missed camera packet.
         if (mc.level != null && mc.player != null && pending == null && mc.player.tickCount % 10 == 0) {

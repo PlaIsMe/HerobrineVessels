@@ -1,8 +1,10 @@
 package com.pla.herobrine_vessels.entity;
+
+import com.pla.annoyinglib.util.ItemStackData;
 import com.pla.herobrine_vessels.world.RealmProgression;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasion;
 import com.pla.annoyinglib.compat.CreatureEvolution;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 import com.pla.annoyinglib.entity.EnchantedArrowEntity;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
@@ -29,20 +31,16 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.PlayMessages.SpawnEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class SwordsmanHerobrineEntity extends VesselBossMob {
     private boolean snakeStateSanitizedAfterLoad;
 
-    public SwordsmanHerobrineEntity(SpawnEntity spawnEntity, Level level) {
-        this(HerobrineVesselsModEntities.SWORDSMAN_HEROBRINE.get(), level);
-    }
 
     public SwordsmanHerobrineEntity(EntityType<SwordsmanHerobrineEntity> entitytype, Level level) {
         super(entitytype, level, HerobrineBossBars.SWORDSMAN);
-        this.setMaxUpStep(2.0F);
+        getAttribute(Attributes.STEP_HEIGHT).setBaseValue(2.0F);
         this.xpReward = 80;
         this.setNoAi(false);
         this.setCustomName(this.getDisplayName());
@@ -91,13 +89,13 @@ public class SwordsmanHerobrineEntity extends VesselBossMob {
                 ItemStack itemStack = this.getMainHandItem();
                 if (this.getState() == 1) {
                     if (itemStack.getItem() instanceof DemoniacVoltageReaverItem
-                            && itemStack.getTag() != null && !itemStack.getTag().getBoolean("SecondForm")) {
-                        itemStack.getTag().putBoolean("SecondForm", true);
+                            && !ItemStackData.read(itemStack).getBoolean("SecondForm")) {
+                        ItemStackData.update(itemStack, data -> data.putBoolean("SecondForm", true));
                     }
                 } else {
                     if (itemStack.getItem() instanceof DemoniacVoltageReaverItem
-                            && itemStack.getTag() != null && itemStack.getTag().contains("SecondForm")) {
-                        itemStack.getTag().remove("SecondForm");
+                            && ItemStackData.read(itemStack).contains("SecondForm")) {
+                        ItemStackData.update(itemStack, data -> data.remove("SecondForm"));
                     }
                 }
             }
@@ -120,7 +118,7 @@ public class SwordsmanHerobrineEntity extends VesselBossMob {
 
             eliteHerobrineKnockedEntity.moveTo(this.getX(), this.getY(), this.getZ(), serverLevel.getRandom().nextFloat() * 360.0F, 0.0F);
             eliteHerobrineKnockedEntity.getPersistentData().putString("FromElite", "DemoniacVoltageReaver");
-            eliteHerobrineKnockedEntity.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(eliteHerobrineKnockedEntity.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+            eliteHerobrineKnockedEntity.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(eliteHerobrineKnockedEntity.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
             this.remove(RemovalReason.KILLED);
             serverLevel.addFreshEntity(eliteHerobrineKnockedEntity);
 

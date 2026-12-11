@@ -1,24 +1,28 @@
 package com.pla.herobrine_vessels.client.engine;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
+import net.neoforged.neoforge.network.PacketDistributor;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.network.ServerboundReleasePossession;
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RenderGuiEvent;
-import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
-import net.minecraftforge.client.settings.KeyConflictContext;
-import net.minecraftforge.event.TickEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
-import net.minecraftforge.event.entity.EntityMountEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.EntityMountEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
 /** Rebindable possession release control, with its current key shown in the HUD. */
-@Mod.EventBusSubscriber(modid=HerobrineVessels.MOD_ID,value=Dist.CLIENT)
+@EventBusSubscriber(modid=HerobrineVessels.MOD_ID,value=Dist.CLIENT)
 public final class PlayerPossessionClient {
     private static int vesselId=-1;
     public static final KeyMapping RELEASE = new KeyMapping("key.herobrine_vessels.release_possession",
@@ -28,12 +32,12 @@ public final class PlayerPossessionClient {
     public static boolean active() { return vesselId>=0; }
     public static boolean watching(int id) { return active() && vesselId == id; }
 
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
+
         Minecraft mc = Minecraft.getInstance();
         while (RELEASE.consumeClick()) {
             if (active() && mc.screen == null && mc.player != null && !mc.player.isDeadOrDying())
-                HerobrineVessels.PACKET_HANDLER.sendToServer(new ServerboundReleasePossession());
+                PacketDistributor.sendToServer(new ServerboundReleasePossession());
         }
     }
 
@@ -52,7 +56,7 @@ public final class PlayerPossessionClient {
 
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { vesselId=-1; }
 
-    @Mod.EventBusSubscriber(modid=HerobrineVessels.MOD_ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
+    @EventBusSubscriber(modid=HerobrineVessels.MOD_ID,value=Dist.CLIENT,bus=EventBusSubscriber.Bus.MOD)
     public static final class Registration {
         @SubscribeEvent public static void keys(RegisterKeyMappingsEvent event) { event.register(RELEASE); }
     }

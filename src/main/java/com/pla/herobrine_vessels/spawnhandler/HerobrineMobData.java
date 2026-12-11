@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.spawnhandler;
 
+import net.minecraft.core.HolderLookup;
+
 import com.pla.herobrine_vessels.entity.LowShadowHerobrineCloneEntity;
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
 import net.minecraft.nbt.CompoundTag;
@@ -18,7 +20,7 @@ public class HerobrineMobData extends SavedData {
     private static final long COOLDOWN_TICKS = 20L * 60L * 10L;
 
     public static HerobrineMobData get(ServerLevel serverLevel) {
-        return serverLevel.getDataStorage().computeIfAbsent(HerobrineMobData::load, HerobrineMobData::new, ID);
+        return serverLevel.getDataStorage().computeIfAbsent(new SavedData.Factory<>(HerobrineMobData::new, (tag, registries) -> HerobrineMobData.load(tag), null), ID);
     }
 
     public static HerobrineMobData load(CompoundTag compoundTag) {
@@ -33,7 +35,7 @@ public class HerobrineMobData extends SavedData {
     }
 
     @Override
-    public @NotNull CompoundTag save(@NotNull CompoundTag compoundTag) {
+    public @NotNull CompoundTag save(@NotNull CompoundTag compoundTag, HolderLookup.Provider registries) {
         if (activeId != null) {
             compoundTag.putUUID("activeId", activeId);
         }

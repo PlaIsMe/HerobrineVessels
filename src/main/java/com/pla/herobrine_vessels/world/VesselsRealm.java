@@ -1,5 +1,13 @@
 package com.pla.herobrine_vessels.world;
 
+import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
+
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.pla.herobrine_vessels.entity.HerobrineEntity;
@@ -7,7 +15,6 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.spawnhandler.HerobrineInvasionArrival;
 import net.minecraft.network.protocol.game.ClientboundInitializeBorderPacket;
-import net.minecraftforge.event.TickEvent;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -27,22 +34,18 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.phys.AABB;
-import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.MobSpawnEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.Collection;
 
 /** Datapack-defined flat realm; commands provide a safe entry and a return to the previous dimension. */
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
 public final class VesselsRealm {
     public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID,"vessels");
     public static final ResourceKey<Level> KEY = ResourceKey.create(Registries.DIMENSION, ID);
@@ -115,8 +118,8 @@ public final class VesselsRealm {
         return count;
     }
 
-    @SubscribeEvent public static void boundary(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.dimension() != KEY) return;
+    @SubscribeEvent public static void boundary(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != KEY) return;
         int radius = REALM_RADIUS;
         var border = level.getWorldBorder();
         if (border.getSize() != radius * 2.0 || border.getCenterX() != 0 || border.getCenterZ() != 0) {
@@ -190,10 +193,10 @@ public final class VesselsRealm {
 
     @SubscribeEvent public static void naturalSpawn(MobSpawnEvent.PositionCheck event) {
         if(event.getLevel().getLevel().dimension()==KEY && (event.getSpawnType()==MobSpawnType.NATURAL
-                || event.getSpawnType()==MobSpawnType.CHUNK_GENERATION)) event.setResult(Event.Result.DENY);
+                || event.getSpawnType()==MobSpawnType.CHUNK_GENERATION)) event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
     }
 
-    @SubscribeEvent public static void finalizeNatural(MobSpawnEvent.FinalizeSpawn event) {
+    @SubscribeEvent public static void finalizeNatural(FinalizeSpawnEvent event) {
         if(event.getLevel().getLevel().dimension()==KEY && (event.getSpawnType()==MobSpawnType.NATURAL
                 || event.getSpawnType()==MobSpawnType.CHUNK_GENERATION)) event.setSpawnCancelled(true);
     }
@@ -213,15 +216,16 @@ public final class VesselsRealm {
         }
     }
 
-    @SubscribeEvent public static void followMaster(LivingEvent.LivingTickEvent event) {
-        if(!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level) || mob.tickCount%20!=0
+    @SubscribeEvent public static void followMaster(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof LivingEntity livingEntity)) return;
+        if(!(livingEntity instanceof Mob mob) || !(mob.level() instanceof ServerLevel level) || mob.tickCount%20!=0
                 || !mob.getPersistentData().hasUUID("TrueHerobrineMaster") || mob.getTarget()!=null) return;
         Entity master=level.getEntity(mob.getPersistentData().getUUID("TrueHerobrineMaster"));
         if(master instanceof HerobrineEntity && mob.distanceToSqr(master)>36)
             mob.getNavigation().moveTo(master.getX(),mob.getY(),master.getZ(),1.1);
     }
 
-    @Mod.EventBusSubscriber(modid=HerobrineVessels.MOD_ID,bus=Mod.EventBusSubscriber.Bus.MOD)
+    @EventBusSubscriber(modid=HerobrineVessels.MOD_ID,bus=EventBusSubscriber.Bus.MOD)
     public static final class AttributesRegistration {
         @SubscribeEvent public static void attributes(EntityAttributeCreationEvent event) {
             event.put(HerobrineVesselsModEntities.HEROBRINE.get(),HerobrineEntity.createAttributes().build());

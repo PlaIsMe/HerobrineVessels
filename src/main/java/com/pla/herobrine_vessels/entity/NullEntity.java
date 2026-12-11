@@ -2,7 +2,7 @@ package com.pla.herobrine_vessels.entity;
 import com.pla.herobrine_vessels.world.RealmProgression;
 import com.pla.herobrine_vessels.util.HerobrineTransformation;
 import com.pla.annoyinglib.compat.CreatureEvolution;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 import com.pla.annoyinglib.entity.EnchantedArrowEntity;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
@@ -47,7 +47,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.PlayMessages.SpawnEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -92,9 +91,9 @@ public class NullEntity extends VesselBossMob implements RigCombatPolicy {
     private long skeletonRebindUntil;
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(SKELETON_CAST_START, -1L);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SKELETON_CAST_START, -1L);
     }
 
     public boolean isSkeletonCasting() { return entityData.get(SKELETON_CAST_START) >= 0; }
@@ -217,13 +216,10 @@ public class NullEntity extends VesselBossMob implements RigCombatPolicy {
         return true;
     }
 
-    public NullEntity(SpawnEntity spawnEntity, Level level) {
-        this(HerobrineVesselsModEntities.NULL.get(), level);
-    }
 
     public NullEntity(EntityType<NullEntity> entitytype, Level level) {
         super(entitytype, level, HerobrineBossBars.NULL);
-        this.setMaxUpStep(3.0F);
+        getAttribute(Attributes.STEP_HEIGHT).setBaseValue(3.0F);
         this.xpReward = 80;
         this.setNoAi(false);
         this.setPersistenceRequired();
@@ -635,7 +631,7 @@ public class NullEntity extends VesselBossMob implements RigCombatPolicy {
             corpse.setUsername(killedName);
             corpse.setCustomName(Component.literal(killedName));
             corpse.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(this.blockPosition()),
-                    MobSpawnType.MOB_SUMMONED, null, null);
+                    MobSpawnType.MOB_SUMMONED, null);
             HerobrineTransformation.begin(this, corpse);
             this.setInvisible(true);
             this.remove(RemovalReason.KILLED);

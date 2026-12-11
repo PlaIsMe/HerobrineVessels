@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.item;
 
+import com.pla.annoyinglib.util.ItemStackData;
+
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -14,7 +16,7 @@ public class ShadowObsidianStraightItem extends Item {
 
     @Override
     public boolean isFoil(@NotNull ItemStack stack) {
-        return stack.hasTag() && stack.getTag() != null && stack.getTag().getBoolean("foil");
+        return ItemStackData.hasData(stack) && ItemStackData.read(stack).getBoolean("foil");
     }
 
     public boolean isCorrectToolForDrops(@NotNull BlockState blockstate) {

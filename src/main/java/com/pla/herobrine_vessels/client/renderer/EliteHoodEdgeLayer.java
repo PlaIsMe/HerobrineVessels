@@ -51,7 +51,6 @@ final class EliteHoodEdgeLayer<T extends Mob> extends RenderLayer<T, ModelRig<T>
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer vertices, float x, float y, float z,
                                float u, float v, float normalX, float normalY, int light, int overlay) {
-        vertices.vertex(pose.pose(), x / 16, y / 16, z / 16).color(255, 255, 255, 255).uv(u / 64, v / 64)
-                .overlayCoords(overlay).uv2(light).normal(pose.normal(), normalX, normalY, 0).endVertex();
+        vertices.addVertex(pose.pose(), x / 16, y / 16, z / 16).setColor(255, 255, 255, 255).setUv(u / 64, v / 64).setOverlay(overlay).setLight(light).setNormal(pose, normalX, normalY, 0);
     }
 }

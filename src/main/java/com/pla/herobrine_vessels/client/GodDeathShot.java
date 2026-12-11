@@ -40,7 +40,7 @@ final class GodDeathShot implements ShotPath {
     @Override
     public ShotFrame frame(ClientboundCinematicCamera request, long elapsedMillis) {
         Minecraft mc = Minecraft.getInstance();
-        float partial = mc.getFrameTime();
+        float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
         Vec3 focus = request.focus();
         double elapsed = elapsedMillis / 50.0;
         if (mc.level.getEntity(request.subjectId()) instanceof HerobrineEntity god) {

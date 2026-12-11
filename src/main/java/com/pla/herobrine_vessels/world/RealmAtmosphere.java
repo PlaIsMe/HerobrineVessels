@@ -1,5 +1,11 @@
 package com.pla.herobrine_vessels.world;
 
+import net.minecraft.core.HolderLookup;
+
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
 import net.minecraft.core.BlockPos;
@@ -9,14 +15,12 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
 import java.util.HashSet;
 import java.util.Set;
 
 /** Loaded-chunk-only decoration, with saved chunk IDs so covered flames never regenerate. */
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
 public final class RealmAtmosphere {
     private RealmAtmosphere() {}
 
@@ -37,8 +41,8 @@ public final class RealmAtmosphere {
         return new BlockPos(x, VesselsRealm.FLOOR_Y, z);
     }
 
-    @SubscribeEvent public static void tick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)
+    @SubscribeEvent public static void tick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level)
                 || level.dimension() != VesselsRealm.KEY || level.getGameTime() % 10 != 0) return;
         int budget = 24;
         Decorations data = data(level);
@@ -69,7 +73,7 @@ public final class RealmAtmosphere {
     }
 
     private static Decorations data(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(Decorations::load, Decorations::new, "vessels_atmosphere");
+        return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Decorations::new, (tag, registries) -> Decorations.load(tag), null), "vessels_atmosphere");
     }
 
     private static final class Decorations extends SavedData {
@@ -79,7 +83,7 @@ public final class RealmAtmosphere {
             for (long chunk : tag.getLongArray("Chunks")) data.chunks.add(chunk);
             return data;
         }
-        @Override public CompoundTag save(CompoundTag tag) {
+        @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
             tag.putLongArray("Chunks", chunks.stream().mapToLong(Long::longValue).toArray());
             return tag;
         }

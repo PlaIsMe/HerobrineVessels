@@ -10,8 +10,6 @@ import com.pla.annoyinglib.util.WeaponEnchantmentDamageUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -31,7 +29,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 import java.util.ArrayList;
@@ -94,13 +91,13 @@ public class DragonThunderEntity extends Entity {
         this.calculateEndPos();
     }
 
-    protected void defineSynchedData() {
-        this.entityData.define(CAST_AGE, 0);
-        this.entityData.define(STRIKE_CELL, BlockPos.ZERO);
-        this.entityData.define(STRIKE_OFFSET, new Vector3f());
-        this.entityData.define(STRIKE_FACE, -1);
-        this.entityData.define(DURATION, 0);
-        this.entityData.define(CASTER, -1);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(CAST_AGE, 0);
+        builder.define(STRIKE_CELL, BlockPos.ZERO);
+        builder.define(STRIKE_OFFSET, new Vector3f());
+        builder.define(STRIKE_FACE, -1);
+        builder.define(DURATION, 0);
+        builder.define(CASTER, -1);
     }
 
     protected void readAdditionalSaveData(@NotNull CompoundTag compoundTag) {
@@ -109,9 +106,6 @@ public class DragonThunderEntity extends Entity {
     protected void addAdditionalSaveData(@NotNull CompoundTag compoundTag) {
     }
 
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
 
     public @NotNull PushReaction getPistonPushReaction() {
         return PushReaction.IGNORE;

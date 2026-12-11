@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.client.renderer;
 
+import net.minecraft.util.FastColor.ARGB32;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -46,7 +48,7 @@ public final class VesselColossusRenderer extends EntityRenderer<VesselColossusE
         stack.translate(-impactFoot.x, -impactFoot.y, -impactFoot.z);
         VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucent(getTextureLocation(entity)));
         model.pose(Math.min(4, age / 20));
-        model.renderToBuffer(stack, out, 0xF000F0, OverlayTexture.NO_OVERLAY, 1, 1, 1, alpha);
+        model.renderToBuffer(stack, out, 0xF000F0, OverlayTexture.NO_OVERLAY, ARGB32.color((int) (255 * (alpha)), (int) (255 * (1)), (int) (255 * (1)), (int) (255 * (1))));
         stack.popPose();
     }
 }

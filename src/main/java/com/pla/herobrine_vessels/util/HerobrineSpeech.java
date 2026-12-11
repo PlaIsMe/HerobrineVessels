@@ -6,7 +6,7 @@ import com.pla.annoyinglib.config.AnnoyingLibConfig;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import java.util.Map;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 
@@ -46,7 +46,7 @@ public final class HerobrineSpeech {
     public static boolean vesselVoice(LivingEntity entity, SoundEvent sound, float volume, float pitch) {
         if (!supportsMouth(entity) && !supportsCoveredSpeech(entity)) return false;
         if (entity.level().isClientSide || !entity.isAlive()) return false;
-        ResourceLocation soundId = ForgeRegistries.SOUND_EVENTS.getKey(sound);
+        ResourceLocation soundId = BuiltInRegistries.SOUND_EVENT.getKey(sound);
         if (soundId == null || !soundId.getNamespace().equals("herobrine_vessels")) return false;
         String[] choices = switch (soundId.getPath()) {
             case "herobrine_clone_say_on_spawn" -> new String[]{"speech/clone/are_you_talking_about_me", "speech/clone/whoever_gets_in_my_way_shall_be_eliminated", "speech/clone/resistance_is_futile"};

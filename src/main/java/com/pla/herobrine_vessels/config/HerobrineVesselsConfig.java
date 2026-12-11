@@ -1,28 +1,28 @@
 package com.pla.herobrine_vessels.config;
 
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.List;
 
 public class HerobrineVesselsConfig {
-    public static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
-    public static final ForgeConfigSpec SPEC;
-    public static ForgeConfigSpec.ConfigValue<Double> HEROBRINE_POSSESS_RATE;
-    public static ForgeConfigSpec.ConfigValue<Integer> HEROBRINE_RECALL_MIN_TIME;
-    public static ForgeConfigSpec.ConfigValue<Integer> HEROBRINE_RECALL_MAX_TIME;
-    public static ForgeConfigSpec.DoubleValue GOD_EVENT_MIN_MINUTES;
-    public static ForgeConfigSpec.DoubleValue GOD_EVENT_MAX_MINUTES;
-    public static ForgeConfigSpec.DoubleValue REALM_VULNERABILITY_DAYS;
-    public static ForgeConfigSpec.DoubleValue GOD_ARRIVAL_CHECK_MINUTES;
-    public static ForgeConfigSpec.DoubleValue GOD_ARRIVAL_CHANCE;
-    public static ForgeConfigSpec.DoubleValue REALM_GOD_HEALTH;
-    public static ForgeConfigSpec.DoubleValue GOD_STALKING_MIN_MINUTES;
-    public static ForgeConfigSpec.DoubleValue GOD_STALKING_MAX_MINUTES;
-    public static ForgeConfigSpec.DoubleValue GOD_STALKING_CHANCE;
-    public static ForgeConfigSpec.ConfigValue<List<? extends String>> LOW_HEROBRINE_CLONE_WEAPONS;
+    public static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
+    public static final ModConfigSpec SPEC;
+    public static ModConfigSpec.ConfigValue<Double> HEROBRINE_POSSESS_RATE;
+    public static ModConfigSpec.ConfigValue<Integer> HEROBRINE_RECALL_MIN_TIME;
+    public static ModConfigSpec.ConfigValue<Integer> HEROBRINE_RECALL_MAX_TIME;
+    public static ModConfigSpec.DoubleValue GOD_EVENT_MIN_MINUTES;
+    public static ModConfigSpec.DoubleValue GOD_EVENT_MAX_MINUTES;
+    public static ModConfigSpec.DoubleValue REALM_VULNERABILITY_DAYS;
+    public static ModConfigSpec.DoubleValue GOD_ARRIVAL_CHECK_MINUTES;
+    public static ModConfigSpec.DoubleValue GOD_ARRIVAL_CHANCE;
+    public static ModConfigSpec.DoubleValue REALM_GOD_HEALTH;
+    public static ModConfigSpec.DoubleValue GOD_STALKING_MIN_MINUTES;
+    public static ModConfigSpec.DoubleValue GOD_STALKING_MAX_MINUTES;
+    public static ModConfigSpec.DoubleValue GOD_STALKING_CHANCE;
+    public static ModConfigSpec.ConfigValue<List<? extends String>> LOW_HEROBRINE_CLONE_WEAPONS;
 
-    public static ForgeConfigSpec.DoubleValue ELITE_KNOCKED_EAT_MINUTES;
+    public static ModConfigSpec.DoubleValue ELITE_KNOCKED_EAT_MINUTES;
 
     static {
         ELITE_KNOCKED_EAT_MINUTES = BUILDER.comment("In-game minutes before a newly knocked elite calls its one consuming Warden. Existing saved countdowns finish normally.")

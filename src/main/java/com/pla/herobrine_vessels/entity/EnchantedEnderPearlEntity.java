@@ -1,5 +1,11 @@
 package com.pla.herobrine_vessels.entity;
 
+import net.minecraft.world.phys.Vec3;
+
+import net.minecraft.world.damagesource.DamageSource;
+
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModItems;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModParticleTypes;
@@ -10,8 +16,6 @@ import java.util.Random;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,42 +33,47 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages.SpawnEntity;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.NotNull;
 
 @OnlyIn(value = Dist.CLIENT, _interface = ItemSupplier.class)
 public class EnchantedEnderPearlEntity extends AbstractArrow implements ItemSupplier {
+    private int knockback;
 
-    public EnchantedEnderPearlEntity(SpawnEntity spawnEntity, Level level) {
-        super(HerobrineVesselsModEntities.ENCHANTED_ENDER_PEARL_PROJECTILE.get(), level);
+    public void setKnockback(int knockback) {
+        this.knockback = knockback;
     }
+
+    @Override
+    protected void doKnockback(LivingEntity target, DamageSource source) {
+        if (knockback <= 0) return;
+        double resistance = Math.max(0, 1 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+        Vec3 velocity = getDeltaMovement().multiply(1, 0, 1).normalize().scale(knockback * 0.6 * resistance);
+        if (velocity.lengthSqr() > 0) target.push(velocity.x, 0.1, velocity.z);
+    }
+
 
     public EnchantedEnderPearlEntity(EntityType<? extends EnchantedEnderPearlEntity> entitytype, Level level) {
         super(entitytype, level);
     }
 
     public EnchantedEnderPearlEntity(EntityType<? extends EnchantedEnderPearlEntity> entitytype, double d0, double d1, double d2, Level level) {
-        super(entitytype, d0, d1, d2, level);
+        super(entitytype, d0, d1, d2, level, ItemStack.EMPTY, null);
     }
 
     public EnchantedEnderPearlEntity(EntityType<? extends EnchantedEnderPearlEntity> entitytype, LivingEntity livingentity, Level level) {
-        super(entitytype, livingentity, level);
+        super(entitytype, livingentity, level, ItemStack.EMPTY, null);
     }
 
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
 
     @OnlyIn(Dist.CLIENT)
     public @NotNull ItemStack getItem() {
         return new ItemStack((ItemLike) HerobrineVesselsModItems.ENCHANTED_ENDER_PEARL.get());
     }
 
-    public @NotNull ItemStack getPickupItem() {
+    public @NotNull ItemStack getDefaultPickupItem() {
         return ItemStack.EMPTY;
     }
 
@@ -149,7 +158,7 @@ public class EnchantedEnderPearlEntity extends AbstractArrow implements ItemSupp
         enchantedEnderPearl.setBaseDamage(d0);
         enchantedEnderPearl.setKnockback(i);
         level.addFreshEntity(enchantedEnderPearl);
-        level.playSound((Player) null, livingentity.getX(), livingentity.getY(), livingentity.getZ(), (SoundEvent) Objects.requireNonNull(ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.ender_pearl.throw"))), SoundSource.PLAYERS, 1.0F, 1.0F / (random.nextFloat() * 0.5F + 1.0F) + f / 2.0F);
+        level.playSound((Player) null, livingentity.getX(), livingentity.getY(), livingentity.getZ(), (SoundEvent) Objects.requireNonNull(BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.ender_pearl.throw"))), SoundSource.PLAYERS, 1.0F, 1.0F / (random.nextFloat() * 0.5F + 1.0F) + f / 2.0F);
         return enchantedEnderPearl;
     }
 
@@ -165,7 +174,7 @@ public class EnchantedEnderPearlEntity extends AbstractArrow implements ItemSupp
         enchantedEnderPearl.setKnockback(0);
         enchantedEnderPearl.setCritArrow(false);
         livingentity.level().addFreshEntity(enchantedEnderPearl);
-        livingentity.level().playSound((Player) null, livingentity.getX(), livingentity.getY(), livingentity.getZ(), (SoundEvent) Objects.requireNonNull(ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.ender_pearl.throw"))), SoundSource.PLAYERS, 1.0F, 1.0F / ((new Random()).nextFloat() * 0.5F + 1.0F));
+        livingentity.level().playSound((Player) null, livingentity.getX(), livingentity.getY(), livingentity.getZ(), (SoundEvent) Objects.requireNonNull(BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.ender_pearl.throw"))), SoundSource.PLAYERS, 1.0F, 1.0F / ((new Random()).nextFloat() * 0.5F + 1.0F));
         return enchantedEnderPearl;
     }
 }

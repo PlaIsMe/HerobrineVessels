@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.client.renderer;
 
+import net.minecraft.util.FastColor.ARGB32;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -63,9 +65,9 @@ public class HerobrineDragonRenderer extends MobRenderer<HerobrineDragonEntity, 
             float[][] tips = {{-.866F * width, -.5F * width}, {.866F * width, -.5F * width}, {0, width}};
             for (int side = 0; side < 3; side++) {
                 float[] a = tips[side], b = tips[(side + 1) % 3];
-                out.vertex(matrix, 0, 0, 0).color(255, 255, 255, (int)(255 * fade)).endVertex();
-                out.vertex(matrix, a[0], length, a[1]).color(255, 0, 255, 0).endVertex();
-                out.vertex(matrix, b[0], length, b[1]).color(255, 0, 255, 0).endVertex();
+                out.addVertex(matrix, 0, 0, 0).setColor(255, 255, 255, (int)(255 * fade));
+                out.addVertex(matrix, a[0], length, a[1]).setColor(255, 0, 255, 0);
+                out.addVertex(matrix, b[0], length, b[1]).setColor(255, 0, 255, 0);
             }
             pose.popPose();
         }
@@ -85,8 +87,8 @@ public class HerobrineDragonRenderer extends MobRenderer<HerobrineDragonEntity, 
 
     @Override
     protected void setupRotations(@NotNull HerobrineDragonEntity dragon, @NotNull PoseStack ps,
-                                  float ageInTicks, float yaw, float partialTicks) {
-        super.setupRotations(dragon, ps, ageInTicks, yaw, partialTicks);
+                                  float ageInTicks, float yaw, float partialTicks, float scale) {
+        super.setupRotations(dragon, ps, ageInTicks, yaw, partialTicks, scale);
 
         var animator = dragon.getAnimator();
         if (animator != null) {
@@ -116,8 +118,7 @@ public class HerobrineDragonRenderer extends MobRenderer<HerobrineDragonEntity, 
 
             // Simple glow
             RenderType type = RenderType.eyes(GLOW_TEXTURE);
-            getParentModel().renderToBuffer(ps, buffer.getBuffer(type), light, OverlayTexture.NO_OVERLAY,
-                    1f, 1f, 1f, 1f);
+            getParentModel().renderToBuffer(ps, buffer.getBuffer(type), light, OverlayTexture.NO_OVERLAY, ARGB32.color((int) (255 * (1f)), (int) (255 * (1f)), (int) (255 * (1f)), (int) (255 * (1f))));
         }
     }
 

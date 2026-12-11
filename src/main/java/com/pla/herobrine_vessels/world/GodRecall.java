@@ -1,5 +1,9 @@
 package com.pla.herobrine_vessels.world;
 
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.clazz.HerobrineMob;
 import com.pla.herobrine_vessels.entity.LowHerobrineCloneEntity;
@@ -13,16 +17,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.util.ITeleporter;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.network.PacketDistributor;
-import java.util.function.Function;
+import net.minecraft.world.level.portal.DimensionTransition;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Saved portal recall: the existing sink motion runs before any dimension transfer. */
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
 public final class GodRecall {
     public static final int SINK_TICKS = HerobrinePortalUtil.SHINK_TIME_START;
     private static final String PENDING = "GodRecallPending";
@@ -30,8 +31,7 @@ public final class GodRecall {
     private GodRecall() {}
 
     public static void openPortal(LivingEntity entity) {
-        HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> entity),
-                new ClientboundHerobrinePortalFx(entity.position()));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new ClientboundHerobrinePortalFx(entity.position()));
         entity.playSound(HerobrineVesselsModSounds.PORTAL_NATURAL.get(), 1, 1);
         HerobrinePortalUtil.clearRiseTransitionData(entity);
         HerobrinePortalUtil.sinkIntoGround((ServerLevel) entity.level(), entity, .06);
@@ -50,8 +50,9 @@ public final class GodRecall {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void tick(LivingEvent.LivingTickEvent event) {
-        if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)
+    public static void tick(EntityTickEvent.Pre event) {
+        if (!(event.getEntity() instanceof LivingEntity livingEntity)) return;
+        if (!(livingEntity instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)
                 || !mob.getPersistentData().getBoolean(PENDING)) return;
         var tag = mob.getPersistentData();
         // Reapply transient physics flags after a chunk/server reload.
@@ -72,14 +73,7 @@ public final class GodRecall {
         Vec3 at = VesselsRealm.prepareEntry(realm).add(5, 0, 5);
         var original = mob.getPersistentData().copy();
         HerobrinePortalUtil.cancelSinkTransition(mob);
-        Entity moved = mob.changeDimension(realm, new ITeleporter() {
-            @Override public Entity placeEntity(Entity entity, ServerLevel from, ServerLevel to, float yaw,
-                                                Function<Boolean, Entity> reposition) {
-                Entity result = reposition.apply(false);
-                if (result != null) result.moveTo(at.x, at.y, at.z, yaw, 0);
-                return result;
-            }
-        });
+        Entity moved = mob.changeDimension(new DimensionTransition(realm, at, Vec3.ZERO, mob.getYRot(), 0, DimensionTransition.DO_NOTHING));
         if (moved == null) { mob.getPersistentData().merge(original); return false; }
         moved.getPersistentData().remove(RETRY);
         moved.getPersistentData().remove("TrueHerobrineMaster");

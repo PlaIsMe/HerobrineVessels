@@ -1,4 +1,6 @@
 package com.pla.herobrine_vessels.client.model;
+
+import net.minecraft.util.FastColor.ARGB32;
 import com.pla.annoyinglib.client.animation.rig_animation.living.WardenEatingAnimations;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
@@ -236,7 +238,7 @@ public class ModelAvWarden extends HierarchicalModel<AvWarden> {
 		this.Root.getAllParts().forEach(part -> part.skipDraw = true);
 		this.ear_R.skipDraw = false;
 		this.ear_L.skipDraw = false;
-		this.Root.render(poseStack, consumer, packedLight, overlay, 1.0F, 1.0F, 1.0F, alpha);
+		this.Root.render(poseStack, consumer, packedLight, overlay, ARGB32.color((int) (255 * (alpha)), (int) (255 * (1.0F)), (int) (255 * (1.0F)), (int) (255 * (1.0F))));
 		this.Root.getAllParts().forEach(part -> part.skipDraw = false);
 	}
 

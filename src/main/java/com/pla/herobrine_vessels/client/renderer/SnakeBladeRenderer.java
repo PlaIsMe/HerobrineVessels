@@ -1,5 +1,7 @@
 package com.pla.herobrine_vessels.client.renderer;
 
+import net.minecraft.util.FastColor.ARGB32;
+
 import com.pla.herobrine_vessels.HerobrineVessels;
 
 import com.pla.herobrine_vessels.entity.PortalEntity;
@@ -262,7 +264,7 @@ public class SnakeBladeRenderer extends EntityRenderer<SnakeBladeEntity> {
 
                 int headLight = getLightColor(snakeBladeEntity, to.add(x, y, z));
                 if (centered) poseStack.translate(0.0D, -1.2D, 0.0D);
-                snakeBladeModel.renderToBuffer(poseStack, bladeConsumer, headLight, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+                snakeBladeModel.renderToBuffer(poseStack, bladeConsumer, headLight, OverlayTexture.NO_OVERLAY, ARGB32.color((int) (255 * (1)), (int) (255 * (1)), (int) (255 * (1)), (int) (255 * (1))));
 
                 poseStack.popPose();
             }
@@ -286,7 +288,7 @@ public class SnakeBladeRenderer extends EntityRenderer<SnakeBladeEntity> {
         // These models were authored 1.2 blocks above their origin. For an animated
         // socket, center them locally so pitching the chain cannot move its root.
         if (centered) poseStack.translate(0.0D, -1.2D, 0.0D);
-        fragmentModel.renderToBuffer(poseStack, buffer, packedLightIn, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+        fragmentModel.renderToBuffer(poseStack, buffer, packedLightIn, OverlayTexture.NO_OVERLAY, ARGB32.color((int) (255 * (1)), (int) (255 * (1)), (int) (255 * (1)), (int) (255 * (1))));
         poseStack.popPose();
     }
 

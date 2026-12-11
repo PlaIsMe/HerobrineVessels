@@ -1,8 +1,8 @@
 package com.pla.herobrine_vessels.mixin.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.pla.herobrine_vessels.client.compat.BetterCombatSnakeAttachment;
 import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -15,9 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LevelRenderer.class)
 public abstract class SnakeAttachmentLevelRendererMixin {
     @Inject(method = "renderLevel", at = @At("HEAD"))
-    private void av$beginSnakeFrame(PoseStack pose, float partialTick, long finishNanoTime,
-                                    boolean blockOutline, Camera camera, GameRenderer gameRenderer,
-                                    LightTexture lightTexture, Matrix4f projection, CallbackInfo ci) {
-        BetterCombatSnakeAttachment.beginFrame(pose, projection, camera.getPosition());
+    private void av$beginSnakeFrame(DeltaTracker deltaTracker, boolean blockOutline,
+                                    Camera camera, GameRenderer gameRenderer, LightTexture lightTexture,
+                                    Matrix4f frustumMatrix, Matrix4f projection, CallbackInfo ci) {
+        BetterCombatSnakeAttachment.beginFrame(frustumMatrix, projection, camera.getPosition());
     }
 }

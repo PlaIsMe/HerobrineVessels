@@ -14,7 +14,7 @@ import net.minecraft.world.level.material.MapColor;
 /** Solid realm foundation, including protection from Creative-mode player breaking. */
 public final class VesselFloorBlock extends Block {
     public VesselFloorBlock() {
-        super(Properties.copy(Blocks.BEDROCK).mapColor(MapColor.COLOR_BLACK).noLootTable());
+        super(Properties.ofFullCopy(Blocks.BEDROCK).mapColor(MapColor.COLOR_BLACK).noLootTable());
     }
 
     @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos,

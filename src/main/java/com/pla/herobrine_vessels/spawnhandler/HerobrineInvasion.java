@@ -1,5 +1,11 @@
 package com.pla.herobrine_vessels.spawnhandler;
 
+import net.minecraft.core.HolderLookup;
+
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+
+import net.neoforged.fml.common.EventBusSubscriber;
+
 import com.pla.herobrine_vessels.world.RealmCinematicShots;
 import com.pla.herobrine_vessels.network.ClientboundRealmCinematic;
 
@@ -26,15 +32,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import com.pla.annoyinglib.world.WorldEventQueue;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -45,7 +49,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /** Per-level event state. Entity tags retain the deadline even while their chunks are unloaded. */
-@Mod.EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
+@EventBusSubscriber(modid = HerobrineVessels.MOD_ID)
 public final class HerobrineInvasion extends SavedData {
     public static final String TITLE_KEY = "event.herobrine_vessels.invasion";
     private static final String DATA_ID = "herobrine_vessels_invasions";
@@ -85,7 +89,7 @@ public final class HerobrineInvasion extends SavedData {
     }
 
     public static HerobrineInvasion get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(HerobrineInvasion::load, HerobrineInvasion::new, DATA_ID);
+        return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(HerobrineInvasion::new, (tag, registries) -> HerobrineInvasion.load(tag), null), DATA_ID);
     }
 
     public static void start(HerobrineGregEntity greg, Vec3 center) {
@@ -218,8 +222,9 @@ public final class HerobrineInvasion extends SavedData {
     }
 
     @SubscribeEvent
-    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
-        LivingEntity entity = event.getEntity();
+    public static void onLivingTick(EntityTickEvent.Pre event) {
+        if (!(event.getEntity() instanceof LivingEntity livingEntity)) return;
+        LivingEntity entity = livingEntity;
         if (!(entity.level() instanceof ServerLevel level)) return;
         // A possessed master can resolve from its UUID after the clone's join event on world reload.
         if (!isMember(entity)) {
@@ -260,8 +265,7 @@ public final class HerobrineInvasion extends SavedData {
         }
         if (remaining <= HerobrinePortalUtil.SHINK_TIME_START && !entity.getPersistentData().getBoolean(RECALL_STARTED)) {
             entity.getPersistentData().putBoolean(RECALL_STARTED, true);
-            HerobrineVessels.PACKET_HANDLER.send(PacketDistributor.TRACKING_ENTITY.with(() -> entity),
-                    new ClientboundHerobrinePortalFx(entity.position()));
+            PacketDistributor.sendToPlayersTrackingEntity(entity, new ClientboundHerobrinePortalFx(entity.position()));
             entity.playSound(HerobrineVesselsModSounds.PORTAL_NATURAL.get(), 1.0F, 1.0F);
             HerobrinePortalUtil.sinkIntoGround(level, entity, 0.06);
         }
@@ -366,7 +370,7 @@ public final class HerobrineInvasion extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag) {
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag events = new ListTag();
         for (Invasion invasion : invasions.values()) {
             CompoundTag saved = new CompoundTag();

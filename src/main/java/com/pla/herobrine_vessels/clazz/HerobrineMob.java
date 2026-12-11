@@ -1,4 +1,14 @@
 package com.pla.herobrine_vessels.clazz;
+
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
+
+import net.neoforged.neoforge.common.NeoForge;
+
+import com.pla.annoyinglib.util.EnchantmentUtil;
+
+import com.pla.annoyinglib.util.ItemStackData;
 import com.pla.herobrine_vessels.world.RealmProgression;
 import com.pla.herobrine_vessels.world.ElitePhaseTransition;
 import com.pla.annoyinglib.rig.RigAnimationSpecs;
@@ -66,8 +76,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -100,15 +108,14 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.NotNull;
 import java.util.*;
 import static com.pla.herobrine_vessels.util.HerobrinePortalUtil.*;
@@ -139,11 +146,11 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     private int elitePhaseLandingTicks;
     private double elitePhaseLandingSpeed;
 
-    @Override protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(ELITE_PHASE_START, -1L);
-        entityData.define(COMBAT_FORM, 0);
-        entityData.define(REALM_ACTIVATION_START, -1L);
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ELITE_PHASE_START, -1L);
+        builder.define(COMBAT_FORM, 0);
+        builder.define(REALM_ACTIVATION_START, -1L);
     }
 
     public boolean isRealmActivation() { return entityData.get(REALM_ACTIVATION_START) >= 0; }
@@ -535,11 +542,11 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         this.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
         this.setDropChance(EquipmentSlot.CHEST, 0.0F);
         this.setDropChance(EquipmentSlot.HEAD, 0.0F);
-        this.setPathfindingMalus(BlockPathTypes.WATER, 0.0F);
-        this.setPathfindingMalus(BlockPathTypes.WATER_BORDER, 0.0F);
-        this.setPathfindingMalus(BlockPathTypes.LAVA, 0.0F);
-        this.setPathfindingMalus(BlockPathTypes.DANGER_FIRE, 0.0F);
-        this.setPathfindingMalus(BlockPathTypes.DAMAGE_FIRE, 0.0F);
+        this.setPathfindingMalus(PathType.WATER, 0.0F);
+        this.setPathfindingMalus(PathType.WATER_BORDER, 0.0F);
+        this.setPathfindingMalus(PathType.LAVA, 0.0F);
+        this.setPathfindingMalus(PathType.DANGER_FIRE, 0.0F);
+        this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0.0F);
     }
 
     public static class AnyFluidPathNavigation extends GroundPathNavigation {
@@ -555,12 +562,12 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         }
 
         @Override
-        protected boolean hasValidPathType(@NotNull BlockPathTypes type) {
-            if (type == BlockPathTypes.WATER
-                    || type == BlockPathTypes.WATER_BORDER
-                    || type == BlockPathTypes.LAVA
-                    || type == BlockPathTypes.DANGER_FIRE
-                    || type == BlockPathTypes.DAMAGE_FIRE) {
+        protected boolean hasValidPathType(@NotNull PathType type) {
+            if (type == PathType.WATER
+                    || type == PathType.WATER_BORDER
+                    || type == PathType.LAVA
+                    || type == PathType.DANGER_FIRE
+                    || type == PathType.DAMAGE_FIRE) {
                 return true;
             }
             return super.hasValidPathType(type);
@@ -572,9 +579,6 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         }
     }
 
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
 
     private Entity getHealingHerobrine() {
         if (!isHealing()) return null;
@@ -707,9 +711,6 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         };
     }
 
-    public @NotNull MobType getMobType() {
-        return MobType.UNDEAD;
-    }
 
     public boolean removeWhenFarAway(double d0) {
         return false;
@@ -719,17 +720,17 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         return -0.35D;
     }
 
-    protected void dropCustomDeathLoot(@NotNull DamageSource damagesource, int i, boolean flag) {
-        super.dropCustomDeathLoot(damagesource, i, flag);
+    protected void dropCustomDeathLoot(ServerLevel level, @NotNull DamageSource damagesource, boolean flag) {
+        super.dropCustomDeathLoot(level, damagesource, flag);
         this.spawnAtLocation(new ItemStack(Blocks.OBSIDIAN));
     }
 
     public @NotNull SoundEvent getHurtSound(@NotNull DamageSource damageSource) {
-        return Objects.requireNonNull(ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.generic.hurt")));
+        return Objects.requireNonNull(BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.generic.hurt")));
     }
 
     public @NotNull SoundEvent getDeathSound() {
-        return Objects.requireNonNull(ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.generic.death")));
+        return Objects.requireNonNull(BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath("minecraft", "entity.generic.death")));
     }
 
     public boolean causeFallDamage(float f, float f1, @NotNull DamageSource damagesource) {
@@ -779,7 +780,6 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
             return;
         }
 
-        pDamageAmount = ForgeHooks.onLivingHurt(this, pDamageSource, pDamageAmount);
         if (pDamageAmount <= 0.0F) {
             return;
         }
@@ -793,7 +793,10 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
             this.setAbsorptionAmount(this.getAbsorptionAmount() - absorbed);
             if (this.getAbsorptionAmount() < 0.0F) this.setAbsorptionAmount(0.0F);
         }
-        f1 = ForgeHooks.onLivingDamage(this, pDamageSource, f1);
+        var container = damageContainers.peek();
+        if (container == null) container = new DamageContainer(pDamageSource, pDamageAmount);
+        container.setNewDamage(f1);
+        f1 = CommonHooks.onLivingDamagePre(this, container);
         f1 = this.applyBurstProtection(this, pDamageSource, f1);
         if (f1 > 0 && level() instanceof ServerLevel serverLevel && canBeginElitePhase()
                 && getHealth() - f1 <= getMaxHealth() * .5F) {
@@ -809,6 +812,8 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         this.getCombatTracker().recordDamage(pDamageSource, f1);
         this.setHealth(this.getHealth() - f1);
         this.gameEvent(GameEvent.ENTITY_DAMAGE);
+        container.setNewDamage(f1);
+        NeoForge.EVENT_BUS.post(new LivingDamageEvent.Post(this, container));
     }
 
     @Override
@@ -1024,9 +1029,9 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
                 this.playSound(HerobrineVesselsModSounds.ELITE_HEROBRINE_SAY_SECOND_FORM_RELEASE.get(), 0.5F, 1.0F);
             }
             ItemStack enderAegis = new ItemStack(HerobrineVesselsModItems.ENDER_AEGIS.get());
-            enderAegis.enchant(Enchantments.SHARPNESS, 3);
-            enderAegis.enchant(Enchantments.SWEEPING_EDGE, 3);
-            enderAegis.enchant(Enchantments.KNOCKBACK, 3);
+            EnchantmentUtil.enchant(enderAegis, Enchantments.SHARPNESS, 3);
+            EnchantmentUtil.enchant(enderAegis, Enchantments.SWEEPING_EDGE, 3);
+            EnchantmentUtil.enchant(enderAegis, Enchantments.KNOCKBACK, 3);
             this.setItemInHand(InteractionHand.MAIN_HAND, enderAegis);
         }
         if (this instanceof SwordsmanHerobrineEntity) {
@@ -1034,9 +1039,9 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
                 this.playSound(HerobrineVesselsModSounds.ELITE_HEROBRINE_SAY_SECOND_FORM_RELEASE.get(), 0.5F, 1.0F);
             }
             ItemStack demoniacVoltageReaver = new ItemStack(HerobrineVesselsModItems.DEMONIAC_VOLTAGE_REAVER.get());
-            demoniacVoltageReaver.enchant(Enchantments.SHARPNESS, 3);
-            demoniacVoltageReaver.enchant(Enchantments.SWEEPING_EDGE, 3);
-            demoniacVoltageReaver.enchant(Enchantments.KNOCKBACK, 3);
+            EnchantmentUtil.enchant(demoniacVoltageReaver, Enchantments.SHARPNESS, 3);
+            EnchantmentUtil.enchant(demoniacVoltageReaver, Enchantments.SWEEPING_EDGE, 3);
+            EnchantmentUtil.enchant(demoniacVoltageReaver, Enchantments.KNOCKBACK, 3);
             this.setItemInHand(InteractionHand.MAIN_HAND, demoniacVoltageReaver);
         }
         if (this instanceof SledgehammerHerobrineEntity) {
@@ -1044,9 +1049,9 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
                 this.playSound(HerobrineVesselsModSounds.ELITE_HEROBRINE_SAY_SECOND_FORM_RELEASE.get(), 0.5F, 1.0F);
             }
             ItemStack obsidianSledgehammer = new ItemStack(HerobrineVesselsModItems.OBSIDIAN_SLEDGEHAMMER.get());
-            obsidianSledgehammer.enchant(Enchantments.SHARPNESS, 3);
-            obsidianSledgehammer.enchant(Enchantments.SWEEPING_EDGE, 3);
-            obsidianSledgehammer.enchant(Enchantments.KNOCKBACK, 3);
+            EnchantmentUtil.enchant(obsidianSledgehammer, Enchantments.SHARPNESS, 3);
+            EnchantmentUtil.enchant(obsidianSledgehammer, Enchantments.SWEEPING_EDGE, 3);
+            EnchantmentUtil.enchant(obsidianSledgehammer, Enchantments.KNOCKBACK, 3);
             this.setItemInHand(InteractionHand.MAIN_HAND, obsidianSledgehammer);
         }
         if (this instanceof GlaiveHerobrineEntity) {
@@ -1054,9 +1059,9 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
                 this.playSound(HerobrineVesselsModSounds.ELITE_HEROBRINE_SAY_SECOND_FORM_RELEASE.get(), 0.5F, 1.0F);
             }
             ItemStack enderGlaive = new ItemStack(HerobrineVesselsModItems.ENDER_GLAIVE.get());
-            enderGlaive.enchant(Enchantments.SHARPNESS, 3);
-            enderGlaive.enchant(Enchantments.SWEEPING_EDGE, 3);
-            enderGlaive.enchant(Enchantments.KNOCKBACK, 3);
+            EnchantmentUtil.enchant(enderGlaive, Enchantments.SHARPNESS, 3);
+            EnchantmentUtil.enchant(enderGlaive, Enchantments.SWEEPING_EDGE, 3);
+            EnchantmentUtil.enchant(enderGlaive, Enchantments.KNOCKBACK, 3);
             this.setItemInHand(InteractionHand.MAIN_HAND, enderGlaive);
         }
         if (this instanceof ReaperHerobrineEntity reaperHerobrineEntity) {
@@ -1064,9 +1069,9 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
                 this.playSound(HerobrineVesselsModSounds.ELITE_HEROBRINE_SAY_SECOND_FORM_RELEASE.get(), 0.5F, 1.0F);
             }
             ItemStack enderSlayerScythe = new ItemStack(HerobrineVesselsModItems.ENDER_SLAYER_SCYTHE.get());
-            enderSlayerScythe.enchant(Enchantments.SHARPNESS, 3);
-            enderSlayerScythe.enchant(Enchantments.SWEEPING_EDGE, 3);
-            enderSlayerScythe.enchant(Enchantments.KNOCKBACK, 3);
+            EnchantmentUtil.enchant(enderSlayerScythe, Enchantments.SHARPNESS, 3);
+            EnchantmentUtil.enchant(enderSlayerScythe, Enchantments.SWEEPING_EDGE, 3);
+            EnchantmentUtil.enchant(enderSlayerScythe, Enchantments.KNOCKBACK, 3);
             this.setItemInHand(InteractionHand.MAIN_HAND, enderSlayerScythe);
 
             reaperHerobrineEntity.requestSecondFormReinforcements();
@@ -1074,40 +1079,40 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         if (this instanceof NullEntity nullEntity) {
             if (nullEntity.getNullSwordEntity() != null) {
                 ItemStack nullSword = new ItemStack(HerobrineVesselsModItems.NULL_SWORD.get());
-                nullSword.enchant(Enchantments.SHARPNESS, 5);
-                nullSword.enchant(Enchantments.SWEEPING_EDGE, 5);
+                EnchantmentUtil.enchant(nullSword, Enchantments.SHARPNESS, 5);
+                EnchantmentUtil.enchant(nullSword, Enchantments.SWEEPING_EDGE, 5);
                 nullEntity.getNullSwordEntity().setItemInHand(InteractionHand.MAIN_HAND, nullSword);
             }
             if (nullEntity.getNullAxeEntity() != null) {
                 ItemStack nullAxe = new ItemStack(HerobrineVesselsModItems.NULL_AXE.get());
-                nullAxe.enchant(Enchantments.SMITE, 5);
-                nullAxe.enchant(Enchantments.FIRE_ASPECT, 2);
+                EnchantmentUtil.enchant(nullAxe, Enchantments.SMITE, 5);
+                EnchantmentUtil.enchant(nullAxe, Enchantments.FIRE_ASPECT, 2);
                 nullEntity.getNullAxeEntity().setItemInHand(InteractionHand.MAIN_HAND, nullAxe);
             }
             if (nullEntity.getNullPickaxeEntity() != null) {
                 ItemStack nullPickaxe = new ItemStack(HerobrineVesselsModItems.NULL_PICKAXE.get());
-                nullPickaxe.enchant(Enchantments.BLOCK_EFFICIENCY, 5);
-                nullPickaxe.enchant(Enchantments.UNBREAKING, 3);
+                EnchantmentUtil.enchant(nullPickaxe, Enchantments.EFFICIENCY, 5);
+                EnchantmentUtil.enchant(nullPickaxe, Enchantments.UNBREAKING, 3);
                 nullEntity.getNullPickaxeEntity().setItemInHand(InteractionHand.MAIN_HAND, nullPickaxe);
             }
             if (nullEntity.getNullShovelEntity() != null) {
                 ItemStack nullShovel = new ItemStack(HerobrineVesselsModItems.NULL_SHOVEL.get());
-                nullShovel.enchant(Enchantments.UNBREAKING, 5);
-                nullShovel.enchant(Enchantments.MENDING, 1);
+                EnchantmentUtil.enchant(nullShovel, Enchantments.UNBREAKING, 5);
+                EnchantmentUtil.enchant(nullShovel, Enchantments.MENDING, 1);
                 nullEntity.getNullShovelEntity().setItemInHand(InteractionHand.MAIN_HAND, nullShovel);
             }
             if (nullEntity.getNullHoeEntity() != null) {
                 ItemStack nullHoe = new ItemStack(HerobrineVesselsModItems.NULL_HOE.get());
-                nullHoe.enchant(Enchantments.KNOCKBACK, 5);
-                nullHoe.enchant(Enchantments.BLOCK_EFFICIENCY, 1);
+                EnchantmentUtil.enchant(nullHoe, Enchantments.KNOCKBACK, 5);
+                EnchantmentUtil.enchant(nullHoe, Enchantments.EFFICIENCY, 1);
                 nullEntity.getNullHoeEntity().setItemInHand(InteractionHand.MAIN_HAND, nullHoe);
             }
         }
         if (this instanceof ShadowHerobrineEntity shadowHerobrineEntity) {
             ItemStack shadowObsidianPillar = new ItemStack(HerobrineVesselsModItems.SHADOW_OBSIDIAN_PILLAR.get());
-            shadowObsidianPillar.enchant(Enchantments.SHARPNESS, 5);
-            shadowObsidianPillar.enchant(Enchantments.SWEEPING_EDGE, 5);
-            shadowObsidianPillar.enchant(Enchantments.KNOCKBACK, 3);
+            EnchantmentUtil.enchant(shadowObsidianPillar, Enchantments.SHARPNESS, 5);
+            EnchantmentUtil.enchant(shadowObsidianPillar, Enchantments.SWEEPING_EDGE, 5);
+            EnchantmentUtil.enchant(shadowObsidianPillar, Enchantments.KNOCKBACK, 3);
             this.setItemInHand(InteractionHand.MAIN_HAND, shadowObsidianPillar);
             shadowHerobrineEntity.setSummonDarkObCooldown(0);
         }
@@ -1130,10 +1135,10 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
             shadow.setSummonDarkObCooldown(0);
         }
         if (!weapon.isEmpty()) {
-            weapon.enchant(Enchantments.SHARPNESS, this instanceof ShadowHerobrineEntity ? 5 : 3);
-            weapon.enchant(Enchantments.SWEEPING_EDGE, this instanceof ShadowHerobrineEntity ? 5 : 3);
-            weapon.enchant(Enchantments.KNOCKBACK, 3);
-            weapon.getOrCreateTag().putBoolean("SecondForm", true);
+            EnchantmentUtil.enchant(weapon, Enchantments.SHARPNESS, this instanceof ShadowHerobrineEntity ? 5 : 3);
+            EnchantmentUtil.enchant(weapon, Enchantments.SWEEPING_EDGE, this instanceof ShadowHerobrineEntity ? 5 : 3);
+            EnchantmentUtil.enchant(weapon, Enchantments.KNOCKBACK, 3);
+            ItemStackData.update(weapon, data -> data.putBoolean("SecondForm", true));
             this.setItemInHand(InteractionHand.MAIN_HAND, weapon);
         }
         this.getPersistentData().putBoolean("RealmSecondFormEquipped", true);
@@ -1145,7 +1150,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
     }
 
     public boolean canBeAffected(MobEffectInstance mobeffectinstance) {
-        return (mobeffectinstance.getEffect().getCategory() == MobEffectCategory.BENEFICIAL || mobeffectinstance.getEffect() == MobEffects.GLOWING) && super.canBeAffected(mobeffectinstance);
+        return (mobeffectinstance.getEffect().value().getCategory() == MobEffectCategory.BENEFICIAL || mobeffectinstance.getEffect() == MobEffects.GLOWING) && super.canBeAffected(mobeffectinstance);
     }
 
     private void playInitAnimation() {
@@ -1281,10 +1286,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
 
             if (this.tickCount == 1) {
                 if (this.renderPortal) {
-                    HerobrineVessels.PACKET_HANDLER.send(
-                            PacketDistributor.TRACKING_ENTITY.with(() -> this),
-                            new ClientboundHerobrinePortalFx(this.getOnPos().getCenter().add(0.0, 1.5, 0.0))
-                    );
+                    PacketDistributor.sendToPlayersTrackingEntity(this, new ClientboundHerobrinePortalFx(this.getOnPos().getCenter().add(0.0, 2.5, 0.0)));
                     this.renderPortal = false;
                 }
                 if (this.initialSpawn) {
@@ -1300,10 +1302,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
                 int remaining = this.recallTicks;
 
                 if (remaining == SHINK_TIME_START) {
-                    HerobrineVessels.PACKET_HANDLER.send(
-                            PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> this),
-                            new ClientboundHerobrinePortalFx(new Vec3(this.getX(), this.getY(), this.getZ()))
-                    );
+                    PacketDistributor.sendToPlayersTrackingEntityAndSelf(this, new ClientboundHerobrinePortalFx(new Vec3(this.getX(), this.getY(), this.getZ())));
                     this.playSound(HerobrineVesselsModSounds.PORTAL_NATURAL.get(), 1.0F, 1.0F);
                     HerobrinePortalUtil.sinkIntoGround(serverLevel, this, 0.06);
                 }
@@ -1350,7 +1349,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
         }
     }
 
-    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor serverLevelAccessor, @NotNull DifficultyInstance difficultyInstance, @NotNull MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag compoundTag) {
+    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor serverLevelAccessor, @NotNull DifficultyInstance difficultyInstance, @NotNull MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData) {
         if (mobSpawnType == MobSpawnType.NATURAL || mobSpawnType == MobSpawnType.CHUNK_GENERATION) {
             ServerLevel serverLevel = serverLevelAccessor.getLevel();
             HerobrineMobData herobrineMobData = HerobrineMobData.get(serverLevel);
@@ -1367,7 +1366,7 @@ public class HerobrineMob extends Monster implements ForceTickEntity, BurstProte
             this.initialSpawn = false;
         }
 
-        SpawnGroupData returnSpawnGroupData = super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
+        SpawnGroupData returnSpawnGroupData = super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData);
         this.setLeftHanded(false);
         HerobrineUtil.initialSpawn(serverLevelAccessor, this, recallTicks, mobSpawnType);
         return returnSpawnGroupData;
