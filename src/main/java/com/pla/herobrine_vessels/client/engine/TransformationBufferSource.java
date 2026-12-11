@@ -1,8 +1,10 @@
 package com.pla.herobrine_vessels.client.engine;
 
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.pla.herobrine_vessels.mixin.client.TransformationCompositeStateAccessor;
 import com.pla.herobrine_vessels.mixin.client.TransformationRenderTypeAccessor;
 import com.pla.herobrine_vessels.mixin.client.TransformationTextureStateAccessor;
@@ -12,15 +14,23 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.ArrayDeque;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
 /** Local to the two transformation draws; ordinary NPC rendering never passes through this buffer. */
-final class TransformationBufferSource implements MultiBufferSource {
+final class TransformationBufferSource implements MultiBufferSource, AutoCloseable {
+    // Transformation draws run sequentially on the render thread. Reuse their native storage.
+    private static final ArrayDeque<BufferBuilder> AVAILABLE = new ArrayDeque<>();
+
     private final MultiBufferSource delegate;
     private final float alpha;
     private final float pulse;
+    private final Map<RenderType, BufferBuilder> batches = new LinkedHashMap<>();
 
     TransformationBufferSource(MultiBufferSource delegate, float alpha, float pulse) {
         this.delegate = delegate;
@@ -35,26 +45,94 @@ final class TransformationBufferSource implements MultiBufferSource {
             Optional<ResourceLocation> texture = ((TransformationTextureStateAccessor) state).herobrineVessels$texture();
             if (texture.isPresent()) type = BlendRenderType.forTexture(texture.get());
         }
-        return new FadeVertexConsumer(delegate.getBuffer(type), alpha, pulse);
+        return batches.computeIfAbsent(type, key -> {
+            BufferBuilder builder = AVAILABLE.pollFirst();
+            if (builder == null) builder = new BufferBuilder(4096);
+            builder.begin(key.mode(), key.format());
+            return builder;
+        });
     }
 
-    private record FadeVertexConsumer(VertexConsumer delegate, float alpha, float pulse) implements VertexConsumer {
-        @Override public VertexConsumer vertex(double x, double y, double z) { delegate.vertex(x, y, z); return this; }
-        @Override public VertexConsumer color(int red, int green, int blue, int opacity) {
-            delegate.color((int) (red * (1.0F - 0.25F * pulse)), (int) (green * (1.0F - 0.65F * pulse)),
-                    (int) (blue * (1.0F - 0.08F * pulse)), (int) (opacity * alpha));
-            return this;
+    @Override
+    public void close() {
+        try {
+            batches.forEach(this::appendBatch);
+        } finally {
+            for (BufferBuilder builder : batches.values()) {
+                if (builder.building()) {
+                    BufferBuilder.RenderedBuffer unfinished = builder.endOrDiscardIfEmpty();
+                    if (unfinished != null) unfinished.release();
+                }
+                builder.unsetDefaultColor();
+                AVAILABLE.addLast(builder);
+            }
+            batches.clear();
         }
-        @Override public VertexConsumer uv(float u, float v) { delegate.uv(u, v); return this; }
-        @Override public VertexConsumer overlayCoords(int u, int v) { delegate.overlayCoords(u, v); return this; }
-        @Override public VertexConsumer uv2(int u, int v) { delegate.uv2(u, v); return this; }
-        @Override public VertexConsumer normal(float x, float y, float z) { delegate.normal(x, y, z); return this; }
-        @Override public void endVertex() { delegate.endVertex(); }
-        @Override public void defaultColor(int red, int green, int blue, int opacity) {
-            delegate.defaultColor((int) (red * (1.0F - 0.25F * pulse)), (int) (green * (1.0F - 0.65F * pulse)),
-                    (int) (blue * (1.0F - 0.08F * pulse)), (int) (opacity * alpha));
+    }
+
+    private void appendBatch(RenderType type, BufferBuilder builder) {
+        BufferBuilder.RenderedBuffer rendered = builder.endOrDiscardIfEmpty();
+        if (rendered == null) return;
+        try {
+            ByteBuffer vertices = rendered.vertexBuffer().order(ByteOrder.nativeOrder());
+            tintVertices(type.format(), vertices);
+            // Let the world retain ownership of depth, sorting, and when the batch is drawn.
+            VertexConsumer target = delegate.getBuffer(type);
+            if (target instanceof BufferBuilder destination) {
+                destination.putBulkData(vertices);
+            } else {
+                replayVertices(target, type.format(), vertices);
+            }
+        } finally {
+            rendered.release();
         }
-        @Override public void unsetDefaultColor() { delegate.unsetDefaultColor(); }
+    }
+
+    private void tintVertices(VertexFormat format, ByteBuffer vertices) {
+        var elements = format.getElements();
+        for (int i = 0; i < elements.size(); i++) {
+            VertexFormatElement element = elements.get(i);
+            if (element.getUsage() != VertexFormatElement.Usage.COLOR
+                    || element.getType() != VertexFormatElement.Type.UBYTE || element.getCount() != 4) continue;
+            float red = 1.0F - 0.25F * pulse;
+            float green = 1.0F - 0.65F * pulse;
+            float blue = 1.0F - 0.08F * pulse;
+            for (int offset = format.getOffset(i); offset < vertices.limit(); offset += format.getVertexSize()) {
+                tintChannel(vertices, offset, red);
+                tintChannel(vertices, offset + 1, green);
+                tintChannel(vertices, offset + 2, blue);
+                tintChannel(vertices, offset + 3, alpha);
+            }
+        }
+    }
+
+    private static void tintChannel(ByteBuffer vertices, int offset, float factor) {
+        vertices.put(offset, (byte) (Byte.toUnsignedInt(vertices.get(offset)) * factor));
+    }
+
+    /** Preserve forwarding for sources that wrap their own buffers, such as outline rendering. */
+    private static void replayVertices(VertexConsumer target, VertexFormat format, ByteBuffer vertices) {
+        var elements = format.getElements();
+        for (int vertex = 0; vertex < vertices.limit(); vertex += format.getVertexSize()) {
+            for (int i = 0; i < elements.size(); i++) {
+                int offset = vertex + format.getOffset(i);
+                switch (elements.get(i).getUsage()) {
+                    case POSITION -> target.vertex(vertices.getFloat(offset), vertices.getFloat(offset + 4), vertices.getFloat(offset + 8));
+                    case COLOR -> target.color(Byte.toUnsignedInt(vertices.get(offset)), Byte.toUnsignedInt(vertices.get(offset + 1)),
+                            Byte.toUnsignedInt(vertices.get(offset + 2)), Byte.toUnsignedInt(vertices.get(offset + 3)));
+                    case UV -> {
+                        switch (elements.get(i).getIndex()) {
+                            case 0 -> target.uv(vertices.getFloat(offset), vertices.getFloat(offset + 4));
+                            case 1 -> target.overlayCoords(Short.toUnsignedInt(vertices.getShort(offset)), Short.toUnsignedInt(vertices.getShort(offset + 2)));
+                            case 2 -> target.uv2(Short.toUnsignedInt(vertices.getShort(offset)), Short.toUnsignedInt(vertices.getShort(offset + 2)));
+                        }
+                    }
+                    case NORMAL -> target.normal(vertices.get(offset) / 127.0F, vertices.get(offset + 1) / 127.0F, vertices.get(offset + 2) / 127.0F);
+                    default -> { }
+                }
+            }
+            target.endVertex();
+        }
     }
 
     private static final class BlendRenderType extends RenderType {

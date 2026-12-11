@@ -4,6 +4,8 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import com.pla.herobrine_vessels.util.HerobrinePortalUtil;
 
 import com.pla.annoyinglib.util.TeamUtil;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -28,6 +30,9 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 import net.minecraftforge.network.PlayMessages;
 import org.jetbrains.annotations.NotNull;
@@ -36,8 +41,13 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 
 public class NullSkeletonEntity extends AbstractSkeleton {
+    private static final double TELEPORT_DISTANCE_SQUARED = 600.0D;
+    private static final double BASE_HEALTH = 36.0D;
+    private static final double BASE_ARMOR = 4.0D;
+
     protected UUID nullUUID;
     protected NullEntity nullEntity;
+    private long nextNullTeleportCheck;
 
     protected UUID playerUUID;
     protected Player player;
@@ -93,7 +103,8 @@ public class NullSkeletonEntity extends AbstractSkeleton {
         this.goalSelector.addGoal(1, new Goal() {
             @Override
             public boolean canUse() {
-                return nullEntity != null && nullEntity.isAlive() && distanceTo(nullEntity) > (float)20.0D * 0.9F;
+                return nullEntity != null && nullEntity.isAlive()
+                        && horizontalDistanceToNullSqr() > 18.0D * 18.0D;
             }
 
             @Override
@@ -101,7 +112,7 @@ public class NullSkeletonEntity extends AbstractSkeleton {
                 if (nullEntity != null && nullEntity.isAlive()) {
                     getNavigation().moveTo(nullEntity, 2.0D);
                     getLookControl().setLookAt(nullEntity, 30.0F, 30.0F);
-                    if (distanceToSqr(nullEntity) > 20.0D) {
+                    if (horizontalDistanceToNullSqr() > 20.0D) {
                         if (getNavigation().isDone()) {
                             getNavigation().moveTo(nullEntity, 2.0D);
                         }
@@ -113,7 +124,8 @@ public class NullSkeletonEntity extends AbstractSkeleton {
 
             @Override
             public boolean canContinueToUse() {
-                return nullEntity != null && nullEntity.isAlive() && distanceTo(nullEntity) > 50.0D;
+                return nullEntity != null && nullEntity.isAlive()
+                        && horizontalDistanceToNullSqr() > 50.0D * 50.0D;
             }
         });
         this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false,
@@ -271,16 +283,11 @@ public class NullSkeletonEntity extends AbstractSkeleton {
                 nullUUID = null;
                 this.kill();
             }
-            if (nullEntity != null && nullEntity.isAlive()) {
-                double distanceSq = this.distanceToSqr(nullEntity);
-
-                if (distanceSq > 600.0D) {
-                    this.teleportTo(
-                            nullEntity.getX(),
-                            nullEntity.getY(),
-                            nullEntity.getZ()
-                    );
-                }
+            if (this.isAlive() && !isSummoning() && nullEntity != null && nullEntity.level() == serverLevel
+                    && this.distanceToSqr(nullEntity) > TELEPORT_DISTANCE_SQUARED
+                    && serverLevel.getGameTime() >= nextNullTeleportCheck) {
+                nextNullTeleportCheck = serverLevel.getGameTime() + 10;
+                teleportToGroundNearNull(serverLevel);
             }
 
             if (player == null && playerUUID != null) {
@@ -305,6 +312,36 @@ public class NullSkeletonEntity extends AbstractSkeleton {
         }
     }
 
+    private double horizontalDistanceToNullSqr() {
+        return nullEntity.position().subtract(this.position()).horizontalDistanceSqr();
+    }
+
+    private void teleportToGroundNearNull(ServerLevel level) {
+        BlockPos ownerPos = nullEntity.blockPosition();
+        for (BlockPos column : BlockPos.spiralAround(ownerPos, 2, Direction.EAST, Direction.SOUTH)) {
+            if (!level.hasChunkAt(column)) continue;
+            int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ());
+            int startY = Math.min(Math.min(ownerPos.getY(), surfaceY), level.getMaxBuildHeight() - 2);
+            BlockPos.MutableBlockPos feet = new BlockPos.MutableBlockPos(column.getX(), startY, column.getZ());
+            for (; feet.getY() > level.getMinBuildHeight(); feet.move(Direction.DOWN)) {
+                BlockPos floor = feet.below();
+                if (!level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)) continue;
+                Vec3 landing = Vec3.atBottomCenterOf(feet);
+                AABB box = this.getDimensions(this.getPose()).makeBoundingBox(landing);
+                if (!level.getWorldBorder().isWithinBounds(box) || !level.noCollision(this, box)
+                        || level.containsAnyLiquid(box)) break;
+
+                if (this.distanceToSqr(landing) > TELEPORT_DISTANCE_SQUARED) {
+                    this.getNavigation().stop();
+                    this.teleportTo(landing.x, landing.y, landing.z);
+                    this.setDeltaMovement(Vec3.ZERO);
+                    this.resetFallDistance();
+                }
+                return;
+            }
+        }
+    }
+
     public boolean isOwnedBy(Player owner) {
         return owner != null && playerUUID != null && playerUUID.equals(owner.getUUID());
     }
@@ -314,20 +351,13 @@ public class NullSkeletonEntity extends AbstractSkeleton {
         if (isSummoning() && !pSource.is(DamageTypes.GENERIC_KILL)) return false;
         if (player != null && pSource.getEntity() == player) return false;
         if (nullEntity != null && pSource.getEntity() == nullEntity) return false;
-        if (!pSource.is(DamageTypes.FELL_OUT_OF_WORLD)) {
-            float health = this.getHealth();
-            if (health - pAmount <= 5.0F) {
-                this.setHealth(0.0F);
-                this.die(this.damageSources().fellOutOfWorld());
-                return true;
-            }
-        }
         return super.hurt(pSource, pAmount);
     }
 
     @Override
     public void addAdditionalSaveData(@NotNull CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putBoolean("UpdatedSkeletonDefense", true);
         if (nullUUID != null) {
             tag.putUUID("NullUUID", nullUUID);
         }
@@ -339,6 +369,12 @@ public class NullSkeletonEntity extends AbstractSkeleton {
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        if (!tag.getBoolean("UpdatedSkeletonDefense")) {
+            var health = this.getAttribute(Attributes.MAX_HEALTH);
+            if (health != null && health.getBaseValue() == 30.0D) health.setBaseValue(BASE_HEALTH);
+            var armor = this.getAttribute(Attributes.ARMOR);
+            if (armor != null && armor.getBaseValue() == 0.0D) armor.setBaseValue(BASE_ARMOR);
+        }
         if (tag.hasUUID("NullUUID")) {
             nullUUID = tag.getUUID("NullUUID");
         }
@@ -351,7 +387,8 @@ public class NullSkeletonEntity extends AbstractSkeleton {
         AttributeSupplier.Builder builder = Mob.createMobAttributes();
 
         builder = builder.add(Attributes.MOVEMENT_SPEED, 0.35D);
-        builder = builder.add(Attributes.MAX_HEALTH, 30.0D);
+        builder = builder.add(Attributes.MAX_HEALTH, BASE_HEALTH);
+        builder = builder.add(Attributes.ARMOR, BASE_ARMOR);
         builder = builder.add(Attributes.ATTACK_DAMAGE, 0.0D);
         builder = builder.add(Attributes.FOLLOW_RANGE, 24.0D);
         return builder;

@@ -28,6 +28,7 @@ import com.pla.herobrine_vessels.util.HerobrineBossBars;
 import net.minecraftforge.network.PacketDistributor;
 import com.pla.annoyinglib.rig.RigAnimationController;
 import com.pla.annoyinglib.rig.RigAnimationId;
+import com.pla.annoyinglib.util.CommonUtil;
 import com.pla.annoyinglib.util.TeamUtil;
 import com.pla.herobrine_vessels.compat.HerobrineSmartNpcCompat;
 import com.pla.herobrine_vessels.config.HerobrineVesselsConfig;
@@ -802,7 +803,12 @@ public class HerobrineEntity extends AvGod implements RigAbilityItemProvider, Fo
             GodExecution.release(this);
             return super.hurt(source, Math.min(amount, available));
         }
-        if (amount > 0 && source.getEntity() != this && source.getEntity() != null) reactToAttack();
+        if (amount > 0 && source.getEntity() != this && source.getEntity() != null) {
+            if (source.getEntity() instanceof ServerPlayer && level() instanceof ServerLevel level && phase() >= 0 && phase() < 2) {
+                CommonUtil.damageBlocked(source, this, level);
+            }
+            reactToAttack();
+        }
         return false;
     }
     private static boolean isEnchantedArrow(DamageSource source) {
