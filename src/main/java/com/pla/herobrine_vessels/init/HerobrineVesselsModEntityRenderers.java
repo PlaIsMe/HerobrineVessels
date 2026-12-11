@@ -27,7 +27,8 @@ import com.pla.herobrine_vessels.client.renderer.PortalEntityRenderer;
 import com.pla.herobrine_vessels.client.renderer.ShadowHerobrineRenderer;
 import com.pla.herobrine_vessels.client.renderer.SnakeBladeRenderer;
 import com.pla.herobrine_vessels.client.renderer.TransporterHerobrineRenderer;
-import com.pla.herobrine_vessels.client.renderer.VacuumSliceRenderer;
+import com.pla.herobrine_vessels.client.renderer.VoidSlashRenderer;
+import com.pla.herobrine_vessels.client.renderer.VoidSlashTerrainRenderer;
 
 import com.pla.annoyinglib.client.renderer.*;
 import net.minecraft.client.renderer.entity.*;
@@ -57,7 +58,8 @@ public class HerobrineVesselsModEntityRenderers {
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.ENCHANTED_ENDER_PEARL_PROJECTILE.get(), ThrownItemRenderer::new);
 
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.ENDER_AEGIS_PROJECTILE.get(), ThrownItemRenderer::new);
-        registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.VACUUM_SLICE.get(),VacuumSliceRenderer::new);
+        registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.VOID_SLASH.get(),VoidSlashRenderer::new);
+        registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.VOID_SLASH_TERRAIN.get(), VoidSlashTerrainRenderer::new);
 
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.INFECTED_CHRIS.get(), InfectedChrisRenderer::new);
         registerrenderers.registerEntityRenderer(HerobrineVesselsModEntities.HEROBRINE_7.get(), ShadowHerobrineRenderer::new);

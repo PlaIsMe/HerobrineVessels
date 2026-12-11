@@ -40,7 +40,7 @@ public class HerobrineVessels
     public static final String MOD_ID = "herobrine_vessels";
     public static final Logger LOGGER = LogUtils.getLogger();
     public static final SimpleChannel PACKET_HANDLER = NetworkRegistry
-            .newSimpleChannel(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "main"), () -> "28", "28"::equals, "28"::equals);
+            .newSimpleChannel(ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "main"), () -> "32", "32"::equals, "32"::equals);
     private static int messageID = 0;
 
     public HerobrineVessels(FMLJavaModLoadingContext context) {
@@ -123,6 +123,9 @@ public class HerobrineVessels
             HerobrineVessels.PACKET_HANDLER.registerMessage(HerobrineVessels.messageID++, ClientboundRealmCinematic.class,
                     ClientboundRealmCinematic::encode, ClientboundRealmCinematic::decode,
                     ClientboundRealmCinematic::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+            HerobrineVessels.PACKET_HANDLER.registerMessage(HerobrineVessels.messageID++, ClientboundVoidMobCut.class,
+                    ClientboundVoidMobCut::encode, ClientboundVoidMobCut::decode,
+                    ClientboundVoidMobCut::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
             HerobrineVessels.PACKET_HANDLER.registerMessage(HerobrineVessels.messageID++, ClientboundEnderEyePillars.class,
                     ClientboundEnderEyePillars::encode, ClientboundEnderEyePillars::decode,
                     ClientboundEnderEyePillars::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));

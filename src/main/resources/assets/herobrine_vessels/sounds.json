@@ -1,4 +1,5 @@
 {
+  "laser_blast_2": {"subtitle": "subtitles.herobrine_vessels.void_slash", "sounds": ["herobrine_vessels:laser_blast_2"]},
   "warden_consumption": {"subtitle": "subtitles.herobrine_vessels.warden_consumption", "sounds": [{"name": "herobrine_vessels:entity/warden/consumption", "stream": true}]},
   "portal_summon": {
     "sounds": [

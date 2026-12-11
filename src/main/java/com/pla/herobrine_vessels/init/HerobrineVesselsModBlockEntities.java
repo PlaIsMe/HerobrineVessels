@@ -1,6 +1,7 @@
 package com.pla.herobrine_vessels.init;
 
 import com.pla.herobrine_vessels.HerobrineVessels;
+import com.pla.herobrine_vessels.blockentity.VoidSlashSpaceBlockEntity;
 
 import com.pla.herobrine_vessels.blockentity.CryingObsidianBlockEntity;
 import com.pla.herobrine_vessels.blockentity.ShadowObsidianLongPillarBlockEntity;
@@ -16,6 +17,10 @@ public final class HerobrineVesselsModBlockEntities {
     private HerobrineVesselsModBlockEntities() {}
     public static final DeferredRegister<BlockEntityType<?>> REGISTRY =
             DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, HerobrineVessels.MOD_ID);
+
+    public static final RegistryObject<BlockEntityType<VoidSlashSpaceBlockEntity>> VOID_SLASH_SPACE =
+            REGISTRY.register("void_slash_space", () -> BlockEntityType.Builder.of(
+                    VoidSlashSpaceBlockEntity::new, HerobrineVesselsModBlocks.VOID_SLASH_SPACE.get()).build(null));
 
     public static final RegistryObject<BlockEntityType<ShadowObsidianLongPillarBlockEntity>> SHADOW_OBSIDIAN_SHORT_PILLAR =
             REGISTRY.register("shadow_obsidian_short_pillar",

@@ -6,6 +6,7 @@
   "refmap": "herobrine_vessels.mixins.refmap.json",
   "plugin": "com.pla.herobrine_vessels.mixin.plugin.CompatMixinPlugin",
   "mixins": [
+    "VoidCutPlayerMovementMixin",
     "ServerLevelEntitiesAccessor",
     "EntitySectionsAccessor",
     "RealmResidentForceTickMixin",
@@ -16,6 +17,8 @@
     "ServerPlayerPossessionMixin"
   ],
   "client": [
+    "client.VoidCutCameraAccessor",
+    "client.VoidCutEntityRenderMixin",
     "client.HerobrineCinematicFocusMixin",
     "client.ShrineRigModelMixin",
     "client.PossessionMountHintMixin",

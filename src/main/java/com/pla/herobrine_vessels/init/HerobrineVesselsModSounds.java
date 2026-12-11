@@ -12,6 +12,7 @@ import net.minecraftforge.registries.RegistryObject;
 public class HerobrineVesselsModSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS =
             DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, HerobrineVessels.MOD_ID);
+    public static final RegistryObject<SoundEvent> LASER_BLAST_2 = register("laser_blast_2");
     public static final RegistryObject<SoundEvent> WARDEN_CONSUMPTION = register("warden_consumption");
     public static final RegistryObject<SoundEvent> ELITE_FORM_TRANSFORM = register("elite_form_transform");
     public static final RegistryObject<SoundEvent> ELITE_PHASE_GATHER = register("elite_phase_gather");

@@ -1,4 +1,5 @@
 {
+  "subtitles.herobrine_vessels.void_slash": "虚空能量撕裂空气",
   "subtitles.herobrine_vessels.warden_consumption": "Herobrine监守者吞噬并消失",
   "advancements.herobrine_vessels.root.title": "Herobrine 的容器",
   "advancements.herobrine_vessels.root.description": "探索 Herobrine 的容器。",
@@ -163,7 +164,7 @@
   "entity.herobrine_vessels.ender_aegis_projectile": "末影宙斯盾射弹",
   "entity.herobrine_vessels.null_skeleton": "Null骷髅",
   "entity.herobrine_vessels.snake_blade": "蛇刃",
-  "entity.herobrine_vessels.vacuum_slice": "真空斩",
+  "entity.herobrine_vessels.void_slash": "虚空斩",
   "item.herobrine_vessels.elite_obsidian_body": "精英黑曜石躯体",
   "message.herobrine_vessels.dragon.vertical_controls": "按%s上升；按%s下降。",
   "subtitles.herobrine_vessels.dragon.ambient": "巨龙咆哮",

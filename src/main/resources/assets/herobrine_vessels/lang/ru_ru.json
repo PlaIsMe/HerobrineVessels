@@ -1,4 +1,5 @@
 {
+  "subtitles.herobrine_vessels.void_slash": "Энергия пустоты разрывает воздух",
   "subtitles.herobrine_vessels.warden_consumption": "Хранитель Херобрина поглощает и исчезает",
   "advancements.herobrine_vessels.root.title": "Сосуды Херобрина",
   "advancements.herobrine_vessels.root.description": "Откройте для себя сосуды Херобрина.",
@@ -163,7 +164,7 @@
   "entity.herobrine_vessels.ender_aegis_projectile": "Волна Щита Энда",
   "entity.herobrine_vessels.null_skeleton": "Скелет Нулла",
   "entity.herobrine_vessels.snake_blade": "Змеиный клинок",
-  "entity.herobrine_vessels.vacuum_slice": "Вакуумный разрез",
+  "entity.herobrine_vessels.void_slash": "Разрез пустоты",
   "item.herobrine_vessels.elite_obsidian_body": "Элитное обсидиановое тело",
   "message.herobrine_vessels.dragon.vertical_controls": "Нажмите %s для подъёма и %s для снижения.",
   "subtitles.herobrine_vessels.dragon.ambient": "Дракон рычит",
