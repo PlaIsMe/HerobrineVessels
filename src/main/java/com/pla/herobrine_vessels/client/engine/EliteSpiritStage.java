@@ -240,10 +240,14 @@ public final class EliteSpiritStage implements CinematicCameraController.ShotPat
             var buffers=stageBuffers;
             mc.gameRenderer.lightTexture().turnOnLightLayer();
             mc.gameRenderer.overlayTexture().setupOverlayColor();
-            var reflection=new RealmReflectionBuffer(buffers,.16F,pose.last().pose(),(float)(FLOOR+.004-shot.position().y));
-            reflectedActors=true;
-            if (pass < 0 || pass == 1) renderActors(pose,shot.position(),reflection,seconds,partial,true);
-            reflectedActors=false;
+            if (pass < 0 || pass == 1) {
+                reflectedActors = true;
+                try (var reflection = new RealmReflectionBuffer(buffers, .16F, pose.last().pose(), (float)(FLOOR+.004-shot.position().y))) {
+                    renderActors(pose, shot.position(), reflection, seconds, partial, true);
+                } finally {
+                    reflectedActors = false;
+                }
+            }
             buffers.endBatch();
             if (pass < 0 || pass == 2) energy(pose,shot.position(),seconds);
             if (pass < 0 || pass == 3) RealmAtmosphereRenderer.renderSites(pose,shot.position(),fires,seconds,160);

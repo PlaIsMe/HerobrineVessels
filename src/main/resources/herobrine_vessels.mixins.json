@@ -29,6 +29,7 @@
     "client.SnakeAttachmentLevelRendererMixin",
     "client.GroundStuckKnockoutRenderMixin",
     "client.TransformationRenderTypeAccessor",
+    "client.TransformationVertexFormatAccessor",
     "client.TransformationCompositeStateAccessor",
     "client.TransformationTextureStateAccessor"
   ]

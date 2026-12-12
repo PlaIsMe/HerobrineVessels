@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
@@ -39,7 +40,7 @@ public final class RealmAtmosphereRenderer {
     private static ShaderInstance fireGlowShader;
     private static ShaderInstance skyShader;
     private static final ResourceLocation FIRE_TEXTURE = id("textures/vfx/realm_flame.png");
-    private static final float[][] FORMATIONS = formations();
+    private static VertexBuffer formationMesh;
     private RealmAtmosphereRenderer() {}
 
     @SubscribeEvent public static void shaders(RegisterShadersEvent event) throws IOException {
@@ -76,21 +77,24 @@ public final class RealmAtmosphereRenderer {
         RenderSystem.depthMask(false);
         RenderSystem.setShader(() -> skyShader);
         skyShader.safeGetUniform("SceneTime").set(time(partial));
-        BufferBuilder b = Tesselator.getInstance().getBuilder();
-        b.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR_TEX);
-        // Raw local sky coordinates retain a stationary three-dimensional material in the shader.
-        pose.pushPose();
-        RenderSystem.getModelViewStack().pushPose();
         try {
-            RenderSystem.getModelViewStack().mulPoseMatrix(pose.last().pose());
-            RenderSystem.applyModelViewMatrix();
-            for (float[] vertex : FORMATIONS)
-                b.vertex(vertex[0], vertex[1], vertex[2]).color(255,255,255,255).uv(0,0).endVertex();
-            BufferUploader.drawWithShader(b.end());
+            if (formationMesh == null) {
+                formationMesh = new VertexBuffer(VertexBuffer.Usage.STATIC);
+                BufferBuilder builder = Tesselator.getInstance().getBuilder();
+                builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR_TEX);
+                // Local sky coordinates keep the material fixed while the vertex shader animates the shape.
+                for (float[] vertex : formations()) {
+                    builder.vertex(vertex[0], vertex[1], vertex[2]).color(255, 255, 255, 255).uv(0, 0).endVertex();
+                }
+                formationMesh.bind();
+                formationMesh.upload(builder.end());
+            } else {
+                formationMesh.bind();
+            }
+            var view = new org.joml.Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose.last().pose());
+            formationMesh.drawWithShader(view, RenderSystem.getProjectionMatrix(), skyShader);
         } finally {
-            RenderSystem.getModelViewStack().popPose();
-            RenderSystem.applyModelViewMatrix();
-            pose.popPose();
+            VertexBuffer.unbind();
             RenderSystem.enableCull();
             RenderSystem.depthMask(true);
         }
@@ -102,7 +106,7 @@ public final class RealmAtmosphereRenderer {
     }
 
     /** World-aligned flame meshes and soft emission, never a camera-facing sheet. */
-    public static void fire(RenderLevelStageEvent event) {
+    public static void fire(RenderLevelStageEvent event, PoseStack pose) {
         if (fireShader == null || fireGlowShader == null) return;
         var mc = Minecraft.getInstance();
         Vec3 camera = event.getCamera().getPosition();
@@ -116,7 +120,7 @@ public final class RealmAtmosphereRenderer {
                     && event.getFrustum().isVisible(new AABB(p.getX()-.12, p.getY()-fireHeight(p)*1.06, p.getZ()-.12,
                     p.getX()+1.12, p.getY()+fireHeight(p)*1.06, p.getZ()+1.12))) sites.add(p);
         }
-        renderSites(event.getPoseStack(), camera, sites, time(event.getPartialTick()), radius * 16F);
+        renderSites(pose, camera, sites, time(event.getPartialTick()), radius * 16F);
     }
 
     /** Shared native fire geometry for a local realm stage; no world chunk access. */
@@ -174,18 +178,30 @@ public final class RealmAtmosphereRenderer {
         RenderSystem.setShader(() -> shader);
         BufferBuilder b=Tesselator.getInstance().getBuilder();
         b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        // Open, curved flame ribbons retain the entire reference silhouette. Their fixed
-        // world orientations and finite depth avoid both billboards and the rejected closed cone.
-        for(int ribbon=0;ribbon<3;ribbon++) for(int row=0;row<12;row++) for(int col=0;col<8;col++) {
-            ribbonVertex(b,ribbon,col/8F,row/12F);
-            ribbonVertex(b,ribbon,(col+1)/8F,row/12F);
-            ribbonVertex(b,ribbon,(col+1)/8F,(row+1)/12F);
-            ribbonVertex(b,ribbon,col/8F,(row+1)/12F);
+        for (int i = 0; i < RIBBONS.length; i += 5) {
+            b.vertex(RIBBONS[i], RIBBONS[i + 1], RIBBONS[i + 2]).uv(RIBBONS[i + 3], RIBBONS[i + 4]).endVertex();
         }
         b.setQuadSorting(order);
         BufferUploader.drawWithShader(b.end());
     }
-    private static void ribbonVertex(BufferBuilder b,int ribbon,float u,float y) {
+    private static final float[] RIBBONS = createRibbons();
+
+    private static float[] createRibbons() {
+        float[] data = new float[3 * 12 * 8 * 4 * 5];
+        int offset = 0;
+        for (int ribbon = 0; ribbon < 3; ribbon++) {
+            for (int row = 0; row < 12; row++) for (int col = 0; col < 8; col++) {
+                ribbonVertex(data, offset, ribbon, col / 8F, row / 12F);
+                ribbonVertex(data, offset + 5, ribbon, (col + 1) / 8F, row / 12F);
+                ribbonVertex(data, offset + 10, ribbon, (col + 1) / 8F, (row + 1) / 12F);
+                ribbonVertex(data, offset + 15, ribbon, col / 8F, (row + 1) / 12F);
+                offset += 20;
+            }
+        }
+        return data;
+    }
+
+    private static void ribbonVertex(float[] data, int offset, int ribbon, float u, float y) {
         float angle=ribbon*Mth.PI/3;
         float across=(u-.5F)*.92F;
         float curl=Mth.sin(y*Mth.PI)*(.21F*Mth.sin(u*Mth.PI*2+ribbon*1.7F)
@@ -194,7 +210,11 @@ public final class RealmAtmosphereRenderer {
         if(radius>.48F) { across*=.48F/radius; curl*=.48F/radius; }
         float x=.5F+Mth.cos(angle)*across-Mth.sin(angle)*curl;
         float z=.5F+Mth.sin(angle)*across+Mth.cos(angle)*curl;
-        b.vertex(x,y*(1-ribbon*.025F),z).uv(u+ribbon*2,1-y).endVertex();
+        data[offset] = x;
+        data[offset + 1] = y * (1 - ribbon * .025F);
+        data[offset + 2] = z;
+        data[offset + 3] = u + ribbon * 2;
+        data[offset + 4] = 1 - y;
     }
 
     private static float[][] formations() {

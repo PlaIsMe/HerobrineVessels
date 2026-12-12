@@ -6,6 +6,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.pla.herobrine_vessels.mixin.client.TransformationCompositeStateAccessor;
+import com.pla.herobrine_vessels.mixin.client.TransformationVertexFormatAccessor;
+import org.joml.Vector3f;
 import com.pla.herobrine_vessels.mixin.client.TransformationRenderTypeAccessor;
 import com.pla.herobrine_vessels.mixin.client.TransformationTextureStateAccessor;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -30,12 +32,20 @@ final class TransformationBufferSource implements MultiBufferSource, AutoCloseab
     private final MultiBufferSource delegate;
     private final float alpha;
     private final float pulse;
+    private final Vector3f floorNormal;
+    private final float floorDistance;
     private final Map<RenderType, BufferBuilder> batches = new LinkedHashMap<>();
 
     TransformationBufferSource(MultiBufferSource delegate, float alpha, float pulse) {
+        this(delegate, alpha, pulse, null, 0);
+    }
+
+    TransformationBufferSource(MultiBufferSource delegate, float alpha, float pulse, Vector3f floorNormal, float floorDistance) {
         this.delegate = delegate;
         this.alpha = Mth.clamp(alpha, 0.0F, 1.0F);
         this.pulse = pulse;
+        this.floorNormal = floorNormal;
+        this.floorDistance = floorDistance;
     }
 
     @Override
@@ -64,7 +74,7 @@ final class TransformationBufferSource implements MultiBufferSource, AutoCloseab
                     if (unfinished != null) unfinished.release();
                 }
                 builder.unsetDefaultColor();
-                AVAILABLE.addLast(builder);
+                if (AVAILABLE.size() < 32) AVAILABLE.addLast(builder);
             }
             batches.clear();
         }
@@ -75,13 +85,16 @@ final class TransformationBufferSource implements MultiBufferSource, AutoCloseab
         if (rendered == null) return;
         try {
             ByteBuffer vertices = rendered.vertexBuffer().order(ByteOrder.nativeOrder());
-            tintVertices(type.format(), vertices);
+            VertexFormat actualFormat = rendered.drawState().format();
+            tintVertices(actualFormat, vertices);
+            if (floorNormal != null) projectOntoFloor(actualFormat, vertices);
             // Let the world retain ownership of depth, sorting, and when the batch is drawn.
             VertexConsumer target = delegate.getBuffer(type);
-            if (target instanceof BufferBuilder destination) {
+            if (target instanceof BufferBuilder destination
+                    && actualFormat.equals(((TransformationVertexFormatAccessor) destination).vessels$vertexFormat())) {
                 destination.putBulkData(vertices);
             } else {
-                replayVertices(target, type.format(), vertices);
+                replayVertices(target, actualFormat, type.mode(), vertices);
             }
         } finally {
             rendered.release();
@@ -106,14 +119,30 @@ final class TransformationBufferSource implements MultiBufferSource, AutoCloseab
         }
     }
 
+    private void projectOntoFloor(VertexFormat format, ByteBuffer vertices) {
+        var elements = format.getElements();
+        for (int i = 0; i < elements.size(); i++) {
+            if (elements.get(i).getUsage() != VertexFormatElement.Usage.POSITION) continue;
+            for (int at = format.getOffset(i); at < vertices.limit(); at += format.getVertexSize()) {
+                float x = vertices.getFloat(at), y = vertices.getFloat(at + 4), z = vertices.getFloat(at + 8);
+                float denominator = floorNormal.x * x + floorNormal.y * y + floorNormal.z * z;
+                float scale = denominator < -0.0001F ? floorDistance / denominator : 0;
+                vertices.putFloat(at, x * scale).putFloat(at + 4, y * scale).putFloat(at + 8, z * scale);
+            }
+            return;
+        }
+    }
+
     private static void tintChannel(ByteBuffer vertices, int offset, float factor) {
         vertices.put(offset, (byte) (Byte.toUnsignedInt(vertices.get(offset)) * factor));
     }
 
     /** Preserve forwarding for sources that wrap their own buffers, such as outline rendering. */
-    private static void replayVertices(VertexConsumer target, VertexFormat format, ByteBuffer vertices) {
+    private static void replayVertices(VertexConsumer target, VertexFormat format, VertexFormat.Mode mode, ByteBuffer vertices) {
         var elements = format.getElements();
-        for (int vertex = 0; vertex < vertices.limit(); vertex += format.getVertexSize()) {
+        int stride = format.getVertexSize();
+        if (mode == VertexFormat.Mode.LINES || mode == VertexFormat.Mode.LINE_STRIP) stride *= 2;
+        for (int vertex = 0; vertex < vertices.limit(); vertex += stride) {
             for (int i = 0; i < elements.size(); i++) {
                 int offset = vertex + format.getOffset(i);
                 switch (elements.get(i).getUsage()) {
