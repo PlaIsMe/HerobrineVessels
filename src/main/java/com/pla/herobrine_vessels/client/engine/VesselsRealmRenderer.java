@@ -8,6 +8,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.world.VesselsRealm;
+import com.pla.herobrine_vessels.client.renderer.WorldVfxPass;
+import org.lwjgl.opengl.GL11;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -34,13 +36,21 @@ public final class VesselsRealmRenderer {
     @SubscribeEvent public static void render(RenderLevelStageEvent event) {
         Minecraft mc=Minecraft.getInstance();
         if(mc.level==null || mc.level.dimension()!=VesselsRealm.KEY) return;
-        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_SKY) {
-            PoseStack skyPose = new PoseStack();
-            skyPose.mulPose(event.getModelViewMatrix());
-            sky(skyPose);
-            RealmAtmosphereRenderer.sky(skyPose, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            try (var pass = new WorldVfxPass(event)) {
+                // The shaderpack has finished its sky. Replace only unchecked background depth.
+                RenderSystem.enableDepthTest();
+                RenderSystem.depthFunc(GL11.GL_LEQUAL);
+                GL11.glDepthRange(1, 1);
+                try {
+                    sky(pass.pose);
+                    RealmAtmosphereRenderer.sky(pass.pose, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+                } finally {
+                    GL11.glDepthRange(0, 1);
+                }
+                RealmAtmosphereRenderer.fire(event, pass.pose);
+            }
         }
-        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_PARTICLES) RealmAtmosphereRenderer.fire(event);
         if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS
                 && event.getCamera().getPosition().y >= VesselsRealm.FLOOR_Y) {
             PoseStack backingPose = new PoseStack();
@@ -51,10 +61,9 @@ public final class VesselsRealmRenderer {
         Vec3 camera=event.getCamera().getPosition();
         if(camera.y<VesselsRealm.FLOOR_Y) return;
         var buffers=mc.renderBuffers().bufferSource();
-        var reflection=new RealmReflectionBuffer(buffers,0.32F,event.getPoseStack().last().pose(),
-                (float)(VesselsRealm.FLOOR_Y + 0.004 - camera.y));
         reflecting=true;
-        try {
+        try (var reflection = new RealmReflectionBuffer(buffers, 0.32F, event.getPoseStack().last().pose(),
+                (float)(VesselsRealm.FLOOR_Y + 0.004 - camera.y))) {
             var visible=StreamSupport.stream(mc.level.entitiesForRendering().spliterator(),false)
                     .filter(entity -> entity instanceof LivingEntity && !entity.isInvisible()
                             && entity.getY()>=VesselsRealm.FLOOR_Y && entity.distanceToSqr(camera)<=18*18
@@ -74,8 +83,8 @@ public final class VesselsRealmRenderer {
                             mc.getEntityRenderDispatcher().getPackedLightCoords(entity,partial));
                 } finally { pose.popPose(); }
             }
-            buffers.endBatch();
         } finally { reflecting=false; }
+        buffers.endBatch();
     }
 
     @SubscribeEvent public static void names(RenderNameTagEvent event) {

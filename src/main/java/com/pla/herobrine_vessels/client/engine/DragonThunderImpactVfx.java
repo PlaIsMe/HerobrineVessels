@@ -5,6 +5,13 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import com.pla.herobrine_vessels.client.renderer.DragonThunderRenderer;
+import com.pla.herobrine_vessels.client.renderer.WorldVfxPass;
+import com.pla.herobrine_vessels.entity.DragonThunderEntity;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.client.renderer.DragonThunderRenderType;
@@ -36,7 +43,28 @@ public final class DragonThunderImpactVfx {
         Patch(Vec3 position, long now) { this.position = position; born = touched = now; }
     }
     private static final Map<Key, Patch> PATCHES = new LinkedHashMap<>();
+    private static final java.util.Set<DragonThunderEntity> BOLTS = new java.util.HashSet<>();
+    private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediateWithBuffers(
+            thunderBuffers(), new ByteBufferBuilder(256));
     private static ClientLevel currentLevel;
+
+    private static Object2ObjectLinkedOpenHashMap<net.minecraft.client.renderer.RenderType, ByteBufferBuilder> thunderBuffers() {
+        var buffers = new Object2ObjectLinkedOpenHashMap<net.minecraft.client.renderer.RenderType, ByteBufferBuilder>();
+        buffers.put(DragonThunderRenderType.BOLT, new ByteBufferBuilder(32768));
+        buffers.put(DragonThunderRenderType.IMPACT, new ByteBufferBuilder(32768));
+        return buffers;
+    }
+
+    @SubscribeEvent public static void join(EntityJoinLevelEvent event) {
+        if (event.getLevel() instanceof ClientLevel level && event.getEntity() instanceof DragonThunderEntity thunder) {
+            reset(level);
+            BOLTS.add(thunder);
+        }
+    }
+
+    @SubscribeEvent public static void leave(EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide && event.getEntity() instanceof DragonThunderEntity thunder) BOLTS.remove(thunder);
+    }
     private DragonThunderImpactVfx() {}
 
     public static void touch(Level level, Vec3 position, Direction face) {
@@ -51,7 +79,7 @@ public final class DragonThunderImpactVfx {
     }
 
     private static void reset(ClientLevel level) {
-        if (currentLevel != level) { PATCHES.clear(); currentLevel = level; }
+        if (currentLevel != level) { PATCHES.clear(); BOLTS.clear(); currentLevel = level; }
     }
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { reset(null); }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
@@ -61,20 +89,31 @@ public final class DragonThunderImpactVfx {
     }
 
     @SubscribeEvent public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || currentLevel == null || PATCHES.isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL
+                || currentLevel != Minecraft.getInstance().level || (PATCHES.isEmpty() && BOLTS.isEmpty())) return;
         Vec3 camera = event.getCamera().getPosition();
-        var pose = event.getPoseStack();
-        Minecraft minecraft = Minecraft.getInstance();
-        var buffers = minecraft.renderBuffers().bufferSource();
-        var out = buffers.getBuffer(DragonThunderRenderType.IMPACT);
+        try (var pass = new WorldVfxPass(event)) {
+            for (DragonThunderEntity thunder : BOLTS) {
+                if (!thunder.isRemoved() && thunder.distanceToSqr(camera) <= 256 * 256) {
+                    DragonThunderRenderer.draw(thunder, event.getPartialTick().getGameTimeDeltaPartialTick(false), pass.pose, BUFFERS, event.getCamera());
+                }
+            }
+            if (!PATCHES.isEmpty()) drawPatches(pass.pose, camera, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+            BUFFERS.endBatch(DragonThunderRenderType.BOLT);
+            BUFFERS.endBatch(DragonThunderRenderType.IMPACT);
+        }
+    }
+
+    private static void drawPatches(PoseStack pose, Vec3 camera, float partial) {
+        var out = BUFFERS.getBuffer(DragonThunderRenderType.IMPACT);
         pose.pushPose();
         pose.translate(-camera.x, -camera.y, -camera.z);
         Matrix4f matrix = pose.last().pose();
         for (var entry : PATCHES.entrySet()) {
             Patch patch = entry.getValue();
             if (patch.position.distanceToSqr(camera) > 128 * 128) continue;
-            float age = currentLevel.getGameTime() - patch.born + event.getPartialTick().getGameTimeDeltaPartialTick(false);
-            float sinceTouch = currentLevel.getGameTime() - patch.touched + event.getPartialTick().getGameTimeDeltaPartialTick(false);
+            float age = currentLevel.getGameTime() - patch.born + partial;
+            float sinceTouch = currentLevel.getGameTime() - patch.touched + partial;
             float strength = Mth.clamp((age + 1) / 4F, 0, 1) * Mth.clamp(1 - sinceTouch / 32F, 0, 1);
             Vec3 normal = Vec3.atLowerCornerOf(entry.getKey().face().getNormal());
             Vec3 x = Math.abs(normal.y) > .5 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
@@ -100,15 +139,6 @@ public final class DragonThunderImpactVfx {
                 float size = .055F + .045F * (1 - life);
                 quad(out, matrix, spark, side, normal, size, size * 1.7F, seed + i, 2, strength * (1 - life), true);
             }
-        }
-        // The impact is additive and depth-tested against opaque terrain. In Fabulous,
-        // the particle compositor can hide color-only quads that never wrote depth.
-        var particleTarget = Minecraft.useShaderTransparency() ? minecraft.levelRenderer.getParticlesTarget() : null;
-        if (particleTarget != null) minecraft.getMainRenderTarget().bindWrite(false);
-        try {
-            buffers.endBatch(DragonThunderRenderType.IMPACT);
-        } finally {
-            if (particleTarget != null) particleTarget.bindWrite(false);
         }
         pose.popPose();
     }

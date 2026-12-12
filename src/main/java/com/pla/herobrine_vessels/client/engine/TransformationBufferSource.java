@@ -16,22 +16,35 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
+import org.joml.Vector3f;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
-/** Local to the two transformation draws; ordinary NPC rendering never passes through this buffer. */
+/** Captures native vertices for possession fades and projected realm reflections. */
 final class TransformationBufferSource implements MultiBufferSource, AutoCloseable {
+    private static final ArrayDeque<ByteBufferBuilder> AVAILABLE = new ArrayDeque<>();
+
     private final MultiBufferSource delegate;
     private final float alpha;
     private final float pulse;
+    private final Vector3f floorNormal;
+    private final float floorDistance;
     private final Map<RenderType, Batch> batches = new LinkedHashMap<>();
 
     TransformationBufferSource(MultiBufferSource delegate, float alpha, float pulse) {
+        this(delegate, alpha, pulse, null, 0);
+    }
+
+    TransformationBufferSource(MultiBufferSource delegate, float alpha, float pulse, Vector3f floorNormal, float floorDistance) {
         this.delegate = delegate;
+        this.floorNormal = floorNormal;
+        this.floorDistance = floorDistance;
         this.alpha = Mth.clamp(alpha, 0.0F, 1.0F);
         this.pulse = pulse;
     }
@@ -52,19 +65,28 @@ final class TransformationBufferSource implements MultiBufferSource, AutoCloseab
         try {
             batches.forEach(this::appendBatch);
         } finally {
-            batches.values().forEach(batch -> batch.storage().close());
+            for (Batch batch : batches.values()) {
+                batch.storage().clear();
+                if (AVAILABLE.size() < 32) AVAILABLE.addLast(batch.storage());
+                else batch.storage().close();
+            }
             batches.clear();
         }
     }
 
     private record Batch(ByteBufferBuilder storage, BufferBuilder writer) {
         private Batch(RenderType type) {
-            this(new ByteBufferBuilder(4096), type);
+            this(acquireStorage(), type);
         }
 
         private Batch(ByteBufferBuilder storage, RenderType type) {
             this(storage, new BufferBuilder(storage, type.mode(), type.format()));
         }
+    }
+
+    private static ByteBufferBuilder acquireStorage() {
+        ByteBufferBuilder reused = AVAILABLE.pollFirst();
+        return reused == null ? new ByteBufferBuilder(4096) : reused;
     }
 
     private void appendBatch(RenderType type, Batch batch) {
@@ -73,7 +95,7 @@ final class TransformationBufferSource implements MultiBufferSource, AutoCloseab
             ByteBuffer vertices = mesh.vertexBuffer().order(ByteOrder.nativeOrder());
             // Keep the original world buffers in charge of sorting, depth, and upload.
             VertexConsumer target = delegate.getBuffer(type);
-            VertexFormat format = type.format();
+            VertexFormat format = mesh.drawState().format();
             int stride = format.getVertexSize();
             // The destination duplicates each line vertex again when it completes the vertex.
             if (type.mode() == VertexFormat.Mode.LINES || type.mode() == VertexFormat.Mode.LINE_STRIP) stride *= 2;
@@ -84,7 +106,17 @@ final class TransformationBufferSource implements MultiBufferSource, AutoCloseab
                 for (VertexFormatElement element : format.getElements()) {
                     int offset = vertex + format.getOffset(element);
                     switch (element.usage()) {
-                        case POSITION -> target.addVertex(vertices.getFloat(offset), vertices.getFloat(offset + 4), vertices.getFloat(offset + 8));
+                        case POSITION -> {
+                            float x = vertices.getFloat(offset), y = vertices.getFloat(offset + 4), z = vertices.getFloat(offset + 8);
+                            if (floorNormal != null) {
+                                float denominator = floorNormal.x * x + floorNormal.y * y + floorNormal.z * z;
+                                float scale = denominator < -0.0001F ? floorDistance / denominator : 0;
+                                x *= scale;
+                                y *= scale;
+                                z *= scale;
+                            }
+                            target.addVertex(x, y, z);
+                        }
                         case COLOR -> target.setColor(color(vertices, offset, red), color(vertices, offset + 1, green),
                                 color(vertices, offset + 2, blue), color(vertices, offset + 3, alpha));
                         case UV -> {
