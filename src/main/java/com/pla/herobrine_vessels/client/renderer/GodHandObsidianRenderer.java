@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -51,7 +52,7 @@ public final class GodHandObsidianRenderer extends EntityRenderer<GodHandObsidia
     private static void renderTiledPillar(GodHandObsidianEntity entity, PoseStack pose, MultiBufferSource buffers, int light, float length) {
         TextureAtlasSprite sprite = Minecraft.getInstance().getBlockRenderer().getBlockModelShaper()
                 .getParticleIcon(HerobrineVesselsModBlocks.SHADOW_OBSIDIAN_LONG_PILLAR.get().defaultBlockState());
-        VertexConsumer vertex = buffers.getBuffer(RenderType.entityCutout(ResourceLocation.withDefaultNamespace("textures/atlas/blocks.png")));
+        VertexConsumer vertex = buffers.getBuffer(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
         float r = .125F;
         // Unit-length tiles preserve pixel density. The tip crops UVs instead of stretching them.
         for (int tile = 0; tile < Math.ceil(length); tile++) {
@@ -81,7 +82,10 @@ public final class GodHandObsidianRenderer extends EntityRenderer<GodHandObsidia
     }
     private static void tileVertex(VertexConsumer vertex, PoseStack pose, TextureAtlasSprite sprite,
             float x, float y, float z, float u, float v, float nx, float ny, float nz, int light) {
-        vertex.addVertex(pose.last().pose(),x,y,z).setColor(255,255,255,255).setUv(sprite.getU(u),sprite.getV(v)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose.last(),nx,ny,nz);
+        // The tile coordinates are in texture pixels; 1.21 sprite lookup takes a fraction.
+        vertex.addVertex(pose.last().pose(),x,y,z).setColor(255,255,255,255)
+                .setUv(sprite.getU(u / 16.0F), sprite.getV(v / 16.0F))
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose.last(),nx,ny,nz);
     }
 
 }
