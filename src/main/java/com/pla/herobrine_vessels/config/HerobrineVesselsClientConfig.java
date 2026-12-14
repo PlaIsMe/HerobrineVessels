@@ -2,7 +2,7 @@ package com.pla.herobrine_vessels.config;
 
 import net.minecraftforge.common.ForgeConfigSpec;
 
-/** Per-viewer camera preferences. These never disable encounters, speech or animation. */
+/** Per-viewer camera and HUD preferences. */
 public final class HerobrineVesselsClientConfig {
     public static final ForgeConfigSpec SPEC;
     public static final ForgeConfigSpec.BooleanValue HEROBRINE_GOD_ARRIVE;
@@ -18,6 +18,7 @@ public final class HerobrineVesselsClientConfig {
     public static final ForgeConfigSpec.BooleanValue ELITE_HEROBRINE_SECOND_FORM;
 
     public static final ForgeConfigSpec.BooleanValue HEROBRINE_WARDEN_EAT;
+    public static final ForgeConfigSpec.BooleanValue HIDE_ELITE_BOSS_BARS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -37,6 +38,10 @@ public final class HerobrineVesselsClientConfig {
         TRANSPORTER_TELEPORT = builder.define("transporter_teleport", true);
         ELITE_HEROBRINE_SECOND_FORM = builder.define("elite_herobrine_second_form", true);
         HEROBRINE_WARDEN_EAT = builder.define("herobrine_warden_eat", false);
+        builder.pop();
+        builder.push("hud");
+        HIDE_ELITE_BOSS_BARS = builder.comment("Hide the seven elite Herobrine health bars. The invasion bar stays visible.")
+                .define("hide_elite_boss_bars", true);
         builder.pop();
         SPEC = builder.build();
     }
