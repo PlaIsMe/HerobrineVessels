@@ -8,6 +8,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Set;
+
 /** Herobrine artwork and labels; shared rendering/synchronization live entirely in AnnoyingLib. */
 public final class HerobrineBossBars {
     private static final BossBarHead GOD_HEAD = skinHead("transporter_herobrine", 256);
@@ -26,7 +28,13 @@ public final class HerobrineBossBars {
     public static final BossBarStyle GLAIVE = style(0x55AAA0, 0, ELITE_HEAD);
     public static final BossBarStyle REAPER = style(0xAB56B7, 0, ELITE_HEAD);
 
+    private static final Set<BossBarStyle> ELITE_HEALTH_STYLES = Set.of(NULL, AEGIS, SWORDSMAN, SLEDGEHAMMER, SHADOW, GLAIVE, REAPER);
+
     private HerobrineBossBars() {}
+
+    public static boolean isEliteHealthStyle(@Nullable BossBarStyle style) {
+        return style != null && ELITE_HEALTH_STYLES.contains(style);
+    }
 
     private static BossBarHead skinHead(String skin, int skinSize) {
         int face = skinSize / 8;

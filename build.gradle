@@ -21,7 +21,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'local:AnnoyingLib-1.21.1:2.0.0'
+    implementation 'local:AnnoyingLib-1.21.1:2.0.3'
     runtimeOnly 'curse.maven:smart-npc-1709932:9623514'
     runtimeOnly 'curse.maven:architectury-api-419699:9608861'
 }
