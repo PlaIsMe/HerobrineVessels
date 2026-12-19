@@ -32,6 +32,7 @@ public final class VoidMobCutRenderer {
     private static ClientLevel currentLevel;
     private static boolean capturing;
     public static boolean hasVisualCuts() { return currentLevel == Minecraft.getInstance().level && !ACTIVE.isEmpty(); }
+    public static void forget(UUID uuid) { ACTIVE.remove(uuid); }
     private static final class Cut {
         final ClientboundVoidMobCut packet;
         VoidCutMesh.Mesh mesh;
@@ -62,7 +63,7 @@ public final class VoidMobCutRenderer {
 
     public static boolean render(Entity entity, double x, double y, double z, float yaw, float partial,
                                  PoseStack poses, MultiBufferSource buffers, int light) {
-        if (capturing || !(entity instanceof LivingEntity living)) return false;
+        if (capturing || !(entity instanceof LivingEntity living) || entity.isSpectator()) return false;
         // Keep ordinary first-person arms; the separate camera offset follows the upper half.
         if (entity == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson()) return false;
         Cut cut = ACTIVE.get(entity.getUUID());
@@ -119,7 +120,7 @@ public final class VoidMobCutRenderer {
         for (Cut cut : ACTIVE.values()) {
             if (cut.mesh == null || cut.failed) continue;
             Entity entity = currentLevel.getEntity(cut.packet.entityId());
-            if (entity != null && (!entity.getUUID().equals(cut.packet.uuid()) || entity.isInvisible() || entity.isPassenger()
+            if (entity != null && (!entity.getUUID().equals(cut.packet.uuid()) || entity.isInvisible() || entity.isPassenger() || entity.isSpectator()
                     || entity.position().distanceToSqr(cut.packet.origin()) > 16)) continue;
             if (entity == mc.player && mc.options.getCameraType().isFirstPerson()) continue;
             float age = currentLevel.getGameTime() - cut.packet.start() + partial;

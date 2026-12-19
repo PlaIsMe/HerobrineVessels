@@ -10,7 +10,6 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -22,7 +21,7 @@ import org.joml.Matrix4f;
 
 import java.util.Random;
 
-public class BlackHoleRenderer extends EntityRenderer<BlackHoleEntity> {
+public class BlackHoleRenderer extends GodAbilityRenderer<BlackHoleEntity> {
     private static final ResourceLocation RAY_TEXTURE = ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "textures/entities/black_hole/ray.png");
     private static final ResourceLocation CENTRE_TEXTURE = ResourceLocation.fromNamespaceAndPath(HerobrineVessels.MOD_ID, "textures/entities/black_hole/centre.png");
     private static final RenderType RAY_RENDER_TYPE = BlackHoleRenderTypes.darkness(RAY_TEXTURE);
@@ -38,7 +37,7 @@ public class BlackHoleRenderer extends EntityRenderer<BlackHoleEntity> {
     }
 
     @Override
-    public void render(@NotNull BlackHoleEntity entity, float entityYaw, float partialTick, @NotNull PoseStack poseStack, @NotNull MultiBufferSource bufferSource, int packedLight) {
+    protected void renderAbility(@NotNull BlackHoleEntity entity, float partialTick, @NotNull PoseStack poseStack, @NotNull MultiBufferSource bufferSource, int packedLight) {
         float scale = getSmoothScale(entity, partialTick);
         if (scale <= 0.001F) return;
 
@@ -58,7 +57,6 @@ public class BlackHoleRenderer extends EntityRenderer<BlackHoleEntity> {
         if (entity.level().dimension() == VesselsRealm.KEY) renderRealmRim(entity, partialTick, poseStack, bufferSource);
         poseStack.popPose();
 
-        super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
     }
 
     /** A narrow lensing edge reveals the silhouette on the dark realm floor; the core stays black. */

@@ -12,7 +12,6 @@ import com.pla.herobrine_vessels.client.model.VesselColossusModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -20,7 +19,7 @@ import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 
 /** Native Java playback of the credited Blockbench model and stomp animation. */
-public final class VesselColossusRenderer extends EntityRenderer<VesselColossusEntity> {
+public final class VesselColossusRenderer extends GodAbilityRenderer<VesselColossusEntity> {
     private static final ResourceLocation[] TEXTURES = new ResourceLocation[4];
     private final VesselAnimationModel model = new VesselAnimationModel(VesselColossusModel.createRoot(), VesselColossusModel.ANIMATION);
     private final Vector3f impactFoot = VesselColossusModel.impactFoot(model);
@@ -39,7 +38,7 @@ public final class VesselColossusRenderer extends EntityRenderer<VesselColossusE
                 && frustum.isVisible(entity.getBoundingBox().inflate(40, 48, 40));
     }
 
-    @Override public void render(VesselColossusEntity entity, float yaw, float partialTick, PoseStack stack,
+    @Override protected void renderAbility(VesselColossusEntity entity, float partialTick, PoseStack stack,
                                  MultiBufferSource buffers, int light) {
         float age = entity.age(partialTick);
         float alpha = Mth.clamp(age / 5, 0, 1) * Mth.clamp((VesselColossusEntity.LIFETIME - age) / 20, 0, 1);

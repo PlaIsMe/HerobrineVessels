@@ -232,7 +232,7 @@
   "advancements.herobrine_vessels.beyond_false_peace.description": "Верните свою душу и переживите очистку царства сосудов.",
   "advancements.herobrine_vessels.herobrine_godslayer.title": "Одолеть бога",
   "advancements.herobrine_vessels.herobrine_godslayer.description": "Одолейте семерых стражей и победите Херобрина, чтобы освободить мир от его власти.",
-  "progression.herobrine_vessels.trial_started": "Переживите 60 секунд очистки. Смерть здесь уничтожит все вещи при вас.",
+  "progression.herobrine_vessels.trial_started": "Переживите 60 секунд очистки.",
   "advancements.herobrine_vessels.return_of_the_fallen_god.title": "Возвращение павшего бога",
   "advancements.herobrine_vessels.return_of_the_fallen_god.description": "Пробудите Херобрина от смерти с помощью ритуала у алтаря.",
   "progression.herobrine_vessels.ritual_cooldown": "Алтарь ещё пробуждается. Повторите попытку через %s сек.",

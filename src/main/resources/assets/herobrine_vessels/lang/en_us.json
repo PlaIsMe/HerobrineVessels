@@ -232,7 +232,7 @@
   "advancements.herobrine_vessels.beyond_false_peace.description": "Escape Herobrine's perfect world with your will intact.",
   "advancements.herobrine_vessels.herobrine_godslayer.title": "Conquer The God",
   "advancements.herobrine_vessels.herobrine_godslayer.description": "Overcome the seven guardians and defeat Herobrine to break his hold on the world.",
-  "progression.herobrine_vessels.trial_started": "Survive the purge for 60 seconds. Death here destroys your carried items.",
+  "progression.herobrine_vessels.trial_started": "Survive the purge for 60 seconds.",
   "advancements.herobrine_vessels.return_of_the_fallen_god.title": "Return of the Fallen God",
   "advancements.herobrine_vessels.return_of_the_fallen_god.description": "Awaken Herobrine from death through the shrine ritual.",
   "progression.herobrine_vessels.ritual_cooldown": "The shrine is still awakening. Try again in %s seconds.",

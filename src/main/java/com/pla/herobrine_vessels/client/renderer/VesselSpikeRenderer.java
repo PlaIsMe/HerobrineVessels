@@ -11,13 +11,12 @@ import com.pla.herobrine_vessels.entity.VesselSpikeEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-public final class VesselSpikeRenderer extends EntityRenderer<VesselSpikeEntity> {
+public final class VesselSpikeRenderer extends GodAbilityRenderer<VesselSpikeEntity> {
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("herobrine_vessels", "textures/block/obsidian.png");
     private final VesselAnimationModel first=new VesselAnimationModel(VesselSpikeOneModel.createRoot(),VesselSpikeOneModel.ANIMATION);
     private final VesselAnimationModel second=new VesselAnimationModel(VesselSpikeTwoModel.createRoot(),VesselSpikeTwoModel.ANIMATION);
@@ -26,7 +25,7 @@ public final class VesselSpikeRenderer extends EntityRenderer<VesselSpikeEntity>
     @Override public boolean shouldRender(VesselSpikeEntity entity,Frustum frustum,double x,double y,double z) {
         return entity.distanceToSqr(x,y,z)<128*128 && frustum.isVisible(entity.getBoundingBox().inflate(6,4,6));
     }
-    @Override public void render(VesselSpikeEntity entity,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light) {
+    @Override protected void renderAbility(VesselSpikeEntity entity,float partial,PoseStack pose,MultiBufferSource buffers,int light) {
         float age=entity.age(partial);if(age<0) return;
         pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-entity.getYRot()));
         // Preserve the original rise; retract only at the end of this temporary effect.

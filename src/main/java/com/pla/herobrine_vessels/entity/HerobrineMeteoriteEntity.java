@@ -7,8 +7,6 @@ import com.pla.annoyinglib.init.AnnoyingLibModSounds;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModParticleTypes;
 
-import com.pla.annoyinglib.init.*;
-import com.pla.annoyinglib.task.DelayedTask;
 import com.pla.annoyinglib.util.ScreenShakeUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -39,6 +37,8 @@ import com.pla.herobrine_vessels.world.VesselsRealm;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
@@ -48,8 +48,13 @@ import java.util.Random;
 import java.util.UUID;
 
 public class HerobrineMeteoriteEntity extends PathfinderMob {
+    private static final int TRAIL_INTERVAL = 2;
+    private static final int FLIGHT_PARTICLE_INTERVAL = 4;
+
     private Vec3 posToAim;
     private UUID capeCaster;
+    private Vec3 lastTrailPosition;
+    private boolean wasWet;
 
     private boolean motionInited = false;
     private double xd = 0.0;
@@ -150,23 +155,27 @@ public class HerobrineMeteoriteEntity extends PathfinderMob {
 
     @Override
     public void tick() {
-        Vec3 previousPosition = position();
         super.tick();
-        if (level().isClientSide && isAlive()) emitTrail(previousPosition);
+        if (level().isClientSide && isAlive()
+                && (lastTrailPosition == null || (tickCount + getId()) % TRAIL_INTERVAL == 0)) {
+            Vec3 current = position();
+            emitTrail(lastTrailPosition == null ? current : lastTrailPosition, current);
+            lastTrailPosition = current;
+        }
     }
 
-    private void emitTrail(Vec3 previousPosition) {
-        Vec3 movement = position().subtract(previousPosition);
+    private void emitTrail(Vec3 previousPosition, Vec3 current) {
+        Vec3 movement = current.subtract(previousPosition);
         double distance = movement.length();
         if (distance < .02 && tickCount > 1) return;
 
         // Fill gaps between flight samples, but cap the streak during a large network correction.
-        double trailLength = Math.min(distance, 2.4);
-        int samples = Math.max(1, Mth.ceil(trailLength));
+        double trailLength = Math.min(distance, 3.6);
+        int samples = trailLength > 1.8 ? 2 : 1;
         Vec3 step = movement.normalize().scale(trailLength / samples);
-        Vec3 sample = position().add(0, getBbHeight() * .5, 0).subtract(step.scale(.5));
+        Vec3 sample = current.add(0, getBbHeight() * .5, 0).subtract(step.scale(.5));
         for (int i = 0; i < samples; i++) {
-            level().addParticle(HerobrineVesselsModParticleTypes.METEORITE_TRAIL.get(), true,
+            level().addParticle(HerobrineVesselsModParticleTypes.METEORITE_TRAIL.get(),
                     sample.x, sample.y, sample.z, 0, .01, 0);
             sample = sample.subtract(step);
         }
@@ -179,10 +188,6 @@ public class HerobrineMeteoriteEntity extends PathfinderMob {
             double d0 = this.getX();
             double d1 = this.getY();
             double d2 = this.getZ();
-
-            double d3;
-            double d4;
-            double d5;
 
             this.setInvulnerable(true);
             if (!motionInited) {
@@ -322,62 +327,60 @@ public class HerobrineMeteoriteEntity extends PathfinderMob {
             }
 
             if (capeCaster != null) return;
-            d3 = -5.0D;
-            for (int i = 0; i < 10; ++i) {
-                d4 = -5.0D;
+            clearFlightPath(serverLevel, blockPosition());
+            emitFlightParticles(serverLevel);
+        }
+    }
 
-                for (int j = 0; j < 10; ++j) {
-                    d5 = -5.0D;
+    private static void clearFlightPath(ServerLevel level, BlockPos center) {
+        int minX = center.getX() - 5, maxX = center.getX() + 4;
+        int minZ = center.getZ() - 5, maxZ = center.getZ() + 4;
+        int minY = Math.max(level.getMinBuildHeight(), center.getY() - 5);
+        int maxY = Math.min(level.getMaxBuildHeight() - 1, center.getY() + 4);
+        if (minY > maxY) return;
 
-                    for (int k = 0; k < 10; ++k) {
-                        if ((double) serverLevel.getBlockState(BlockPos.containing(d0 + d3, d1 + d4, d2 + d5)).getDestroySpeed(serverLevel, BlockPos.containing(d0 + d3, d1 + d4, d2 + d5)) < 0.4D && serverLevel.getBlockState(BlockPos.containing(d0 + d3, d1 + d4, d2 + d5)).getDestroySpeed(serverLevel, BlockPos.containing(d0 + d3, d1 + d4, d2 + d5)) >= 0.0F) {
-                            serverLevel.destroyBlock(BlockPos.containing(d0 + d3, d1 + d4, d2 + d5), false);
-                            serverLevel.updateNeighborsAt(BlockPos.containing(d0 + d3, d1 + d4, d2 + d5), serverLevel.getBlockState(BlockPos.containing(d0 + d3, d1 + d4, d2 + d5)).getBlock());
-                            serverLevel.scheduleTick(BlockPos.containing(d0 + d3, d1 + d4, d2 + d5), serverLevel.getBlockState(BlockPos.containing(d0 + d3, d1 + d4, d2 + d5)).getBlock(), 1);
-                        }
-
-                        if (serverLevel.getBlockState(BlockPos.containing(d0 + d3, d1 + d4, d2 + d5)).is(BlockTags.create(ResourceLocation.fromNamespaceAndPath("minecraft", "logs")))) {
-                            serverLevel.destroyBlock(BlockPos.containing(d0 + d3, d1 + d4, d2 + d5), false);
-                            serverLevel.updateNeighborsAt(BlockPos.containing(d0 + d3, d1 + d4, d2 + d5), serverLevel.getBlockState(BlockPos.containing(d0 + d3, d1 + d4, d2 + d5)).getBlock());
-                            serverLevel.scheduleTick(BlockPos.containing(d0 + d3, d1 + d4, d2 + d5), serverLevel.getBlockState(BlockPos.containing(d0 + d3, d1 + d4, d2 + d5)).getBlock(), 1);
-                        }
-                        ++d5;
-                    }
-                    ++d4;
-                }
-                ++d3;
-            }
-
-            if (this.isInWaterOrBubble()) {
-                for (int i = 0; i < 10; ++i) {
-                    serverLevel.addParticle(AnnoyingLibModParticleTypes.BIG_SPLASH.get(), d0 + Mth.nextDouble(RandomSource.create(), -1.0D, 1.0D), d1 + 2.0D, d2 + Mth.nextDouble(RandomSource.create(), -1.0D, 1.0D), 0.0D, 1.0D, 0.0D);
-                }
-            }
-
-            if (!this.isInWaterOrBubble()) {
-                Entity entity = this;
-                BlockPos splash = blockPosition();
-                new DelayedTask(2) {
-                    @Override
-                    public void run() {
-                        if (entity.isInWaterOrBubble()) {
-                            serverLevel.playSound(null, splash, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.NEUTRAL, 6.0F, 0.0F);
+        // Visit loaded sections only. A meteorite in open sky usually has no blocks to inspect.
+        for (int cx = minX >> 4; cx <= (maxX >> 4); cx++) {
+            for (int cz = minZ >> 4; cz <= (maxZ >> 4); cz++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                for (int sy = minY >> 4; sy <= (maxY >> 4); sy++) {
+                    LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(sy << 4));
+                    if (section.hasOnlyAir()) continue;
+                    for (BlockPos cursor : BlockPos.betweenClosed(
+                            Math.max(minX, cx << 4), Math.max(minY, sy << 4), Math.max(minZ, cz << 4),
+                            Math.min(maxX, (cx << 4) + 15), Math.min(maxY, (sy << 4) + 15), Math.min(maxZ, (cz << 4) + 15))) {
+                        BlockState state = section.getBlockState(cursor.getX() & 15, cursor.getY() & 15, cursor.getZ() & 15);
+                        if (state.isAir()) continue;
+                        float hardness = state.getDestroySpeed(level, cursor);
+                        if (state.is(BlockTags.LOGS) || (hardness >= 0.0F && hardness < 0.4F)) {
+                            BlockPos pos = cursor.immutable();
+                            if (level.destroyBlock(pos, false)) {
+                                BlockState replacement = level.getBlockState(pos);
+                                if (!replacement.isAir()) level.scheduleTick(pos, replacement.getBlock(), 1);
+                            }
                         }
                     }
-                };
+                }
             }
+        }
+    }
 
-            serverLevel.sendParticles(ParticleTypes.EXPLOSION, d0, d1 + 0.5D, d2, 0, 0.0D, 1.0D, 0.0D, 0.0D);
-            serverLevel.sendParticles(ParticleTypes.FLASH, d0, d1 + 0.5D, d2, 0, 0.0D, 1.0D, 0.0D, 0.0D);
+    private void emitFlightParticles(ServerLevel level) {
+        boolean wet = isInWaterOrBubble();
+        if (wet && !wasWet) {
+            level.playSound(null, blockPosition(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.NEUTRAL, 6.0F, 0.0F);
+        }
+        wasWet = wet;
 
-            for (int i = 0; i < 20; ++i) {
-                serverLevel.sendParticles(
-                        ParticleTypes.CAMPFIRE_COSY_SMOKE,
-                        d0 + Mth.nextDouble(RandomSource.create(), -2.0D, 2.0D),
-                        d1 + Mth.nextDouble(RandomSource.create(), -1.5D, 2.5D),
-                        d2 + Mth.nextDouble(RandomSource.create(), -2.0D, 2.0D),
-                        0, 0.0D, 0.01D, 0.0D, 0.0D);
-            }
+        // Offset the cadence across meteorites so a shower does not send every burst together.
+        if ((tickCount + getId()) % FLIGHT_PARTICLE_INTERVAL != 0) return;
+        double x = getX(), y = getY(), z = getZ();
+        level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, x, y + 0.5, z, 4, 1.15, 1.15, 1.15, 0.01);
+        level.sendParticles(ParticleTypes.EXPLOSION, x, y + 0.5, z, 0, 0, 1, 0, 0);
+        level.sendParticles(ParticleTypes.FLASH, x, y + 0.5, z, 0, 0, 1, 0, 0);
+        if (wet) {
+            level.sendParticles(AnnoyingLibModParticleTypes.BIG_SPLASH.get(), x, y + 2, z, 4, 0.6, 0, 0.6, 0.05);
         }
     }
 

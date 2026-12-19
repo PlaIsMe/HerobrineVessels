@@ -10,7 +10,6 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -19,11 +18,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
-public final class GodHandObsidianRenderer extends EntityRenderer<GodHandObsidianEntity> {
+public final class GodHandObsidianRenderer extends GodAbilityRenderer<GodHandObsidianEntity> {
     public GodHandObsidianRenderer(EntityRendererProvider.Context context) { super(context); }
     @Override public ResourceLocation getTextureLocation(GodHandObsidianEntity entity) { return ResourceLocation.withDefaultNamespace("textures/atlas/blocks.png"); }
     @Override public boolean shouldRender(GodHandObsidianEntity entity, Frustum frustum, double x, double y, double z) { return entity.distanceToSqr(x,y,z) < 128*128; }
-    @Override public void render(GodHandObsidianEntity entity, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+    @Override protected void renderAbility(GodHandObsidianEntity entity, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         pose.pushPose();
         float extension = entity.extension(partial);
         BlockState state;

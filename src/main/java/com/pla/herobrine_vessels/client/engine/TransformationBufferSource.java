@@ -92,10 +92,12 @@ final class TransformationBufferSource implements MultiBufferSource, AutoCloseab
     private void appendBatch(RenderType type, Batch batch) {
         try (MeshData mesh = batch.writer().build()) {
             if (mesh == null) return;
+            VertexFormat format = mesh.drawState().format();
+            // The fading duplicate has no depth for foil passes, which also have no vertex alpha.
+            if (!format.contains(VertexFormatElement.COLOR)) return;
             ByteBuffer vertices = mesh.vertexBuffer().order(ByteOrder.nativeOrder());
             // Keep the original world buffers in charge of sorting, depth, and upload.
             VertexConsumer target = delegate.getBuffer(type);
-            VertexFormat format = mesh.drawState().format();
             int stride = format.getVertexSize();
             // The destination duplicates each line vertex again when it completes the vertex.
             if (type.mode() == VertexFormat.Mode.LINES || type.mode() == VertexFormat.Mode.LINE_STRIP) stride *= 2;

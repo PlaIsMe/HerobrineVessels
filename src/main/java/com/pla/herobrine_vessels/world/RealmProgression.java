@@ -90,7 +90,6 @@ public final class RealmProgression extends SavedData {
     public static final String ENCOUNTER = "VesselsRealmEncounter";
     public static final String BOSS_ENTRY = "VesselsBossEntry";
     private static final String REALM_DEATH = "RealmDeath";
-    private static final String TRIAL_DEATH = "VesselsTrialDeath";
     private static final String[] ELITES = {"swordsman_herobrine", "aegis_herobrine", "glaive_herobrine",
             "reaper_herobrine", "sledgehammer_herobrine", "shadow_herobrine", "null"};
     private long vulnerableUntil, nextArrivalAt, ritualCooldown, emptySince;
@@ -626,33 +625,25 @@ public final class RealmProgression extends SavedData {
         RealmProgression data = get(level.getServer()); LivingEntity entity = event.getEntity();
         if (entity.getUUID().equals(data.guardianId)) { data.guardianKilled = true; data.guardianId = null; data.setDirty(); }
         if (entity instanceof ServerPlayer player && inRealm(player)) {
-            // Only the initial purge trial overrides vanilla inventory/XP death rules.
-            // Snapshot this decision before removing the trial, for drops and respawn.
-            boolean trialDeath = !data.defeated && data.trials.containsKey(player.getUUID());
-            player.getPersistentData().putBoolean(TRIAL_DEATH, trialDeath);
-            if (trialDeath) {
-                player.getInventory().clearContent(); player.experienceLevel = 0; player.experienceProgress = 0; player.totalExperience = 0;
-            }
+            PlayerPossession.prepareRealmDeath(player);
             player.getPersistentData().putBoolean(REALM_DEATH, true); data.trials.remove(player.getUUID()); data.removeTrialBar(player.getUUID()); data.setDirty();
         }
     }
     @SubscribeEvent(priority = EventPriority.HIGHEST) public static void drops(LivingDropsEvent event) {
-        if (normalRealmDeath(event.getEntity()) || event.getEntity() instanceof Player
-                && event.getEntity().getPersistentData().getBoolean(TRIAL_DEATH)) { event.getDrops().clear(); event.setCanceled(true); }
+        if (!(event.getEntity() instanceof Player) && normalRealmDeath(event.getEntity())) {
+            event.getDrops().clear();
+            event.setCanceled(true);
+        }
     }
     @SubscribeEvent public static void experience(LivingExperienceDropEvent event) { if (realmMob(event.getEntity())) event.setDroppedExperience(0); }
     @SubscribeEvent public static void clonePlayer(PlayerEvent.Clone event) {
         if (event.isWasDeath() && event.getOriginal().getPersistentData().getBoolean(REALM_DEATH)) {
             event.getEntity().getPersistentData().putBoolean(REALM_DEATH, true);
-            event.getEntity().getPersistentData().putBoolean(TRIAL_DEATH, event.getOriginal().getPersistentData().getBoolean(TRIAL_DEATH));
         }
     }
     @SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && player.getPersistentData().getBoolean(REALM_DEATH)) {
-            if (player.getPersistentData().getBoolean(TRIAL_DEATH)) {
-                player.getInventory().clearContent(); player.giveExperienceLevels(-player.experienceLevel); player.setExperiencePoints(0); player.totalExperience = 0;
-            }
-            player.getPersistentData().remove(REALM_DEATH); player.getPersistentData().remove(TRIAL_DEATH);
+            player.getPersistentData().remove(REALM_DEATH);
             returnHome(player);
         }
     }
