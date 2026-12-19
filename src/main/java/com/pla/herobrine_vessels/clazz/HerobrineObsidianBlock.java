@@ -11,7 +11,6 @@ import com.pla.herobrine_vessels.blockentity.ShadowObsidianShortPillarBlockEntit
 
 import java.util.*;
 
-import com.pla.annoyinglib.blockentity.*;
 import com.pla.annoyinglib.compat.SmartNpc;
 import com.pla.annoyinglib.init.AnnoyingLibModSounds;
 import com.pla.annoyinglib.rig.RigStunController;
@@ -162,18 +161,27 @@ public class HerobrineObsidianBlock extends Block {
         super.tick(blockState, serverLevel, blockPos, randomSource);
         customTickSound(serverLevel, blockPos);
 
-        for (Entity entity : serverLevel.getEntities(null, new AABB(blockPos))) {
-            runEntityInsideLogic(blockState, serverLevel, blockPos, entity);
+        BlockEntity blockEntity = serverLevel.getBlockEntity(blockPos);
+        List<Entity> occupants = serverLevel.getEntities(null, new AABB(blockPos));
+        if (!occupants.isEmpty()) {
+            boolean fromPlayer = blockState.getValue(FROM_PLAYER);
+            UUID ownerId = getOwnerId(blockEntity);
+            Entity owner = ownerId == null ? null
+                    : (fromPlayer ? serverLevel.getPlayerByUUID(ownerId) : serverLevel.getEntity(ownerId));
+            for (Entity entity : occupants) {
+                runEntityInsideLogic(serverLevel, blockPos, entity, fromPlayer, ownerId, owner);
+            }
         }
 
-        BlockEntity blockEntity = serverLevel.getBlockEntity(blockPos);
+        if (blockEntity != null && blockEntity.isRemoved()) return;
         if (blockEntity != null) {
             CompoundTag data = blockEntity.getPersistentData();
             int life = data.contains(NBT_LIFE) ? data.getInt(NBT_LIFE) : LIFE_TICKS;
 
             if (life > 0) {
                 data.putInt(NBT_LIFE, life - 1);
-                blockEntity.setChanged();
+                // The lifetime is saved data and does not drive a comparator signal.
+                serverLevel.blockEntityChanged(blockPos);
                 serverLevel.scheduleTick(blockPos, this, 1);
                 return;
             }
@@ -204,62 +212,26 @@ public class HerobrineObsidianBlock extends Block {
         );
     }
 
-    private void runEntityInsideLogic(@NotNull BlockState blockState, @NotNull ServerLevel serverLevel,
-                                      @NotNull BlockPos blockPos, @NotNull Entity entity) {
+    private static UUID getOwnerId(BlockEntity blockEntity) {
+        if (blockEntity instanceof ObsidianBlockEntity obsidian) return obsidian.getOwner();
+        if (blockEntity instanceof ShadowObsidianBlockEntity obsidian) return obsidian.getOwner();
+        if (blockEntity instanceof CryingObsidianBlockEntity obsidian) return obsidian.getOwner();
+        if (blockEntity instanceof ShadowObsidianShortPillarBlockEntity pillar) return pillar.getOwner();
+        if (blockEntity instanceof ShadowObsidianMiddlePillarBlockEntity pillar) return pillar.getOwner();
+        if (blockEntity instanceof ShadowObsidianLongPillarBlockEntity pillar) return pillar.getOwner();
+        return null;
+    }
+
+    private void runEntityInsideLogic(ServerLevel serverLevel, BlockPos blockPos, Entity entity,
+                                      boolean fromPlayer, UUID ownerId, Entity owner) {
         if (!conditionEveryTickEntityInside(entity)) return;
         if (entity instanceof HerobrineMob herobrine && herobrine.hasSpawnProtection()) return;
-
-        boolean fromPlayer =
-                blockState.getBlock() instanceof HerobrineObsidianBlock
-                        && blockState.hasProperty(HerobrineObsidianBlock.FROM_PLAYER)
-                        && blockState.getValue(HerobrineObsidianBlock.FROM_PLAYER);
-
+        if (entity.getUUID().equals(ownerId)) return;
         if (!fromPlayer && HerobrineUtil.isHerobrineFaction(entity)) {
             return;
         }
         if (entity instanceof Player && fromPlayer && !serverLevel.getServer().isPvpAllowed()) {
             return;
-        }
-
-        Entity owner = null;
-
-        BlockEntity blockEntity = serverLevel.getBlockEntity(blockPos);
-        if (blockEntity instanceof ObsidianBlockEntity obsidianBlockEntity) {
-            UUID ownerUuid = obsidianBlockEntity.getOwner();
-            if (ownerUuid != null) {
-                if (ownerUuid.equals(entity.getUUID())) return;
-                owner = fromPlayer ? serverLevel.getPlayerByUUID(ownerUuid) : serverLevel.getEntity(ownerUuid);
-            }
-        } else if (blockEntity instanceof ShadowObsidianBlockEntity shadowObsidianBlockEntity) {
-            UUID ownerUuid = shadowObsidianBlockEntity.getOwner();
-            if (ownerUuid != null) {
-                if (ownerUuid.equals(entity.getUUID())) return;
-                owner = fromPlayer ? serverLevel.getPlayerByUUID(ownerUuid) : serverLevel.getEntity(ownerUuid);
-            }
-        } else if (blockEntity instanceof CryingObsidianBlockEntity cryingObsidianBlockEntity) {
-            UUID ownerUuid = cryingObsidianBlockEntity.getOwner();
-            if (ownerUuid != null) {
-                if (ownerUuid.equals(entity.getUUID())) return;
-                owner = fromPlayer ? serverLevel.getPlayerByUUID(ownerUuid) : serverLevel.getEntity(ownerUuid);
-            }
-        } else if (blockEntity instanceof ShadowObsidianShortPillarBlockEntity shadowObsidianShortPillarBlockEntity) {
-            UUID ownerUuid = shadowObsidianShortPillarBlockEntity.getOwner();
-            if (ownerUuid != null) {
-                if (ownerUuid.equals(entity.getUUID())) return;
-                owner = fromPlayer ? serverLevel.getPlayerByUUID(ownerUuid) : serverLevel.getEntity(ownerUuid);
-            }
-        } else if (blockEntity instanceof ShadowObsidianMiddlePillarBlockEntity shadowObsidianMiddlePillarBlockEntity) {
-            UUID ownerUuid = shadowObsidianMiddlePillarBlockEntity.getOwner();
-            if (ownerUuid != null) {
-                if (ownerUuid.equals(entity.getUUID())) return;
-                owner = fromPlayer ? serverLevel.getPlayerByUUID(ownerUuid) : serverLevel.getEntity(ownerUuid);
-            }
-        } else if (blockEntity instanceof ShadowObsidianLongPillarBlockEntity shadowObsidianLongPillarBlockEntity) {
-            UUID ownerUuid = shadowObsidianLongPillarBlockEntity.getOwner();
-            if (ownerUuid != null) {
-                if (ownerUuid.equals(entity.getUUID())) return;
-                owner = fromPlayer ? serverLevel.getPlayerByUUID(ownerUuid) : serverLevel.getEntity(ownerUuid);
-            }
         }
 
         if (entity instanceof Player player) {

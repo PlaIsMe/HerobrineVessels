@@ -5,7 +5,9 @@ import com.mojang.blaze3d.vertex.*;
 import com.pla.herobrine_vessels.HerobrineVessels;
 import com.pla.herobrine_vessels.world.VesselsRealm;
 import com.pla.herobrine_vessels.client.renderer.WorldVfxPass;
+import com.pla.herobrine_vessels.client.renderer.WorldVfxRenderState;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.system.MemoryStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -35,23 +37,27 @@ public final class VesselsRealmRenderer {
         Minecraft mc=Minecraft.getInstance();
         if(mc.level==null || mc.level.dimension()!=VesselsRealm.KEY) return;
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            try (var pass = new WorldVfxPass(event)) {
+            try (var state = new WorldVfxRenderState(); var pass = new WorldVfxPass(event);
+                    var stack = MemoryStack.stackPush()) {
                 // The shaderpack has finished its sky. Replace only unchecked background depth.
                 RenderSystem.enableDepthTest();
                 RenderSystem.depthFunc(GL11.GL_LEQUAL);
+                var depthRange = stack.mallocDouble(2);
+                GL11.glGetDoublev(GL11.GL_DEPTH_RANGE, depthRange);
                 GL11.glDepthRange(1, 1);
                 try {
                     sky(pass.pose);
                     RealmAtmosphereRenderer.sky(pass.pose, event.getPartialTick());
                 } finally {
-                    GL11.glDepthRange(0, 1);
+                    GL11.glDepthRange(depthRange.get(0), depthRange.get(1));
                 }
                 RealmAtmosphereRenderer.fire(event, pass.pose);
             }
         }
         if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS
-                && event.getCamera().getPosition().y >= VesselsRealm.FLOOR_Y)
+                && event.getCamera().getPosition().y >= VesselsRealm.FLOOR_Y) {
             mirrorBacking(event.getPoseStack(),event.getCamera().getPosition());
+        }
         if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES || reflecting) return;
         Vec3 camera=event.getCamera().getPosition();
         if(camera.y<VesselsRealm.FLOOR_Y) return;
@@ -79,7 +85,7 @@ public final class VesselsRealmRenderer {
                 } finally { pose.popPose(); }
             }
         } finally { reflecting=false; }
-        buffers.endBatch();
+        // The world renderer flushes these reflections with its translucent geometry.
     }
 
     @SubscribeEvent public static void names(RenderNameTagEvent event) {
@@ -91,7 +97,7 @@ public final class VesselsRealmRenderer {
 
     public static void mirrorBacking(PoseStack pose,Vec3 camera) { mirrorBacking(pose,camera,1); }
     public static void mirrorBacking(PoseStack pose,Vec3 camera,float brightness) {
-        // Opaque surface writes depth. Reflections project onto this surface instead
+        // The floor block leaves its top face to this opaque surface. Reflections project here instead
         // of exposing geometry below it; foreground pillars retain normal occlusion.
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(true);

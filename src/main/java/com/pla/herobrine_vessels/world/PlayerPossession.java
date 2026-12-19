@@ -158,6 +158,7 @@ public final class PlayerPossession extends SavedData {
     }
 
     private static boolean begin(@Nullable Mob owner, ServerPlayer player) {
+        if (RealmProgression.inRealm(player)) return false;
         ServerLevel level = player.serverLevel();
         Mob clone = level.random.nextBoolean() ? HerobrineVesselsModEntities.LOW_HEROBRINE_CLONE.get().create(level)
                 : HerobrineVesselsModEntities.LOW_SHADOW_HEROBRINE_CLONE.get().create(level);
@@ -235,12 +236,14 @@ public final class PlayerPossession extends SavedData {
         ServerLevel level=server.getLevel(session.dimension);
         if (level == null) level=server.overworld();
         level.getChunkAt(BlockPos.containing(session.position));
-        // Always drop transferred cargo, independent of keepInventory and mobLoot.
-        for (int i=0; i<session.inventory.size(); i++) {
-            ItemStack stack=session.inventory.set(i,ItemStack.EMPTY);
-            if (stack.isEmpty() || session.dimension == VesselsRealm.KEY) continue;
-            ItemEntity item=new ItemEntity(level,session.position.x,session.position.y+0.25,session.position.z,stack);
-            item.setDefaultPickUpDelay(); level.addFreshEntity(item);
+        if (session.dimension != VesselsRealm.KEY) {
+            // Outside the realm, the vessel itself drops the transferred cargo.
+            for (int i=0; i<session.inventory.size(); i++) {
+                ItemStack stack=session.inventory.set(i,ItemStack.EMPTY);
+                if (stack.isEmpty()) continue;
+                ItemEntity item=new ItemEntity(level,session.position.x,session.position.y+0.25,session.position.z,stack);
+                item.setDefaultPickUpDelay(); level.addFreshEntity(item);
+            }
         }
         if (clone != null) {
             for (EquipmentSlot slot : EquipmentSlot.values()) clone.setItemSlot(slot,ItemStack.EMPTY);
@@ -251,19 +254,46 @@ public final class PlayerPossession extends SavedData {
     }
 
     private void releasePlayer(ServerPlayer player, Session session, boolean die) {
-        sessions.remove(session.player); setDirty();
-        send(player,-1);
-        change(player, () -> {
-            player.setCamera(player); player.stopRiding();
-            ServerLevel level=player.server.getLevel(session.dimension);
-            if (level != null) player.teleportTo(level,session.position.x,session.position.y,session.position.z,player.getYRot(),player.getXRot());
-            if (!player.isCreative()) player.setGameMode(session.originalMode==GameType.SPECTATOR ? GameType.SURVIVAL : session.originalMode);
-        });
+        detachPlayer(player, session, true);
+        if (session.finished && session.dimension == VesselsRealm.KEY) {
+            // Put the cargo back on the player before vanilla decides whether to keep or drop it.
+            restoreCargo(player, session);
+        }
         if (!die) syncActiveEffects(player);
         if (die && player.isAlive()) {
             player.invulnerableTime=0;
             player.hurt(player.damageSources().genericKill(),Float.MAX_VALUE);
         }
+    }
+
+    private void detachPlayer(ServerPlayer player, Session session, boolean moveToVessel) {
+        sessions.remove(session.player); setDirty();
+        send(player,-1);
+        change(player, () -> {
+            player.setCamera(player); player.stopRiding();
+            if (moveToVessel) {
+                ServerLevel level=player.server.getLevel(session.dimension);
+                if (level != null) player.teleportTo(level,session.position.x,session.position.y,session.position.z,player.getYRot(),player.getXRot());
+            }
+            if (!player.isCreative()) player.setGameMode(session.originalMode==GameType.SPECTATOR ? GameType.SURVIVAL : session.originalMode);
+        });
+    }
+
+    static void prepareRealmDeath(ServerPlayer player) {
+        PlayerPossession data = get(player.server);
+        Session session = data.sessions.get(player.getUUID());
+        if (session == null) return;
+        ServerLevel level = player.server.getLevel(session.dimension);
+        Entity vessel = level == null ? null : level.getEntity(session.vessel);
+        if (!session.finished && vessel instanceof Mob clone) {
+            snapshot(session, clone);
+            // Detach ownership before removal so the vessel cannot release or drop the same cargo.
+            clone.getPersistentData().remove(OWNER);
+            clone.getPersistentData().remove(CARGO);
+            clone.discard();
+        }
+        data.detachPlayer(player, session, false);
+        restoreCargo(player, session);
     }
 
     /** Command-style dimension teleports rebuild the client player without resending its effects. */
@@ -356,6 +386,11 @@ public final class PlayerPossession extends SavedData {
 
     private void restoreSavedCargo(ServerPlayer player, Session session) {
         releasePlayer(player, session, false);
+        restoreCargo(player, session);
+        player.setHealth(player.getMaxHealth()); player.clearFire(); player.fallDistance = 0;
+    }
+
+    private static void restoreCargo(ServerPlayer player, Session session) {
         for (int i = 0; i < 41; i++) player.getInventory().setItem(i, session.inventory.get(i).copy());
         player.getInventory().selected = session.selected;
         if (session.xpStored) {
@@ -363,7 +398,6 @@ public final class PlayerPossession extends SavedData {
             player.experienceProgress = session.xpProgress;
             player.setExperiencePoints(Math.round(session.xpProgress * player.getXpNeededForNextLevel()));
         }
-        player.setHealth(player.getMaxHealth()); player.clearFire(); player.fallDistance = 0;
         player.getInventory().setChanged(); player.inventoryMenu.broadcastChanges();
     }
 

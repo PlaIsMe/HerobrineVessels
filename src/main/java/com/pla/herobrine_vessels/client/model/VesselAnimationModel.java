@@ -1,6 +1,7 @@
 package com.pla.herobrine_vessels.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.KeyframeAnimations;
 import net.minecraft.client.model.HierarchicalModel;
@@ -21,6 +22,15 @@ public final class VesselAnimationModel extends HierarchicalModel<Entity> {
     @Override public void setupAnim(Entity entity,float limbSwing,float limbSwingAmount,float age,float yaw,float pitch) {
         pose(age/20);
     }
+
+    @Override
+    public void renderToBuffer(PoseStack pose, VertexConsumer vertices, int light, int overlay,
+                               float red, float green, float blue, float alpha) {
+        // The fast model renderer reads vanilla cube faces directly. These cubes emit their own UV-mapped faces.
+        root.visit(pose, (transform, path, index, cube) ->
+                cube.compile(transform, vertices, light, overlay, red, green, blue, alpha));
+    }
+
     public void pose(float seconds) {
         root.getAllParts().forEach(ModelPart::resetPose);
         KeyframeAnimations.animate(this, animation, Math.round(Math.max(0,seconds)*1000), 1, scratch);

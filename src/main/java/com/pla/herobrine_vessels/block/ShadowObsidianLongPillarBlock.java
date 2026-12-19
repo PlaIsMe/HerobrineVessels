@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -25,13 +26,24 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.WeakHashMap;
+
 public class ShadowObsidianLongPillarBlock extends HerobrineObsidianBlock implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    private static final VoxelShape PILLAR_SHAPE = box(6.0D, -16.0D, 12.0D, 10.0D, 32.0D, 16.0D);
+    private static final int SPARK_INTERVAL_TICKS = 6;
+    private static final int TRAP_SLOWNESS_AMPLIFIER = 8;
+    private static final int TRAP_SLOWNESS_TICKS = 3;
+
+    private final Map<Entity, PillarContact> contacts = new WeakHashMap<>();
 
     public ShadowObsidianLongPillarBlock() {
         super(Properties.of()
@@ -72,7 +84,7 @@ public class ShadowObsidianLongPillarBlock extends HerobrineObsidianBlock implem
     }
 
     public @NotNull VoxelShape getShape(@NotNull BlockState blockstate, @NotNull BlockGetter blockgetter, @NotNull BlockPos blockpos, @NotNull CollisionContext collisioncontext) {
-        return Shapes.or(box(6.0D, 0.0D, 12.0D, 10.0D, 16.0D, 16.0D), box(6.0D, 16.0D, 12.0D, 10.0D, 32.0D, 16.0D), box(6.0D, -16.0D, 12.0D, 10.0D, 0.0D, 16.0D));
+        return PILLAR_SHAPE;
     }
 
     @Override
@@ -88,42 +100,61 @@ public class ShadowObsidianLongPillarBlock extends HerobrineObsidianBlock implem
     }
 
     @Override
-    public void customTickSound(ServerLevel serverLevel, BlockPos blockPos) {
-        super.customTickSound(serverLevel, blockPos);
+    public boolean conditionEveryTickEntityInside(Entity entity) {
+        return entity.isAlive();
     }
 
     @Override
     public void customHurtLogic(Entity entity, Entity owner, ServerLevel serverLevel, BlockPos blockPos) {
-        super.customHurtLogic(entity, owner, serverLevel, blockPos);
-        serverLevel.sendParticles(
-                AnnoyingLibModParticleTypes.SPARK.get(),
-                entity.getX(), entity.getY() + 1.5, entity.getZ() + 0.8,
-                5,
-                0, 0, 0,
-                0.1
-        );
-        if (entity instanceof Mob mob) {
-            mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 2, 8, false, false));
-            applyEpicFightShortStun(entity);
+        long tick = serverLevel.getGameTime();
+        PillarContact contact = contacts.computeIfAbsent(entity, ignored -> new PillarContact());
+        // Neighboring pillars trap the same entity without repeating effect refreshes.
+        if (contact.tick != tick) {
+            if (contact.tick != tick - 1 || tick - contact.sparkTick >= SPARK_INTERVAL_TICKS) {
+                serverLevel.sendParticles(
+                        AnnoyingLibModParticleTypes.SPARK.get(),
+                        entity.getX(), entity.getY() + 1.5, entity.getZ() + 0.8,
+                        5, 0, 0, 0, 0.1
+                );
+                contact.sparkTick = tick;
+            }
+            contact.tick = tick;
+            contact.damageOwners.clear();
+
+            if (entity instanceof Mob mob) {
+                MobEffectInstance slowness = mob.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+                if (slowness == null || slowness.getAmplifier() < TRAP_SLOWNESS_AMPLIFIER
+                        || (!slowness.isInfiniteDuration() && slowness.getDuration() <= 1)) {
+                    mob.addEffect(new MobEffectInstance(
+                            MobEffects.MOVEMENT_SLOWDOWN, TRAP_SLOWNESS_TICKS, TRAP_SLOWNESS_AMPLIFIER, false, false));
+                }
+                applyEpicFightShortStun(mob);
+            }
         }
-        if (owner != null) {
+
+        // Distinct casters still get their own damage attempt.
+        if (contact.damageOwners.add(owner == null ? null : owner.getUUID())) {
+            DamageSource damageSource;
             if (owner instanceof Player player) {
-                entity.hurt(entity.level().damageSources().playerAttack(player), 1.0F);
+                damageSource = serverLevel.damageSources().playerAttack(player);
+            } else if (owner instanceof LivingEntity livingOwner) {
+                damageSource = serverLevel.damageSources().mobAttack(livingOwner);
             } else {
-                entity.hurt(entity.level().damageSources().mobAttack((LivingEntity) owner), 1.0F);
+                damageSource = serverLevel.damageSources().generic();
             }
-        } else {
-            entity.hurt(entity.level().damageSources().generic(), 1.0F);
+            entity.hurt(damageSource, 1.0F);
         }
-        entity.setDeltaMovement(new Vec3(0.0D, 0.0D, 0.0D));
-        if (Math.random() <= 0.2D && entity.tickCount % 10 == 0) {
-            if (entity instanceof LivingEntity livingEntity) {
-                float strength = 1.0F;
-                double dx = blockPos.getX() - entity.getX();
-                double dz = blockPos.getZ() - entity.getZ();
-                livingEntity.knockback(strength, dx, dz);
-            }
+
+        entity.setDeltaMovement(Vec3.ZERO);
+        if (entity.tickCount % 10 == 0 && entity instanceof LivingEntity livingEntity && Math.random() <= 0.2D) {
+            livingEntity.knockback(1.0F, blockPos.getX() - entity.getX(), blockPos.getZ() - entity.getZ());
         }
+    }
+
+    private static final class PillarContact {
+        private long tick = Long.MIN_VALUE;
+        private long sparkTick;
+        private final Set<UUID> damageOwners = new HashSet<>();
     }
 
     @Override

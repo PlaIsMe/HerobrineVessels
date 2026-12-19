@@ -86,7 +86,9 @@ final class TransformationBufferSource implements MultiBufferSource, AutoCloseab
         try {
             ByteBuffer vertices = rendered.vertexBuffer().order(ByteOrder.nativeOrder());
             VertexFormat actualFormat = rendered.drawState().format();
-            tintVertices(actualFormat, vertices);
+            // The duplicate body writes color only. A foil pass has no vertex alpha
+            // and needs the original item's depth, so leave it on the ordinary item draw.
+            if (!tintVertices(actualFormat, vertices)) return;
             if (floorNormal != null) projectOntoFloor(actualFormat, vertices);
             // Let the world retain ownership of depth, sorting, and when the batch is drawn.
             VertexConsumer target = delegate.getBuffer(type);
@@ -101,7 +103,7 @@ final class TransformationBufferSource implements MultiBufferSource, AutoCloseab
         }
     }
 
-    private void tintVertices(VertexFormat format, ByteBuffer vertices) {
+    private boolean tintVertices(VertexFormat format, ByteBuffer vertices) {
         var elements = format.getElements();
         for (int i = 0; i < elements.size(); i++) {
             VertexFormatElement element = elements.get(i);
@@ -116,7 +118,9 @@ final class TransformationBufferSource implements MultiBufferSource, AutoCloseab
                 tintChannel(vertices, offset + 2, blue);
                 tintChannel(vertices, offset + 3, alpha);
             }
+            return true;
         }
+        return false;
     }
 
     private void projectOntoFloor(VertexFormat format, ByteBuffer vertices) {

@@ -2,6 +2,7 @@ package com.pla.herobrine_vessels.client.engine;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.pla.herobrine_vessels.HerobrineVessels;
+import com.pla.herobrine_vessels.client.renderer.VoidMobCutRenderer;
 import com.pla.herobrine_vessels.network.ClientboundHerobrineTransformation;
 import com.pla.herobrine_vessels.util.HerobrineTransformation;
 import net.minecraft.client.Minecraft;
@@ -73,6 +74,8 @@ public final class HerobrineTransformationClient {
         if (current == null) return;
         if (level != current) clear();
         level = current;
+        VoidMobCutRenderer.forget(packet.sourceUuid());
+        VoidMobCutRenderer.forget(packet.targetUuid());
         Entity outgoing = current.getEntity(packet.sourceId());
         LivingEntity source = outgoing instanceof LivingEntity living && outgoing.getUUID().equals(packet.sourceUuid()) ? living : null;
         if (source instanceof AbstractClientPlayer player) {

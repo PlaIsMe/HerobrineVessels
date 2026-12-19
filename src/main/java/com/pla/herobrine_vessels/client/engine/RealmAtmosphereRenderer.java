@@ -57,7 +57,7 @@ public final class RealmAtmosphereRenderer {
         // the first cinematic crossfade. TextureManager retains ownership and reload behavior.
         event.registerReloadListener((ResourceManagerReloadListener) resources -> {
             var textures = Minecraft.getInstance().getTextureManager();
-            textures.getTexture(FIRE_TEXTURE);
+            textures.getTexture(FIRE_TEXTURE).setFilter(true, false);
             textures.getTexture(id("textures/environment/vessels_sky.png"));
             textures.getTexture(id("textures/entities/portal.png"));
             textures.getTexture(id("textures/particle/vessel_light.png"));
@@ -126,7 +126,6 @@ public final class RealmAtmosphereRenderer {
     /** Shared native fire geometry for a local realm stage; no world chunk access. */
     public static void renderSites(PoseStack pose, Vec3 camera, java.util.List<BlockPos> positions, float sceneTime, float range) {
         if (fireShader == null || fireGlowShader == null) return;
-        var mc = Minecraft.getInstance();
         var sites = new ArrayList<>(positions);
         sites.sort(Comparator.comparingDouble((BlockPos p) -> p.distToCenterSqr(camera.x,camera.y,camera.z)).reversed());
         RenderSystem.enableDepthTest();
@@ -134,7 +133,6 @@ public final class RealmAtmosphereRenderer {
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        mc.getTextureManager().getTexture(FIRE_TEXTURE).setFilter(true, false);
         RenderSystem.setShaderTexture(0, FIRE_TEXTURE);
         RenderSystem.setShader(() -> fireShader);
         fireShader.safeGetUniform("SceneTime").set(sceneTime);

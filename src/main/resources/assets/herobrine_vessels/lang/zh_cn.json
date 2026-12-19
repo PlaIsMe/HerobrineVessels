@@ -232,7 +232,7 @@
   "advancements.herobrine_vessels.beyond_false_peace.description": "夺回自己的灵魂，并在容器领域的清除中生存下来。",
   "advancements.herobrine_vessels.herobrine_godslayer.title": "征服神明",
   "advancements.herobrine_vessels.herobrine_godslayer.description": "战胜七位守护者，击败 Herobrine，让世界摆脱他的掌控。",
-  "progression.herobrine_vessels.trial_started": "在清除程序中生存60秒。在此死亡会失去携带的所有物品。",
+  "progression.herobrine_vessels.trial_started": "在清除程序中生存60秒。",
   "advancements.herobrine_vessels.return_of_the_fallen_god.title": "陨神归来",
   "advancements.herobrine_vessels.return_of_the_fallen_god.description": "通过祭坛仪式，让 Herobrine 从死亡中苏醒。",
   "progression.herobrine_vessels.ritual_cooldown": "祭坛仍在苏醒。请在 %s 秒后重试。",

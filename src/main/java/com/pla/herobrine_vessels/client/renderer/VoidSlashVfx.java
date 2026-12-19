@@ -55,7 +55,7 @@ public final class VoidSlashVfx {
         Vec3 camera = event.getCamera().getPosition();
         float partial = event.getPartialTick();
         var slashes = new ArrayList<VoidSlashEntity>();
-        try (var pass = new WorldVfxPass(event)) {
+        try (var state = new WorldVfxRenderState(); var pass = new WorldVfxPass(event)) {
             for (var entity : EFFECTS) {
                 if (entity.isInvisible() || entity.distanceToSqr(camera) > 128 * 128) continue;
                 if (entity instanceof VoidSlashEntity slash && event.getFrustum().isVisible(slash.getBoundingBox().inflate(5))) slashes.add(slash);

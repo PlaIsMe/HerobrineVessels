@@ -17,6 +17,8 @@
     "ServerPlayerPossessionMixin"
   ],
   "client": [
+    "client.BlendModeAccessor",
+    "client.VesselsRealmCameraMixin",
     "client.VoidCutCameraAccessor",
     "client.VoidCutEntityRenderMixin",
     "client.HerobrineCinematicFocusMixin",
