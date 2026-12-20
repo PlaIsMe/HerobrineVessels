@@ -1,7 +1,7 @@
 {
     "display": {
         "icon": {
-            "item": "herobrine_vessels:ender_aegis"
+            "id": "herobrine_vessels:ender_aegis"
         },
         "title": {
             "translate": "advancements.herobrine_vessels.ender_aegis.title",

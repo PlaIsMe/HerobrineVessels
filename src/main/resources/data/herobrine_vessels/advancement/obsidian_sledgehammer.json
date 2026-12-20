@@ -1,7 +1,7 @@
 {
     "display": {
         "icon": {
-            "item": "herobrine_vessels:obsidian_sledgehammer"
+            "id": "herobrine_vessels:obsidian_sledgehammer"
         },
         "title": {
             "translate": "advancements.herobrine_vessels.obsidian_sledgehammer.title",

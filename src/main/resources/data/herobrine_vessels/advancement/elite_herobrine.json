@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "item": "herobrine_vessels:elite_obsidian"
+      "id": "herobrine_vessels:elite_obsidian"
     },
     "title": {
       "translate": "advancements.herobrine_vessels.elite_herobrine.title",

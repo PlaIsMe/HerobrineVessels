@@ -1,7 +1,7 @@
 {
     "display": {
         "icon": {
-            "item": "herobrine_vessels:enchanted_ender_pearl"
+            "id": "herobrine_vessels:enchanted_ender_pearl"
         },
         "title": {
             "translate": "advancements.herobrine_vessels.enchanted_ender_pearl.title",

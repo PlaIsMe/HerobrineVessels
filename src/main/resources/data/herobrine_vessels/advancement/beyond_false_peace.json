@@ -2,7 +2,7 @@
   "parent": "herobrine_vessels:root",
   "display": {
     "icon": {
-      "item": "annoyinglib:enchanted_totem_of_undying"
+      "id": "annoyinglib:enchanted_totem_of_undying"
     },
     "title": {
       "translate": "advancements.herobrine_vessels.beyond_false_peace.title"

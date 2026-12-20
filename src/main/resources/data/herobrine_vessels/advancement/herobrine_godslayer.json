@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "item": "herobrine_vessels:herobrine_spawn_egg"
+      "id": "herobrine_vessels:herobrine_spawn_egg"
     },
     "title": {
       "translate": "advancements.herobrine_vessels.herobrine_godslayer.title"

@@ -9,7 +9,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
@@ -17,7 +16,7 @@ import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 import java.util.ArrayList;
 import java.util.List;
 
-/** One tracked visual actor for both terrain halves. Late trackers receive the original clock and full snapshot. */
+/** One tracked visual actor for both terrain halves. Late trackers receive the original clock and visual snapshot. */
 public final class VoidSlashTerrainEntity extends Entity implements IEntityWithComplexSpawn {
     private Vec3 forward = new Vec3(0, 0, 1);
     private List<VoidSlashTerrain.Cell> cells = List.of();
@@ -69,14 +68,7 @@ public final class VoidSlashTerrainEntity extends Entity implements IEntityWithC
         buffer.writeVarInt(cells.size());
         for (VoidSlashTerrain.Cell cell : cells) {
             buffer.writeBlockPos(cell.pos()).writeVarInt(Block.getId(cell.state()));
-            // Client rendering needs display metadata (signs/banners), never container inventories.
-            BlockEntity be = cell.blockEntity() == null ? null : BlockEntity.loadStatic(cell.pos(), cell.state(), cell.blockEntity(), level().registryAccess());
-            CompoundTag visual = be == null ? null : be.getUpdateTag(level().registryAccess());
-            if (visual != null) {
-                visual.putString("id", cell.blockEntity().getString("id"));
-                visual.putInt("x", cell.pos().getX()); visual.putInt("y", cell.pos().getY()); visual.putInt("z", cell.pos().getZ());
-            }
-            buffer.writeNbt(visual);
+            buffer.writeNbt(cell.blockEntity());
         }
     }
 

@@ -1,7 +1,7 @@
 {
     "display": {
         "icon": {
-            "item": "herobrine_vessels:ender_glaive"
+            "id": "herobrine_vessels:ender_glaive"
         },
         "title": {
             "translate": "advancements.herobrine_vessels.ender_glaive.title",

@@ -2,7 +2,7 @@
   "parent": "herobrine_vessels:root",
   "display": {
     "icon": {
-      "item": "herobrine_vessels:obsidian_weapon"
+      "id": "herobrine_vessels:obsidian_weapon"
     },
     "title": {
       "translate": "advancements.herobrine_vessels.gods_bleed.title"
