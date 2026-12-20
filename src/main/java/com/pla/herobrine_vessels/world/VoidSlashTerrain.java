@@ -12,6 +12,7 @@ import com.pla.herobrine_vessels.init.HerobrineVesselsModBlocks;
 import com.pla.herobrine_vessels.init.HerobrineVesselsModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -82,9 +83,15 @@ public final class VoidSlashTerrain extends SavedData {
                     || relative.dot(forward) < -alongRadius || relative.dot(forward) > step.length() + alongRadius) continue;
             if (!level.hasChunkAt(pos)) continue;
             BlockState state = level.getBlockState(pos);
-            if (!state.is(HerobrineVesselsModBlocks.VOID_SLASH_SPACE.get()) && !state.getCollisionShape(level, pos).isEmpty()) return true;
+            if (canCut(state) && !state.getCollisionShape(level, pos).isEmpty()) return true;
         }
         return false;
+    }
+
+    private static boolean canCut(BlockState state) {
+        // Lootr keeps player-specific loot and opener state on the world container.
+        return !state.isAir() && !state.is(HerobrineVesselsModBlocks.VOID_SLASH_SPACE.get())
+                && (!state.hasBlockEntity() || !"lootr".equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace()));
     }
 
     public static void begin(ServerLevel level, Vec3 origin, Vec3 forward) {
@@ -113,8 +120,7 @@ public final class VoidSlashTerrain extends SavedData {
             if (!level.hasChunkAt(mutable)) { return; }
             BlockState state = level.getBlockState(mutable);
             // Keep ownership exclusive without vetoing the unreserved remainder of a close or overlapping shot.
-            if (state.is(HerobrineVesselsModBlocks.VOID_SLASH_SPACE.get())) { continue; }
-            if (state.isAir()) continue;
+            if (!canCut(state)) continue;
             BlockPos pos = mutable.immutable();
             candidates.put(pos, state);
             if (height - cubeRadius <= 1.0E-7) {
@@ -147,11 +153,13 @@ public final class VoidSlashTerrain extends SavedData {
 
         // Sample before replacing any neighbor so connected stairs/fences retain their original collision.
         Map<BlockPos, VoxelShape> collision = new LinkedHashMap<>();
+        List<Cell> visualCells = new ArrayList<>(cells.size());
         for (Cell cell : cells) {
             double height = Vec3.atCenterOf(cell.pos()).subtract(origin).dot(normal);
             collision.put(cell.pos(), height - cubeRadius >= -1.0E-7 ? Shapes.empty()
                     : VoidSlashCollision.lower(cell.state().getCollisionShape(level, cell.pos()),
                     origin.subtract(Vec3.atLowerCornerOf(cell.pos())), normal));
+            visualCells.add(cell.blockEntity() == null ? cell : captureVisualCell(level, cell));
         }
 
         VoidSlashTerrainEntity actor = HerobrineVesselsModEntities.VOID_SLASH_TERRAIN.get().create(level);
@@ -159,7 +167,7 @@ public final class VoidSlashTerrain extends SavedData {
         long start = level.getGameTime();
         Cut cut = new Cut(actor.getUUID(), start + DURATION, cells);
         actor.initialize(origin, forward, start, 1.0F + level.random.nextFloat(),
-                (level.random.nextBoolean() ? 1 : -1) * (3.5F + level.random.nextFloat() * 2.5F), cells);
+                (level.random.nextBoolean() ? 1 : -1) * (3.5F + level.random.nextFloat() * 2.5F), visualCells);
         journal.cuts.put(cut.id(), cut);
         journal.setDirty();
         // Flush the recovery record before touching chunks; it also survives an entity /kill or unload.
@@ -181,6 +189,22 @@ public final class VoidSlashTerrain extends SavedData {
         boolean spawned = level.addFreshEntity(actor);
 
         if (!spawned) journal.restore(level, cut);
+    }
+
+    private static Cell captureVisualCell(ServerLevel level, Cell cell) {
+        BlockPos pos = cell.pos();
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        if (blockEntity == null || blockEntity.getLevel() != level || blockEntity.isRemoved()) {
+            return new Cell(pos, cell.state(), null);
+        }
+        // Capture the normal client update while the block entity still belongs to the world.
+        // The full restoration snapshot, including inventories, stays in the server journal.
+        CompoundTag visual = blockEntity.getUpdateTag().copy();
+        visual.putString("id", cell.blockEntity().getString("id"));
+        visual.putInt("x", pos.getX());
+        visual.putInt("y", pos.getY());
+        visual.putInt("z", pos.getZ());
+        return new Cell(pos, cell.state(), visual);
     }
 
     @SubscribeEvent
